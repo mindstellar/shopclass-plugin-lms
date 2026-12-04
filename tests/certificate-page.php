@@ -8,6 +8,8 @@
 /** The printable certificate and the public check: who gets which page, what is written, and what the markup prints. */
 
 require __DIR__ . '/lib/pages-kit.php';
+// Test output stays buffered so the status codes the page sets still apply (PHP 8.5 refuses them once output is sent).
+ob_start();
 
 use mindstellar\lms\Certificates;
 use mindstellar\lms\Course;
