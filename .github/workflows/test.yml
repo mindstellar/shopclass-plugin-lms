@@ -1,0 +1,85 @@
+# Runs the unit tests and the database tests on PHP 8.2 and 8.5 against core's develop and Digital Goods' main.
+# The tests need classes that exist only in 7.1, so there is no 7.0 job.
+name: test
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.2', '8.5']
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      SHOPCLASS_CORE: ${{ github.workspace }}/core
+      DIGITAL_GOODS: ${{ github.workspace }}/digital-goods
+      REQUIRE_CORE: '1'
+      DRIFT_DB_HOST: 127.0.0.1
+      DRIFT_DB_PORT: 3306
+      DRIFT_DB_USER: root
+      DRIFT_DB_PASS: root
+    steps:
+      - name: Check out the plugin
+        uses: actions/checkout@v4
+        with:
+          path: plugin
+
+      - name: Check out core
+        uses: actions/checkout@v4
+        with:
+          repository: mindstellar/shopclass
+          ref: ${{ vars.SHOPCLASS_CORE_REF || 'develop' }}
+          path: core
+
+      - name: Check out Digital Goods
+        uses: actions/checkout@v4
+        with:
+          repository: mindstellar/shopclass-plugin-digital-goods
+          ref: ${{ vars.DIGITAL_GOODS_REF || 'main' }}
+          path: digital-goods
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mysqli, mbstring, intl
+
+      - name: Install core's PHP packages
+        working-directory: core
+        run: composer install --no-dev --no-interaction --prefer-dist
+
+      - name: Syntax check
+        working-directory: plugin
+        run: find . -name '*.php' -not -path './.git/*' -print0 | xargs -0 -n1 php -l
+
+      # tools/ is not in the release zip, but the demo seed must run on the oldest PHP the plugin supports.
+      - name: Syntax check, tools on PHP 8.2
+        if: matrix.php == '8.2'
+        working-directory: plugin
+        run: find tools -name '*.php' -print0 | xargs -0 -n1 php -l
+
+      - name: Unit tests
+        working-directory: plugin
+        run: ./tests/run.sh
+
+      - name: Database tests
+        working-directory: plugin
+        run: for t in tests/integration/*.php; do php "$t" || exit 1; done

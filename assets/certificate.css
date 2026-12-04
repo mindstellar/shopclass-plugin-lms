@@ -1,0 +1,79 @@
+/* The printable certificate and the public check card. The sheet is paper: its colours stay the same in light and dark. */
+.lms-cert, .lms-check { --lms-fg: var(--osc-text, var(--bs-body-color, #1f2328)); --lms-muted: var(--osc-text-muted, var(--bs-secondary-color, #656d76)); --lms-line: var(--osc-border, var(--bs-border-color, #d8dee4)); --lms-accent: var(--osc-primary, var(--bs-primary, #3b5bdb)); --lms-on-accent: var(--osc-on-primary, #fff); --lms-surface: var(--osc-surface, var(--bs-body-bg, #fff)); --lms-ok: var(--osc-success, var(--bs-success, #1a7f37)); --lms-bad: var(--osc-danger, var(--bs-danger, #cf222e)); color: var(--lms-fg); }
+.lms-cert { --lms-cert-paper: #fffdf8; --lms-cert-ink: #16201b; --lms-cert-muted: #42524a; --lms-cert-accent: #1f3a5f; --lms-cert-line: #c7b86a; --lms-cert-hand: #1b3a63; display: grid; gap: 1.25rem; padding-block: 1.5rem; padding-inline: 1rem; }
+.lms-cert-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; inline-size: 100%; max-inline-size: 67.5rem; margin-inline: auto; }
+.lms-cert-tools .lms-btn { gap: .4rem; }
+.lms-cert-tools [hidden] { display: none; }
+.lms-cert-acts { display: flex; flex-wrap: wrap; gap: .5rem; }
+.lms-cert-sample { margin: 0; color: var(--lms-muted); font-size: .875rem; }
+
+.lms-cert-sheet { position: relative; box-sizing: border-box; inline-size: 100%; max-inline-size: 67.5rem; margin-inline: auto; aspect-ratio: 297 / 210; container-type: inline-size; background: var(--lms-cert-paper); color: var(--lms-cert-ink); box-shadow: 0 30px 60px -30px rgb(0 0 0 / .45), 0 2px 8px rgb(0 0 0 / .12); print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.lms-cert-inner { position: absolute; inset: 2.6cqw; box-sizing: border-box; display: grid; grid-template-rows: auto 1fr auto; padding-block: 4.6cqw 4cqw; padding-inline: 6cqw; border: .35cqw solid var(--lms-cert-accent); outline: .12cqw solid var(--lms-cert-accent); outline-offset: -1.1cqw; overflow: hidden; text-align: center; line-height: 1.4; }
+.lms-cert-crest { display: flex; align-items: center; justify-content: center; gap: 1.2cqw; font-size: 2.1cqw; font-weight: 800; overflow-wrap: anywhere; }
+.lms-cert-crest img { flex: none; inline-size: auto; max-inline-size: 12cqw; block-size: 3.6cqw; object-fit: contain; }
+.lms-cert-mid { align-self: center; min-inline-size: 0; }
+.lms-cert-kick { margin: 0; font-family: inherit; line-height: inherit; color: var(--lms-cert-muted); font-size: 1.35cqw; font-weight: 700; letter-spacing: .28em; text-transform: uppercase; }
+.lms-cert-name { margin-block-start: 2.2cqw; font-family: Georgia, "Times New Roman", serif; font-size: 6.4cqw; line-height: 1.05; overflow-wrap: anywhere; }
+.lms-cert-name.is-long { font-size: 3.8cqw; }
+.lms-cert-rule { inline-size: 34cqw; block-size: .12cqw; margin-block: 2.4cqw; margin-inline: auto; background: var(--lms-cert-line); }
+.lms-cert-for { color: var(--lms-cert-muted); font-size: 1.7cqw; }
+.lms-cert-course { margin-block-start: .8cqw; font-size: 3.3cqw; font-weight: 800; line-height: 1.1; overflow-wrap: anywhere; }
+.lms-cert-course.is-long { font-size: 2.3cqw; }
+.lms-cert-detail { margin-block-start: 1.4cqw; color: var(--lms-cert-muted); font-size: 1.5cqw; }
+.lms-cert-foot { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: 3cqw; text-align: start; }
+.lms-cert-sig { position: relative; padding-block-start: .8cqw; border-block-start: .12cqw solid var(--lms-cert-ink); color: var(--lms-cert-muted); font-size: 1.3cqw; overflow-wrap: anywhere; }
+.lms-cert-sig.is-empty { border-block-start-color: transparent; }
+.lms-cert-sig b { display: block; color: var(--lms-cert-ink); font-size: 1.45cqw; }
+.lms-cert-hand { position: absolute; inset-block-end: 100%; inset-inline-start: 0; max-inline-size: 100%; overflow: hidden; color: var(--lms-cert-hand); font-family: "Snell Roundhand", "Apple Chancery", "Segoe Script", "URW Chancery L", Georgia, serif; font-size: 3.2cqw; font-style: italic; line-height: 1.3; white-space: nowrap; }
+.lms-cert-seal { inline-size: 11cqw; block-size: 11cqw; }
+.lms-cert-seal-disc { fill: var(--lms-cert-accent); }
+.lms-cert-seal-line { fill: none; stroke: var(--lms-cert-line); stroke-width: 1.2; }
+.lms-cert-seal-text { fill: var(--lms-cert-paper); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 9.5px; font-weight: 700; text-transform: uppercase; }
+.lms-cert-seal-tick { fill: none; stroke: var(--lms-cert-paper); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.lms-cert-check { color: var(--lms-cert-muted); font-size: 1.2cqw; text-align: end; overflow-wrap: anywhere; }
+.lms-cert-part { white-space: nowrap; }
+.lms-cert-check b { display: block; color: var(--lms-cert-ink); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 1.3cqw; letter-spacing: .04em; }
+.lms-cert-help { margin: 0; color: var(--lms-muted); font-size: .875rem; text-align: center; }
+
+/* Check view */
+.lms-check { padding-block: 3rem 4rem; padding-inline: 1rem; }
+.lms-check-card { max-inline-size: 40rem; margin-inline: auto; overflow: hidden; border: 1px solid var(--lms-line); border-radius: 1rem; background: var(--lms-surface); }
+.lms-check-status { display: flex; align-items: center; gap: .9rem; padding-block: 1.4rem; padding-inline: 1.6rem; }
+.lms-check-status.is-valid { background: color-mix(in srgb, var(--lms-ok) 12%, transparent); }
+.lms-check-status.is-revoked { background: color-mix(in srgb, var(--lms-bad) 12%, transparent); }
+.lms-check-status h1 { margin: 0; font-size: 1.6rem; overflow-wrap: anywhere; }
+.lms-check-status p { margin-block: .15rem 0; margin-inline: 0; overflow-wrap: anywhere; }
+.lms-check-ico { position: relative; flex: none; inline-size: 3.25rem; block-size: 3.25rem; border-radius: 50%; background: var(--lms-ok); }
+.is-revoked .lms-check-ico { background: var(--lms-bad); }
+.lms-check-ico::after { content: ""; position: absolute; inset-block-start: 45%; inset-inline-start: 50%; inline-size: .6rem; block-size: 1.15rem; border: solid var(--lms-surface); border-width: 0 .2rem .2rem 0; translate: -50% -50%; rotate: 45deg; }
+.is-revoked .lms-check-ico::after { inset-block-start: 50%; inline-size: 1.5rem; block-size: .2rem; border: 0; background: var(--lms-surface); rotate: -45deg; }
+.lms-check-card dl { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); margin: 0; }
+.lms-check-card dt, .lms-check-card dd { margin: 0; padding-block: .9rem; padding-inline: 1.6rem; border-block-start: 1px solid var(--lms-line); }
+.lms-check-card dt { color: var(--lms-muted); }
+.lms-check-card dd { padding-inline-start: 0; font-weight: 700; overflow-wrap: anywhere; }
+.lms-check-card dd code { color: inherit; font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 500; letter-spacing: .03em; }
+.lms-check-note { margin: 0; padding-block: .9rem; padding-inline: 1.6rem; border-block-start: 1px solid var(--lms-line); color: var(--lms-muted); font-size: .875rem; }
+.lms-check-note.is-busy { border-block-start: 0; color: var(--lms-fg); font-size: 1rem; }
+
+@media (max-width: 36rem) {
+  .lms-cert { padding-inline: .75rem; }
+  .lms-cert-acts { inline-size: 100%; }
+  .lms-cert-acts .lms-btn { flex: 1; }
+  .lms-check { padding-block: 1.5rem 2.5rem; }
+  .lms-check-status { padding-inline: 1.1rem; }
+  .lms-check-status h1 { font-size: 1.3rem; }
+  .lms-check-card dt, .lms-check-card dd, .lms-check-note { padding-inline: 1.1rem; }
+  .lms-check-card dl { grid-template-columns: minmax(0, 1fr); }
+  .lms-check-card dt { padding-block-end: .2rem; }
+  .lms-check-card dd { padding-block-start: 0; padding-inline-start: 1.1rem; border-block-start: 0; }
+}
+
+/* Print: the sheet alone, as one A4 landscape page, whatever the theme puts around it. */
+@page lms-certificate { size: A4 landscape; margin: 0; }
+@media print {
+  html:has(.lms-cert-sheet), html:has(.lms-cert-sheet) body { inline-size: 297mm; block-size: 210mm; min-block-size: 0; margin: 0; padding: 0; overflow: hidden; background: #fff; page: lms-certificate; }
+  html:has(.lms-cert-sheet) body * { visibility: hidden; }
+  html:has(.lms-cert-sheet) body :not(:has(.lms-cert-sheet), .lms-cert-sheet, .lms-cert-sheet *) { display: none; }
+  html:has(.lms-cert-sheet) body .lms-cert-sheet, html:has(.lms-cert-sheet) body .lms-cert-sheet * { visibility: visible; }
+  html:has(.lms-cert-sheet) body .lms-cert-sheet { position: fixed; inset: 0; inline-size: 297mm; max-inline-size: none; block-size: 210mm; margin: 0; aspect-ratio: auto; box-shadow: none; }
+}

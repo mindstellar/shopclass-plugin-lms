@@ -1,0 +1,107 @@
+# Publishes a release when a v* tag is pushed and the tests pass: one top-level folder named for the slug, honouring .distignore, plus a sha256 file.
+# The version comes from index.php's Version: header, and a tag naming another version fails the build.
+name: release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      SHOPCLASS_CORE: ${{ github.workspace }}/.core
+      DIGITAL_GOODS: ${{ github.workspace }}/.digital-goods
+      REQUIRE_CORE: '1'
+      DRIFT_DB_HOST: 127.0.0.1
+      DRIFT_DB_PORT: 3306
+      DRIFT_DB_USER: root
+      DRIFT_DB_PASS: root
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the tag matches the plugin's own version
+        id: version
+        run: |
+          version="$(grep -oP '(?i)^[ \t*/]*Version:\s*\K[^\r\n]*' index.php | head -n1 | sed -E 's/[[:space:]]+$//')"
+          tag="${GITHUB_REF_NAME#v}"
+          [ -n "$version" ] || { echo "index.php has no Version: header." >&2; exit 1; }
+          [ "$version" = "$tag" ] || { echo "tag $GITHUB_REF_NAME does not match Version: $version" >&2; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      # The same checks as the test workflow: a tag is released only when they pass.
+      - name: Check out core
+        uses: actions/checkout@v4
+        with:
+          repository: mindstellar/shopclass
+          ref: ${{ vars.SHOPCLASS_CORE_REF || 'develop' }}
+          path: .core
+
+      - name: Check out Digital Goods
+        uses: actions/checkout@v4
+        with:
+          repository: mindstellar/shopclass-plugin-digital-goods
+          ref: ${{ vars.DIGITAL_GOODS_REF || 'main' }}
+          path: .digital-goods
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mysqli, mbstring, intl
+
+      - name: Install core's PHP packages
+        working-directory: .core
+        run: composer install --no-dev --no-interaction --prefer-dist
+
+      - name: Syntax check
+        run: find . \( -path ./.git -o -path ./.core -o -path ./.digital-goods \) -prune -o -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
+
+      - name: Unit tests
+        run: ./tests/run.sh
+
+      - name: Database tests
+        run: for t in tests/integration/*.php; do php "$t" || exit 1; done
+
+      - name: Build the zip
+        id: build
+        run: |
+          slug=lms
+          version="${{ steps.version.outputs.version }}"
+          mkdir -p "dist/$slug"
+          rsync -a --exclude=.git --exclude=.core --exclude=.digital-goods --exclude=dist --exclude-from=.distignore ./ "dist/$slug/"
+          ( cd dist && zip -X -r -q "${slug}_${version}.zip" "$slug" )
+          sha256sum "dist/${slug}_${version}.zip" | awk '{print $1}' > "dist/${slug}_${version}.zip.sha256"
+          echo "zip=dist/${slug}_${version}.zip" >> "$GITHUB_OUTPUT"
+
+      - name: Release notes from the changelog
+        run: |
+          awk -v v="${{ steps.version.outputs.version }}" '
+            $0 ~ "^## " v "$" { on = 1; next }
+            on && /^## / { exit }
+            on { print }
+          ' CHANGELOG.md > notes.md
+          [ -s notes.md ] || echo "See the changelog." > notes.md
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          body_path: notes.md
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          files: |
+            ${{ steps.build.outputs.zip }}
+            ${{ steps.build.outputs.zip }}.sha256

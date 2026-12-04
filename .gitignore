@@ -1,0 +1,6 @@
+*.zip
+node_modules/
+.DS_Store
+
+# Demo photos fetched by tools/demo/fetch-photos.php; the list and the credits are tracked.
+tools/demo/photos/

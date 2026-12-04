@@ -1,0 +1,205 @@
+/* LMS admin: the Courses list, the course builder and the Students screen. Colour comes only from the admin's own tokens, so dark mode follows. */
+
+.lms-quiet { color: var(--osc-ink-muted); margin: .5rem 0; }
+.lms-muted { color: var(--osc-ink-muted); }
+
+.lms-pick { align-items: center; display: flex; flex-wrap: wrap; gap: .5rem; margin-block-end: .75rem; }
+.lms-pick .form-control, .lms-pick .form-select { inline-size: auto; max-inline-size: 100%; min-inline-size: 14rem; }
+
+/* Courses list */
+.lms-flag {
+  align-items: center;
+  border: 1px solid var(--osc-rule-strong);
+  border-radius: 999px;
+  color: var(--osc-ink-emphasis);
+  display: inline-flex;
+  font-size: .75rem;
+  gap: .25rem;
+  line-height: 1.4;
+  padding: 0 .5rem;
+  white-space: nowrap;
+}
+.lms-flag.is-preview { background: var(--osc-bronze-tint); border-color: transparent; color: var(--osc-bronze); }
+.lms-flag.is-drip { background: var(--osc-warning-tint); border-color: transparent; color: var(--osc-warning-deep); }
+
+.lms-course-cell { align-items: center; display: flex; gap: .75rem; }
+.lms-course-thumb { aspect-ratio: 16 / 10; background: var(--osc-bench-sunk); border-radius: 4px; flex: none; inline-size: 64px; overflow: hidden; }
+.lms-course-thumb img { block-size: 100%; display: block; inline-size: 100%; object-fit: cover; }
+.lms-course-text { min-inline-size: 0; }
+
+/* Students */
+.osc-panel:has(.lms-enrol-row), #lms-student-progress { margin-block-end: 1rem; }
+.lms-enrol-row { align-items: end; display: flex; flex-wrap: wrap; gap: .75rem; }
+.lms-enrol-row .osc-field { flex: 1 1 16rem; margin: 0; max-inline-size: 26rem; }
+.lms-enrol-row .help-box { flex-basis: 100%; margin: 0; }
+.lms-course-pick { align-items: center; display: flex; gap: .5rem; }
+.lms-course-pick .form-select { inline-size: auto; max-inline-size: 100%; }
+.lms-course-pick [hidden] { display: none; }
+
+.lms-st-bar { display: grid; gap: .2rem; min-inline-size: 8rem; }
+.lms-st-bar-track { background: var(--osc-bench-sunk); block-size: 6px; border-radius: 99px; display: block; overflow: hidden; }
+.lms-st-bar-track i { background: var(--osc-bronze); block-size: 100%; border-radius: inherit; display: block; }
+.lms-st-bar small { color: var(--osc-ink-muted); font-size: .8125rem; }
+
+.lms-steps-title { color: var(--osc-ink-muted); font-size: .8125rem; font-weight: 600; margin: 1rem 0 .25rem; }
+.lms-steps-title:first-child { margin-block-start: 0; }
+.lms-steps { list-style: none; margin: 0; padding: 0; }
+.lms-step {
+  align-items: center;
+  border-block-end: 1px solid var(--osc-rule);
+  display: grid;
+  gap: .25rem .6rem;
+  grid-template-columns: 1.25rem minmax(0, 1fr) auto;
+  padding: .45rem 0;
+}
+.lms-step:last-child { border-block-end: 0; }
+.lms-step > .bi { color: var(--osc-ink-muted); }
+.lms-step.is-done > .bi { color: var(--osc-success); }
+.lms-step-state { color: var(--osc-ink-muted); font-size: .8125rem; white-space: nowrap; }
+.lms-step.is-done .lms-step-state { color: var(--osc-ink); }
+.lms-step-act { grid-column: 2 / -1; justify-self: end; margin: 0; }
+
+/* Outline builder */
+.lms-outline { display: grid; gap: 1rem; }
+.lms-section {
+  background: var(--bs-body-bg);
+  border: 1px solid var(--osc-rule);
+  border-radius: 6px;
+}
+.lms-section-head {
+  align-items: center;
+  background: var(--osc-bench-warm);
+  border-block-end: 1px solid var(--osc-rule);
+  border-start-start-radius: 6px;
+  border-start-end-radius: 6px;
+  display: flex;
+  gap: .5rem;
+  padding: .5rem .75rem;
+}
+.lms-section-head .lms-section-name {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  color: var(--osc-ink);
+  flex: 1 1 auto;
+  font-weight: 600;
+  min-inline-size: 0;
+  padding: .3rem .5rem;
+}
+.lms-section-head .lms-section-name:hover { border-color: var(--osc-rule-strong); }
+.lms-section-head .lms-section-name:focus { background: var(--bs-body-bg); border-color: var(--osc-bronze); box-shadow: 0 0 0 3px rgba(var(--osc-bronze-rgb), .2); outline: 0; }
+.lms-section-count { color: var(--osc-ink-muted); font-size: .8125rem; white-space: nowrap; }
+
+.lms-items { list-style: none; margin: 0; min-block-size: 2.5rem; padding: 0; }
+.lms-item {
+  align-items: center;
+  background: var(--bs-body-bg);
+  border-block-end: 1px solid var(--osc-rule);
+  display: grid;
+  gap: .25rem .75rem;
+  grid-template-columns: auto 1.25rem minmax(0, 1fr) auto auto;
+  padding: .55rem .75rem;
+}
+.lms-item:last-child { border-block-end: 0; }
+.lms-item:hover { background: var(--osc-bench-warm); }
+.lms-item .lms-type { color: var(--osc-ink-muted); font-size: 1rem; }
+.lms-item .lms-title { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lms-item .lms-title a { color: var(--osc-ink); text-decoration: none; }
+.lms-item .lms-title a:hover { color: var(--osc-bronze); text-decoration: underline; }
+.lms-item .lms-meta { color: var(--osc-ink-muted); font-size: .8125rem; white-space: nowrap; }
+.lms-item .lms-flags { align-items: center; display: flex; flex-wrap: wrap; gap: .25rem; justify-content: flex-end; }
+.lms-row-actions { display: flex; gap: .25rem; }
+.lms-item-note { color: var(--osc-ink-muted); font-size: .8125rem; grid-column: 3 / -1; }
+
+.lms-handle {
+  align-items: center;
+  background: none;
+  block-size: 1.75rem;
+  border: 0;
+  border-radius: 4px;
+  color: var(--osc-ink-muted);
+  cursor: grab;
+  display: inline-flex;
+  inline-size: 1.5rem;
+  justify-content: center;
+  padding: 0;
+  touch-action: none;
+}
+.lms-handle:hover { background: var(--osc-chrome-hover); color: var(--osc-ink); }
+.lms-handle:focus-visible { outline: 2px solid var(--osc-bronze); outline-offset: 1px; }
+.lms-item.is-drag-ghost, .lms-section.is-drag-ghost { opacity: .45; }
+.lms-item.is-drag-chosen { background: var(--osc-bronze-tint); }
+.lms-item.is-moved { background: var(--osc-bronze-tint); box-shadow: inset 0 0 0 2px var(--osc-bronze); }
+
+.lms-section-foot {
+  border-block-start: 1px dashed var(--osc-rule);
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  padding: .5rem .75rem;
+}
+.lms-add-link {
+  align-items: center;
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  color: var(--osc-bronze);
+  cursor: pointer;
+  display: inline-flex;
+  font-size: .875rem;
+  font-weight: 600;
+  gap: .35rem;
+  padding: .3rem .5rem;
+}
+.lms-add-link:hover { background: var(--osc-bronze-tint); }
+.lms-add-link:focus-visible { outline: 2px solid var(--osc-bronze); outline-offset: 1px; }
+.lms-add-section {
+  align-items: center;
+  border: 1px dashed var(--osc-rule-strong);
+  border-radius: 6px;
+  display: flex;
+  justify-content: center;
+  margin-block-start: 1rem;
+  padding: .75rem;
+}
+.lms-icon-btn {
+  align-items: center;
+  background: none;
+  block-size: 1.75rem;
+  border: 0;
+  border-radius: 4px;
+  color: var(--osc-ink-muted);
+  cursor: pointer;
+  display: inline-flex;
+  inline-size: 1.75rem;
+  justify-content: center;
+}
+.lms-icon-btn:hover { background: var(--osc-chrome-hover); color: var(--osc-ink); }
+.lms-icon-btn.is-danger:hover { background: var(--osc-danger-tint); color: var(--osc-danger); }
+.lms-icon-btn:disabled { cursor: not-allowed; opacity: .35; }
+.lms-icon-btn:disabled:hover { background: none; color: var(--osc-ink-muted); }
+.lms-live-note { color: var(--osc-ink-muted); font-size: .8125rem; margin: .5rem 0 0; min-block-size: 1.2em; }
+
+/* The column's own gap spaces its panels. A gap above the save bar keeps it off the last panel at the end of the page. */
+#lms-builder .osc-editor-main > .osc-panel + .osc-panel { margin-block-start: 0; }
+#lms-builder .osc-editor { margin-block-end: 1rem; }
+
+/* Switch rows in the rail */
+.lms-switch { margin-block-end: .9rem; }
+.lms-switch .form-check-label { font-weight: 600; }
+.lms-switch .form-text { color: var(--osc-ink-muted); display: block; font-size: .8125rem; margin-block-start: .1rem; }
+
+/* Phone */
+@media (max-width: 767.98px) {
+  .lms-item { grid-template-columns: auto 1.25rem minmax(0, 1fr) auto; }
+  .lms-item .lms-flags { grid-column: 3 / -1; grid-row: 2; justify-content: flex-start; }
+  .lms-item .lms-title { white-space: normal; }
+  .lms-section-count { display: none; }
+  .lms-handle { block-size: 2.25rem; inline-size: 2rem; }
+  .lms-icon-btn { block-size: 2.25rem; inline-size: 2.25rem; }
+  .lms-enrol-row .btn { flex: 1 1 100%; }
+  .lms-step { grid-template-columns: 1.25rem minmax(0, 1fr); }
+  .lms-step-state { grid-column: 2; white-space: normal; }
+  .lms-step-act { justify-self: start; }
+  .osc-table-stack .lms-st-bar { display: inline-grid; inline-size: 8rem; vertical-align: middle; }
+}

@@ -1,0 +1,123 @@
+<?php
+
+/*
+ * This file is part of the LMS plugin for Shopclass.
+ * Copyright (c) 2026 Navjot Tomer (Mindstellar) and contributors
+ *
+ * Distributed under the GNU General Public License v3.0 or later. See LICENSE.
+ *
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+declare(strict_types=1);
+
+namespace mindstellar\lms\Admin;
+
+use mindstellar\lms\Plugin;
+use Params;
+
+/**
+ * The menu entries, the page headers and the posts for the course and student screens. Only an administrator
+ * reaches them, and every post checks the CSRF token first.
+ */
+final class Screens
+{
+    public const COURSES = 'lms-courses';
+
+    public const COURSE = 'lms-course';
+
+    public const LESSON = 'lms-lesson';
+
+    public const QUIZ = 'lms-quiz';
+
+    public const STUDENTS = 'lms-students';
+
+    /** The POST field that names the action. */
+    public const DO = 'lms_do';
+
+    /** @var array{post:array<string,string>,errors:string[]}|null a refused save, for the editor to show again */
+    public static ?array $retry = null;
+
+    /** Plugins > LMS > Courses, Students and Settings; Courses stays lit on the builder and editors. The admin_menu_init hook. */
+    public static function menu(): void
+    {
+        osc_add_admin_submenu_divider('plugins', __('LMS', 'lms'), 'lms', 'administrator');
+        osc_add_admin_submenu_page(
+            'plugins',
+            __('Courses', 'lms'),
+            osc_route_admin_url(self::COURSES),
+            self::COURSES,
+            'administrator',
+            null,
+            array(osc_route_admin_url(self::COURSE), osc_route_admin_url(self::LESSON), osc_route_admin_url(self::QUIZ))
+        );
+        osc_add_admin_submenu_page('plugins', __('Students', 'lms'), osc_route_admin_url(self::STUDENTS), self::STUDENTS, 'administrator');
+        osc_add_admin_submenu_page('plugins', __('Settings', 'lms'), osc_settings_page_url(Plugin::PAGE), 'settings-page-' . Plugin::PAGE, 'administrator');
+    }
+
+    /** The header core draws around each screen: the init_admin hook. */
+    public static function pages(): void
+    {
+        osc_admin_plugin_page(self::COURSES, array(
+            'title'   => __('Courses', 'lms'),
+            'actions' => array(array('icon' => 'bi-plus-lg', 'url' => osc_route_admin_url(self::COURSES) . '&add=1', 'title' => __('Add course', 'lms'))),
+            'help'    => static function () {
+                echo '<p>' . osc_esc_html(__('A course is a product with sections, lessons and quizzes. Add a course, then build its outline.', 'lms')) . '</p>';
+            },
+        ));
+        osc_admin_plugin_page(self::COURSE, array(
+            'title' => self::courseName(),
+            'help'  => static function () {
+                echo '<p>' . osc_esc_html(__('Add sections, then lessons and quizzes inside them. Changes to the order reach students when you save.', 'lms')) . '</p>';
+            },
+        ));
+        osc_admin_plugin_page(self::LESSON, array('title' => __('Lesson', 'lms'), 'heading' => __('Edit lesson', 'lms')));
+        osc_admin_plugin_page(self::QUIZ, array('title' => __('Quiz', 'lms'), 'heading' => __('Edit quiz', 'lms')));
+        osc_admin_plugin_page(self::STUDENTS, array(
+            'title' => __('Students', 'lms'),
+            'help'  => static function () {
+                echo '<p>' . osc_esc_html(__('Everyone enrolled in a course. A paid order enrols the buyer once the payment is confirmed; a full refund ends their access.', 'lms')) . '</p>';
+            },
+        ));
+    }
+
+    /** The builder's title: the product name of the course in the request, else "Course". */
+    private static function courseName(): string
+    {
+        $id   = Params::getParamString('route') === self::COURSE ? Params::getParamInt('course') : 0;
+        $fact = $id > 0 && Plugin::courses()->find($id) !== null ? CourseList::product($id) : null;
+
+        return $fact['title'] ?? __('Course', 'lms');
+    }
+
+    /** Whether the signed-in user may manage courses. */
+    public static function allowed(): bool
+    {
+        return osc_is_admin_user_logged_in() && !osc_is_moderator();
+    }
+
+    /** Act on a post to one of the screens: the init_admin hook. */
+    public static function handlePost(): void
+    {
+        $route = Params::getParamString('route');
+        if (!in_array($route, array(self::COURSES, self::COURSE, self::LESSON, self::QUIZ, self::STUDENTS), true)
+            || Params::getServerParam('REQUEST_METHOD') !== 'POST'
+            || Params::getParamString(self::DO) === ''
+        ) {
+            return;
+        }
+        osc_csrf_check();
+        if (!self::allowed()) {
+            osc_add_flash_error_message(__('Only an administrator can manage courses and students.', 'lms'), 'admin');
+            osc_redirect_to(osc_admin_base_url(true));
+        }
+        $do = Params::getParamString(self::DO);
+        if ($route === self::STUDENTS) {
+            StudentActions::handle($do);
+        } elseif ($route === self::COURSES || $route === self::COURSE) {
+            CourseActions::handle($do);
+        } else {
+            ContentActions::handle($do);
+        }
+    }
+}

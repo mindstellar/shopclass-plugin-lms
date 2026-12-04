@@ -1,0 +1,21 @@
+[
+    {"file": "hero.jpg", "pexels": 6768023, "width": 1600, "height": 900, "for": "Home page hero"},
+    {"file": "c-spreadsheets.jpg", "pexels": 7983587, "width": 1200, "height": 675, "for": "Course: Spreadsheets for Everyday Work"},
+    {"file": "c-spanish-a1.jpg", "pexels": 17627454, "width": 1200, "height": 675, "for": "Course: Spanish for Travellers (A1)"},
+    {"file": "c-sql.jpg", "pexels": 5831259, "width": 1200, "height": 675, "for": "Course: Data Analysis with SQL: First Steps"},
+    {"file": "c-photo.jpg", "pexels": 17913128, "width": 1200, "height": 675, "for": "Course: Photography Basics: Light and Composition"},
+    {"file": "c-brand.jpg", "pexels": 7147720, "width": 1200, "height": 675, "for": "Course: Brand Identity Fundamentals"},
+    {"file": "c-html.jpg", "pexels": 160107, "width": 1200, "height": 675, "for": "Course: HTML and CSS from Zero"},
+    {"file": "c-bookkeeping.jpg", "pexels": 3570235, "width": 1200, "height": 675, "for": "Course: Bookkeeping for Small Shops"},
+    {"file": "c-charts.jpg", "pexels": 7947754, "width": 1200, "height": 675, "for": "Course: Charts That Tell a Story"},
+    {"file": "c-speaking.jpg", "pexels": 8761548, "width": 1200, "height": 675, "for": "Course: Speaking at Work Without Notes"},
+    {"file": "c-lightroom.jpg", "pexels": 30591531, "width": 1200, "height": 675, "for": "Course: A Calm Lightroom Workflow"},
+    {"file": "c-typography.jpg", "pexels": 15271597, "width": 1200, "height": 675, "for": "Course: Typography for Non-Designers"},
+    {"file": "c-spanish-a2.jpg", "pexels": 4658121, "width": 1200, "height": 675, "for": "Course: Conversational Spanish (A2)"},
+    {"file": "t-priya.jpg", "pexels": 15116520, "width": 480, "height": 480, "for": "Teacher: Priya Raman"},
+    {"file": "t-tomas.jpg", "pexels": 7561911, "width": 480, "height": 480, "for": "Teacher: Tomás Ortega"},
+    {"file": "t-ana.jpg", "pexels": 10230832, "width": 480, "height": 480, "for": "Teacher: Ana Lindqvist"},
+    {"file": "t-lucia.jpg", "pexels": 7752788, "width": 480, "height": 480, "for": "Teacher: Lucía Herrera"},
+    {"file": "t-david.jpg", "pexels": 14950779, "width": 480, "height": 480, "for": "Teacher: David Mensah"},
+    {"file": "t-mei.jpg", "pexels": 654696, "width": 480, "height": 480, "for": "Teacher: Mei Lin Chen"}
+]

@@ -1,0 +1,104 @@
+<?php
+/*
+ * This file is part of the LMS plugin for Shopclass.
+ * Copyright (c) 2026 Navjot Tomer (Mindstellar) and contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+/** A user's enrolments in the personal data export, and their removal with the account. */
+
+require __DIR__ . '/lib/bootstrap.php';
+require __DIR__ . '/lib/MemoryEnrolments.php';
+
+use mindstellar\lms\Enrolment;
+use mindstellar\lms\Plugin;
+use mindstellar\lms\Privacy;
+use mindstellar\lms\Products;
+
+fresh();
+$enrol                  = new MemoryEnrolments();
+Plugin::$enrolmentStore = $enrol;
+Products::$finder       = static fn (array $ids): array => array_intersect_key(array(
+    10 => array('title' => 'Spreadsheets', 'price' => 100, 'currency' => 'USD', 'live' => true, 'url' => 'u10', 'image' => ''),
+    11 => array('title' => 'Spanish', 'price' => 0, 'currency' => 'USD', 'live' => false, 'url' => 'u11', 'image' => ''),
+), array_flip($ids));
+
+$lessons = Plugin::lessons();
+$a       = $lessons->create(10, 'lesson', 'Cells');
+$b       = $lessons->create(10, 'lesson', 'Sums');
+$course  = Plugin::courses()->create(10);
+$q       = $lessons->create(10, 'quiz', 'Check');
+$course->sections = array(array('id' => 1, 'title' => 'One', 'items' => array($a->id, $b->id, $q->id)));
+Plugin::courses()->save($course);
+Plugin::courses()->create(11);
+
+$t0   = gmmktime(9, 0, 0, 5, 1, 2026);
+$tom  = $enrol->insert(7, 10, 31, $t0);
+$enrol->rows[$tom->id]['progress']    = array($a->id => array('done' => $t0 + 3600), $b->id => array('done' => $t0 + 7200), 999 => array('score' => 4), $q->id => array(
+    'attempts' => 2, 'score' => 75, 'right' => 6, 'total' => 8, 'passed' => true, 'done' => $t0 + 7000,
+    'last'     => array('at' => $t0 + 7100, 'right' => 3, 'total' => 8, 'score' => 37, 'wrong' => array(41, 42, 43, 44, 45)),
+));
+$enrol->rows[$tom->id]['done']        = 3;
+$enrol->rows[$tom->id]['completedAt'] = $t0 + 7200;
+$enrol->rows[$tom->id]['certCode']    = 'ABCD1234EFGH5678';
+$ended = $enrol->insert(7, 11, null, $t0 + 60);
+$enrol->setStatus($ended->id, Enrolment::REVOKED, null);
+$enrol->insert(8, 10, 32, $t0);
+$enrol->insert(7, 12, null, $t0 - 60);
+
+harness_section('export');
+$out = Privacy::export(array('data' => array('t_user' => array('rows' => array(1)))), 7);
+check('other sections are left alone', ($out['data']['t_user'] ?? null) === array('rows' => array(1)));
+$section = $out['data'][Privacy::SECTION] ?? array();
+pin('the section key', 'lms_enrolments', Privacy::SECTION);
+pin('retention and a reason', array('deleted', true), array($section['retention'] ?? null, is_string($section['why'] ?? null) && $section['why'] !== ''));
+$rows = $section['rows'] ?? array();
+pin('only this user\'s rows, newest first', array(11, 10, 12), array_column($rows, 'course_id'));
+pin('a finished course', array(
+    'course_id'        => 10,
+    'course'           => 'Spreadsheets',
+    'status'           => 'active',
+    'enrolled'         => '2026-05-01 09:00:00',
+    'completed'        => '2026-05-01 11:00:00',
+    'lessons_done'     => 3,
+    'lessons'          => array($a->id => '2026-05-01 10:00:00', $b->id => '2026-05-01 11:00:00'),
+    'quizzes'          => array($q->id => array('score' => 75, 'attempts' => 2, 'passed' => true)),
+    'certificate_code' => 'ABCD1234EFGH5678',
+), $rows[1] ?? null);
+pin('a revoked seat with nothing done', array(
+    'course_id'        => 11,
+    'course'           => 'Spanish',
+    'status'           => 'revoked',
+    'enrolled'         => '2026-05-01 09:01:00',
+    'completed'        => null,
+    'lessons_done'     => 0,
+    'lessons'          => array(),
+    'quizzes'          => array(),
+    'certificate_code' => null,
+), $rows[0] ?? null);
+$enrol->rows[$ended->id]['progress'] = array(55 => array('attempts' => 0, 'score' => 50, 'right' => 1, 'total' => 2, 'passed' => false), 56 => array('attempts' => 'x', 'score' => 900, 'passed' => 1));
+$tried = Privacy::export(array(), 7)['data'][Privacy::SECTION]['rows'][0] ?? array();
+pin('a failed quiz given another try, and a damaged entry', array(55 => array('score' => 50, 'attempts' => 0, 'passed' => false), 56 => array('score' => 100, 'attempts' => 0, 'passed' => false)), $tried['quizzes'] ?? null);
+pin('a quiz is not listed as a lesson', array(), $tried['lessons'] ?? null);
+check('the export holds no answers and no question ids', !str_contains((string) json_encode($out), 'wrong') && !str_contains((string) json_encode($out), 'last'));
+pin('a course whose product is gone keeps its row, with no title', array(12, ''), array($rows[2]['course_id'] ?? null, $rows[2]['course'] ?? null));
+pin('a user with no seat gets an empty list', array(), Privacy::export(array(), 99)['data'][Privacy::SECTION]['rows'] ?? null);
+pin('a text user id from the hook works', 3, count(Privacy::export(array(), '7')['data'][Privacy::SECTION]['rows'] ?? array()));
+for ($i = 0; $i < 205; $i++) {
+    $enrol->insert(6, 100 + $i, null, $t0);
+}
+pin('a user with more than 200 seats gets every one', 205, count(Privacy::export(array(), 6)['data'][Privacy::SECTION]['rows']));
+$enrol->deleteForUser(6);
+pin('a non-array comes back untouched', 'nope', Privacy::export('nope', 7));
+pin('null too', null, Privacy::export(null, 7));
+
+harness_section('erase');
+Privacy::erase('7');
+pin('this user\'s rows are gone', array(), $enrol->forUser(7, false));
+pin('and no one else\'s', array(8), array_values(array_map(static fn (array $r): int => $r['userId'], $enrol->rows)));
+Privacy::erase(0);
+Privacy::erase('x');
+pin('an id that is no user removes nothing', 1, count($enrol->rows));
+pin('forgetUser says how many', 1, Plugin::enrolments()->forgetUser(8));
+
+exit(harness_result());

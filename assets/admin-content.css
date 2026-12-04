@@ -1,0 +1,112 @@
+/*
+ * This file is part of the LMS plugin for Shopclass.
+ * Copyright (c) 2026 Navjot Tomer (Mindstellar) and contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+/* The lesson and quiz editors. Colours come from the admin theme's tokens. */
+
+.lms-add-link {
+  align-items: center;
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  color: var(--osc-bronze);
+  cursor: pointer;
+  display: inline-flex;
+  font-size: .875rem;
+  font-weight: 600;
+  gap: .35rem;
+  padding: .3rem .5rem;
+}
+.lms-add-link:hover { background: var(--osc-bronze-tint); }
+.lms-add-link:disabled { color: var(--osc-ink-muted); cursor: not-allowed; opacity: .6; }
+.lms-add-section {
+  align-items: center;
+  border: 1px dashed var(--osc-rule-strong);
+  border-radius: 6px;
+  display: flex;
+  justify-content: center;
+  padding: .75rem;
+}
+.lms-icon-btn {
+  align-items: center;
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  color: var(--osc-ink-muted);
+  cursor: pointer;
+  display: inline-flex;
+  block-size: 1.75rem;
+  inline-size: 1.75rem;
+  justify-content: center;
+}
+.lms-icon-btn:hover { background: var(--osc-chrome-hover); color: var(--osc-ink); }
+.lms-icon-btn.is-danger:hover { background: var(--osc-danger-tint); color: var(--osc-danger); }
+.lms-icon-btn:disabled { cursor: not-allowed; opacity: .4; }
+.lms-icon-btn:disabled:hover { background: none; color: var(--osc-ink-muted); }
+
+/* Video */
+.lms-video { align-items: start; display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr) 15rem; }
+.lms-video-card { border: 1px solid var(--osc-rule); border-radius: 6px; overflow: hidden; }
+.lms-video-frame {
+  align-items: center;
+  aspect-ratio: 16/9;
+  background: #111;
+  color: #fff;
+  display: flex;
+  justify-content: center;
+}
+.lms-video-frame .bi {
+  align-items: center;
+  background: rgba(255, 255, 255, .92);
+  border-radius: 999px;
+  block-size: 2.75rem;
+  color: #111;
+  display: flex;
+  font-size: 1.4rem;
+  inline-size: 2.75rem;
+  justify-content: center;
+}
+.lms-video-meta { font-size: .8125rem; min-block-size: 2.4rem; padding: .5rem .65rem; }
+.lms-video-meta strong { display: block; }
+.lms-video-meta span { color: var(--osc-ink-muted); overflow-wrap: anywhere; }
+.lms-video-card.is-empty .lms-video-frame {
+  background: var(--osc-bench-sunk);
+  color: var(--osc-ink-muted);
+  font-size: .8125rem;
+  padding: 1rem;
+  text-align: center;
+}
+.field-error { color: var(--osc-danger); font-size: .8125rem; margin: .25rem 0 .75rem; }
+
+/* Quiz */
+.lms-q-type { inline-size: auto; }
+.lms-options { display: grid; gap: .5rem; list-style: none; margin: .75rem 0 0; padding: 0; }
+.lms-option { align-items: center; display: grid; gap: .5rem; grid-template-columns: auto minmax(0, 1fr) 1.75rem; }
+.lms-right {
+  align-items: center;
+  border: 1px solid var(--osc-rule-strong);
+  border-radius: 4px;
+  color: var(--osc-ink-muted);
+  cursor: pointer;
+  display: inline-flex;
+  font-size: .8125rem;
+  gap: .4rem;
+  margin: 0;
+  min-inline-size: 4.75rem;
+  padding: .3rem .6rem;
+  white-space: nowrap;
+}
+.lms-right:has(input:checked) { background: var(--osc-success-tint); border-color: var(--osc-success); color: var(--osc-success); font-weight: 600; }
+.lms-right input { accent-color: var(--osc-success); margin: 0; }
+.lms-right:has(input:focus-visible) { outline: 2px solid var(--osc-bronze); outline-offset: 1px; }
+.lms-q-foot { align-items: center; display: flex; flex-wrap: wrap; gap: .75rem; justify-content: space-between; margin-block-start: .75rem; }
+[data-q-list] > .osc-panel { margin-block-end: 1rem; }
+
+@media (max-width: 767.98px) {
+  .lms-video { grid-template-columns: minmax(0, 1fr); }
+}
+/* In the side panel a number keeps its unit on the same line. */
+.osc-editor-side .field-inline { flex-wrap: nowrap; }
+.osc-editor-side .field-inline > .field-num { flex: 1 1 auto; inline-size: auto; min-inline-size: 0; }

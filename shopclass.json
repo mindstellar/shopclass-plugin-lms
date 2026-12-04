@@ -1,0 +1,41 @@
+{
+  "$schema": "../schema/package.schema.json",
+  "slug": "lms",
+  "type": "plugin",
+  "modes": ["shop"],
+  "categories": [
+    "integrations"
+  ],
+  "tags": [
+    "shop",
+    "courses",
+    "lessons",
+    "quizzes",
+    "learning"
+  ],
+  "short_description": "Sell courses from your shop: lessons, video links, files, quizzes, student progress and certificates.",
+  "icon": "assets/icon.svg",
+  "screenshots": [
+    {
+      "src": "assets/screenshot-1.png",
+      "caption": "The course builder: sections, lessons and quizzes"
+    },
+    {
+      "src": "assets/screenshot-2.png",
+      "caption": "A lesson page with the course outline and progress"
+    },
+    {
+      "src": "assets/screenshot-3.png",
+      "caption": "A quiz, marked on the server"
+    },
+    {
+      "src": "assets/screenshot-4.png",
+      "caption": "The certificate a student gets on completing a course"
+    }
+  ],
+  "license": "GPL-3.0-or-later",
+  "support": {
+    "issues": "https://github.com/mindstellar/shopclass-plugin-lms/issues",
+    "docs": "https://github.com/mindstellar/shopclass-plugin-lms#readme"
+  }
+}
