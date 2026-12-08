@@ -37,7 +37,8 @@ if ($found === null) {
 }
 [$lesson, $course] = $found;
 $outline = osc_route_admin_url(Screens::COURSE, array('course' => $course->itemId));
-$value   = Screens::$retry['post'] ?? array(
+$retry   = Screens::$retry['post'] ?? null;
+$value   = $retry !== null ? LessonForm::shown($retry) : array(
     'title'   => $lesson->title,
     'body'    => $lesson->body,
     'video'   => $lesson->video === null ? '' : ($lesson->video['provider'] === 'vimeo'
@@ -73,7 +74,7 @@ osc_admin_field(array(
     'attrs' => array('maxlength' => 200),
 ));
 osc_admin_field(array(
-    'type' => 'richtext', 'name' => 'body', 'label' => __('Lesson text', 'lms'), 'value' => $v('body'), 'layout' => 'stacked',
+    'type' => 'richtext', 'name' => 'body', 'label' => __('Lesson text', 'lms'), 'value' => LessonForm::editorBody($v('body')), 'layout' => 'stacked',
     'help' => __('Scripts and embedded frames are removed when you save. Add video with the field below.', 'lms'),
 ));
 osc_admin_panel_close();

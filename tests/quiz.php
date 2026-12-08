@@ -10,12 +10,12 @@
 require __DIR__ . '/lib/bootstrap.php';
 
 use mindstellar\lms\Quiz;
+use mindstellar\lms\Text;
 
 $counter = 100;
 $next    = static function () use (&$counter): int {
     return ++$counter;
 };
-$text  = static fn (string $s): string => trim(strip_tags($s));
 $opts  = static function (array $texts, array $right): array {
     $out = array();
     foreach ($texts as $i => $t) {
@@ -25,8 +25,8 @@ $opts  = static function (array $texts, array $right): array {
     return $out;
 };
 $q     = static fn (string $type, array $options, string $text = 'What?'): array => array('type' => $type, 'text' => $text, 'options' => $options);
-$clean = static function (array $questions, array $over = array(), ?array $old = null) use ($next, $text): array {
-    return Quiz::clean($over + array('intro' => '', 'pass' => '70', 'attempts' => '0', 'shuffle' => '', 'reveal' => '1', 'questions' => $questions), $old, $next, $text);
+$clean = static function (array $questions, array $over = array(), ?array $old = null) use ($next): array {
+    return Quiz::clean($over + array('intro' => '', 'pass' => '70', 'attempts' => '0', 'shuffle' => '', 'reveal' => '1', 'questions' => $questions), $old, $next);
 };
 
 harness_section('valid questions of each type');
@@ -67,7 +67,7 @@ $bad = array(
     'eleven options'                 => array($q('single', $opts(range(1, 11), array(0)))),
     'thirty-one questions'           => array_fill(0, 31, $q('single', $opts(array('a', 'b'), array(0)))),
     'an unknown type'                => array($q('essay', $opts(array('a', 'b'), array(0)))),
-    'a question with no text'        => array($q('single', $opts(array('a', 'b'), array(0)), '  <b></b> ')),
+    'a question with no text'        => array($q('single', $opts(array('a', 'b'), array(0)), "  \n\x00 ")),
     'an empty answer'                => array($q('single', $opts(array('a', ''), array(0)))),
 );
 foreach ($bad as $label => $questions) {
@@ -122,6 +122,15 @@ $first = $clean(array($q('single', $opts(array('a', 'b'), array(0)))));
 pin('a new quiz is version 1', 1, $first['quiz']['version'] ?? null);
 pin('every save of it bumps the version', 2, $clean(array($q('single', $opts(array('a', 'b'), array(0)))), array(), $first['quiz'])['quiz']['version'] ?? null);
 pin('a stored version that is not a number starts again at 1', 1, $clean(array($q('single', $opts(array('a', 'b'), array(0)))), array(), array('version' => 'x'))['quiz']['version'] ?? null);
-pin('markup in text is cleaned', 'Hello', $clean(array($q('single', $opts(array('a', 'b'), array(0)), 'He<b>llo</b>')))['quiz']['questions'][0]['text']);
+
+harness_section('a question about code');
+$answers = array('<h1>Hello</h1>', '<h1>Hello<h1>', '<hello</h1>', '&lt;h1&gt; & "more"');
+$r       = $clean(array($q('single', $opts($answers, array(0)), 'How to write a <h1> in html?')), array('intro' => "Read <p> first.\r\nThen answer."));
+pin('every answer is accepted', array(), $r['errors']);
+$paper = $r['quiz'] === null ? array() : Quiz::paper($r['quiz']);
+pin('and kept as typed', $answers, array_map(array(Text::class, 'typed'), array_column($paper[0]['options'] ?? array(), 'text')));
+pin('so are the question and the note', array('How to write a <h1> in html?', "Read <p> first.\nThen answer."), array(Text::typed($paper[0]['text'] ?? ''), Text::typed($r['quiz']['intro'] ?? '')));
+$r = $clean(array($q('single', $opts(array(str_repeat('<', 400), 'b'), array(0)), str_repeat('&', 1200))), array('intro' => str_repeat('>', 1200)));
+pin('the length limits count typed characters', array(300, 1000, 1000), array(mb_strlen(Text::typed($r['quiz']['questions'][0]['options'][0]['text'])), mb_strlen(Text::typed($r['quiz']['questions'][0]['text'])), mb_strlen(Text::typed($r['quiz']['intro']))));
 
 exit(harness_result());

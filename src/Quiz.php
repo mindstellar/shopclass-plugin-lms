@@ -37,7 +37,7 @@ final class Quiz
 
     public const MAX_ATTEMPTS = 50;
 
-    private const MAX_INTRO = 1000;
+    public const MAX_INTRO = 1000;
 
     private const MAX_QUESTION = 1000;
 
@@ -56,13 +56,11 @@ final class Quiz
      * @param array<mixed>         $in     the decoded post
      * @param array<mixed>|null    $old    the stored quiz being edited
      * @param callable():int       $nextId issues an id
-     * @param callable(string):string|null $text cleans plain text; osc_sanitize_text by default
      *
      * @return array{quiz:array<string,mixed>|null,errors:string[]} quiz is null when there are errors
      */
-    public static function clean(array $in, ?array $old, callable $nextId, ?callable $text = null): array
+    public static function clean(array $in, ?array $old, callable $nextId): array
     {
-        $text   ??= static fn (string $s): string => (string) osc_sanitize_text($s);
         $errors = array();
         $known  = self::knownIds($old);
         $used   = array();
@@ -94,7 +92,7 @@ final class Quiz
         }
         $questions = array();
         foreach ($rawQuestions as $i => $raw) {
-            $question = is_array($raw) ? self::question($raw, $i + 1, $take, $text, $errors) : null;
+            $question = is_array($raw) ? self::question($raw, $i + 1, $take, $errors) : null;
             if ($question !== null) {
                 $questions[] = $question;
             }
@@ -105,7 +103,7 @@ final class Quiz
         }
 
         return array('quiz' => array(
-            'intro'     => self::cut($text(self::str($in['intro'] ?? '')), self::MAX_INTRO),
+            'intro'     => Text::store(self::str($in['intro'] ?? ''), self::MAX_INTRO),
             'pass'      => $pass,
             'attempts'  => $attempts,
             'shuffle'   => self::flag($in['shuffle'] ?? false),
@@ -283,7 +281,7 @@ final class Quiz
      *
      * @return array<string,mixed>|null
      */
-    private static function question(array $raw, int $n, callable $take, callable $text, array &$errors): ?array
+    private static function question(array $raw, int $n, callable $take, array &$errors): ?array
     {
         $type = $raw['type'] ?? '';
         if (!is_string($type) || !in_array($type, self::TYPES, true)) {
@@ -292,7 +290,7 @@ final class Quiz
             return null;
         }
         $id    = $take($raw['id'] ?? 0);
-        $label = self::cut($text(self::str($raw['text'] ?? '')), self::MAX_QUESTION);
+        $label = Text::store(self::str($raw['text'] ?? ''), self::MAX_QUESTION);
         $bad   = false;
         if ($label === '') {
             $errors[] = sprintf(__('Question %d needs its question text.', 'lms'), $n);
@@ -312,7 +310,7 @@ final class Quiz
         foreach ($rawOptions as $j => $o) {
             $o     = is_array($o) ? $o : array();
             $isOk  = self::flag($o['right'] ?? false);
-            $words = self::cut($text(self::str($o['text'] ?? '')), self::MAX_OPTION);
+            $words = Text::store(self::str($o['text'] ?? ''), self::MAX_OPTION);
             if ($type === self::BOOL && $words === '') {
                 $words = $j === 0 ? __('True', 'lms') : __('False', 'lms');
             }
@@ -378,11 +376,6 @@ final class Quiz
 
     private static function str(mixed $value): string
     {
-        return is_string($value) || is_int($value) ? trim((string) $value) : '';
-    }
-
-    private static function cut(string $text, int $max): string
-    {
-        return mb_substr(trim($text), 0, $max);
+        return is_string($value) || is_int($value) ? (string) $value : '';
     }
 }

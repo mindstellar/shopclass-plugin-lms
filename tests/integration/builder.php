@@ -119,12 +119,9 @@ pin('the outline is saved', 'ok', $r['flash'][0][0] ?? '');
 pin('sections and lessons read back in the new order', array(array('Second first', array($w[4], $w[2])), array('First second', array($w[3], $w[1], $w[0]))), $rowsOf($paid));
 pin('the certificate switch is stored', true, $stored()->find($paid)->certificate);
 
-$r = $send($boss, Screens::COURSE, array('lms_do' => 'save-outline', 'course' => $paid, 'free' => '1', 'outline' => $form()['outline']), array('course' => $paid));
-pin('free is refused on a priced product', array('error', false), array($r['flash'][0][0] ?? '', $stored()->find($paid)->free));
-
 $send($boss, Screens::COURSES, array('lms_do' => 'add-course', 'course' => $free));
-$r = $send($boss, Screens::COURSE, array('lms_do' => 'save-outline', 'course' => $free, 'free' => '1', 'outline' => '[]'), array('course' => $free));
-pin('free is accepted on a product at 0', array('ok', true), array($r['flash'][0][0] ?? '', $stored()->find($free)->free));
+$html = lms_builder_screen($database, $boss, $free);
+check('a course at 0 shows Free as its price and has no switch for it', str_contains($html, 'Free · <a') && !str_contains($html, 'name="free"') && str_contains($html, 'name="certificate"'), $html);
 
 $r = $send($boss, Screens::COURSE, array('lms_do' => 'add-lesson', 'course' => $paid, 'outline' => $form()['outline']), array('course' => $paid, 'section' => 424242));
 pin('a lesson on an unknown section is refused', array('error', 5), array($r['flash'][0][0] ?? '', count($stored()->find($paid)->lessonIds())));
@@ -141,7 +138,7 @@ $built  = $stored()->find($paid);
 $built->sections[0]['items'][] = $quizId;
 $stored()->save($built);
 $r = $post('save-outline', $form() + array('certificate' => '1', 'teacher' => 'Ana <b>"Q"</b> & co', 'learn' => "Tidy data\r\n\r\nRead a <i>chart</i> & more"));
-pin('the save keeps the teacher and the points as plain text', array('ok', 2), array($r['flash'][0][0] ?? '', count($stored()->find($paid)->learn)));
+pin('the save keeps the teacher and the points', array('ok', 2), array($r['flash'][0][0] ?? '', count($stored()->find($paid)->learn)));
 (new DbEnrolmentStore())->insert($user, $paid, null, time());
 
 $html = lms_builder_screen($database, $boss, $paid);
@@ -160,8 +157,8 @@ check('each lesson and quiz row has a delete button named after it', substr_coun
 preg_match('~<dialog id="lms-delete-entry".*?</dialog>~s', $html, $dialog);
 preg_match_all('~name="([^"]+)"\s+value="([^"]*)"~', $dialog[0] ?? '', $f);
 pin('the delete dialog posts delete for this course to the lesson route', array(true, array('lms_do' => 'delete', 'course' => (string) $paid, 'lesson' => '')), array(str_contains($dialog[0] ?? '', 'method="post"') && str_contains($dialog[0] ?? '', 'route=lms-lesson"'), array_combine($f[1], $f[2])));
-check('the teacher input shows the stored name, escaped', (bool) preg_match('~<input\b[^>]*name="teacher"[^>]*value="Ana &quot;Q&quot; &amp; co"~', $html), (string) strstr($html, 'name="teacher"'));
-check('the points are one per line in their box, escaped', (bool) preg_match('~<textarea\b[^>]*name="learn"[^>]*>Tidy data\nRead a chart &amp; more</textarea>~', $html), (string) strstr($html, 'name="learn"'));
+check('the teacher input shows the stored name, escaped', (bool) preg_match('~<input\b[^>]*name="teacher"[^>]*value="Ana &lt;b&gt;&quot;Q&quot;&lt;/b&gt; &amp; co"~', $html), (string) strstr($html, 'name="teacher"'));
+check('the points are one per line in their box, escaped', (bool) preg_match('~<textarea\b[^>]*name="learn"[^>]*>Tidy data\nRead a &lt;i&gt;chart&lt;/i&gt; &amp; more</textarea>~', $html), (string) strstr($html, 'name="learn"'));
 check('the rail counts the students and links to them', (bool) preg_match('~<a href="[^"]*route=lms-students&amp;course=' . $paid . '">1 enrolled · 0 completed</a>~', $html), (string) strstr($html, 'osc-editor-side'));
 
 $_GET = array('route' => Screens::COURSE, 'course' => $paid);
@@ -174,6 +171,38 @@ Screens::pages();
 pin('a product that is not a course keeps the plain title', 'Course', osc_admin_plugin_page(Screens::COURSE)['title'] ?? null);
 $_GET = array();
 Params::init();
+
+harness_section('a course about code');
+$tags    = 'The <h1> & &lt;p&gt; "tags"';
+$answers = array('<h1>Hello</h1>', '<h1>Hello<h1>', '<hello</h1>');
+$asked   = static fn (array $texts, int $right = 0): string => (string) json_encode(array(array('type' => 'single', 'text' => $tags, 'options' => array_map(static fn (string $t, int $i): array => array('text' => $t, 'right' => $i === $right), $texts, array_keys($texts)))));
+$outline = json_decode($form()['outline'], true);
+$outline[0]['title'] = $tags;
+$post('save-outline', array('outline' => json_encode($outline), 'certificate' => '1', 'teacher' => $tags, 'learn' => $tags . "\nSecond"));
+$r = $send($boss, Screens::QUIZ, array('lms_do' => 'save-quiz', 'lesson' => $quizId, 'title' => $tags, 'intro' => $tags, 'pass' => '70', 'questions' => $asked($answers)));
+pin('the quiz of the report is saved', array('ok', 'The quiz is saved.'), $r['flash'][0] ?? null);
+$html = lms_builder_screen($database, $boss, $paid);
+pin('the builder posts the section name back as typed', $tags, json_decode((string) lms_browser_value($html, '//input[@name="outline"]', 'value'), true)[0]['title'] ?? null);
+pin('and shows section, quiz, teacher and points as typed', array($tags, $tags, $tags, $tags . "\nSecond"), array(
+    lms_browser_value($html, '//input[@data-section-name]', 'value'),
+    lms_browser_value($html, '//li[@data-id="' . $quizId . '"]//*[@data-title]'),
+    lms_browser_value($html, '//input[@name="teacher"]', 'value'),
+    lms_browser_value($html, '//textarea[@name="learn"]'),
+));
+$editor = static function (string $html): array {
+    $config = json_decode((string) lms_browser_value($html, '//*[@data-quiz-builder]', 'data-config'), true);
+
+    return array(lms_browser_value($html, '//input[@name="title"]', 'value'), lms_browser_value($html, '//textarea[@name="intro"]'), $config['questions'][0]['text'] ?? null, array_column($config['questions'][0]['options'] ?? array(), 'text'));
+};
+pin('the quiz editor shows everything as typed', array($tags, $tags, $tags, $answers), $editor(lms_admin_screen($database, $boss, 'quiz.php', array('lesson' => $quizId))));
+pin('and so does the form after an error', array($tags, $tags, $tags, array('&lt;b&gt;', '<b>')), $editor(lms_admin_screen($database, $boss, 'quiz.php', array('lesson' => $quizId), array('title' => $tags, 'intro' => $tags, 'pass' => '500', 'questions' => $asked(array('&lt;b&gt;', '<b>'))))));
+$code = '<p>Write &lt;h1&gt; &amp; &amp;lt;</p>';
+$send($boss, Screens::LESSON, array('lms_do' => 'save-lesson', 'lesson' => $w[2], 'title' => $tags, 'body' => $code));
+$drawn = static fn (?array $refused = null): array => (static fn (string $html): array => array(lms_browser_value($html, '//input[@name="title"]', 'value'), html_entity_decode(strip_tags((string) lms_browser_value($html, '//textarea[@name="body"]')))))(lms_admin_screen($database, $boss, 'lesson.php', array('lesson' => $w[2]), $refused));
+pin('the lesson editor keeps code in the title and the text', array($tags, 'Write <h1> & &lt;'), $drawn());
+pin('also after an error', array($tags, 'Write <h1> & &lt;'), $drawn(array('title' => $tags, 'body' => $code, 'video' => 'x')));
+$html = lms_admin_screen($database, $boss, 'courses.php', array());
+pin('the Courses list shows the teacher as typed', $tags, lms_browser_value($html, '//*[contains(@class, "lms-course-text")]/small'));
 
 harness_section('deleting a row');
 

@@ -29,7 +29,9 @@ Sell courses from a Shopclass shop. A course is a shop product with sections, le
 ## Who gets a course
 
 - **Paid course:** the buyer is enrolled when the order is paid. Paying twice gives one seat.
-- **Free course:** a signed-in visitor enrols with one click. The course needs the Free switch on and a product price of 0.
+- **Free course:** a product price of 0 makes the course free. A signed-in visitor enrols with one click, without the cart; anyone else signs in first. **Sell online** can be on or off.
+- A product with no price ("Check with seller") is not free. With options, the course is free only when every option costs 0.
+- If a free course gets a price later, its students keep it and new ones must buy it.
 - A full refund or a cancelled order takes the course away, unless another paid order of the student has the course. Buying it again brings it back with the first enrol date.
 - A refund of only part of an order does not take the course away. To take it away, refund the whole order.
 - A course is bought once per student, with a quantity of 1. A cart with only courses asks for no delivery address.
@@ -56,6 +58,7 @@ The course box names the teacher, lists what students will learn and shows how m
 
 A quiz is an entry in the outline, like a lesson. The student opens it, answers every question and submits. The site marks it and shows the score.
 
+- **Code:** a question or an answer can hold HTML tags or other code. Students see it as typed. The same goes for titles and "What students will learn".
 - **Pass mark:** the percent of questions that must be right. A pass counts the quiz as done, and the course is completed when every lesson is done and every quiz is passed.
 - **Attempts:** how many tries a student gets. 0 means no limit. A student who passed cannot take the quiz again.
 - **Best score:** the best try is kept. A worse later try never lowers it, and a pass is never undone.
@@ -106,7 +109,7 @@ The plugin prints its own pages and the course box; a theme places and styles th
 - **Storefront:** shows the course box on the product page and the student pages in the plugin's plain look.
 - **Aisle:** shows no course box, because it does not run the `item_detail` hook. So the teacher, what students will learn, the student count and the one-click enrol button of a free course do not show there. The student pages work. Buyers still reach a course from My courses.
 - Any other theme shows the course box if it runs `item_detail` on the product page.
-- A theme that draws its own outline can call `lms_course_outline($productId)`: the product title and the public sections and rows, or `null`.
+- A theme that draws its own outline can call `lms_course_outline($productId)`: the product title and the public sections and rows, or `null`. Print the titles with `osc_esc_html()`.
 
 ## Notes / limits
 

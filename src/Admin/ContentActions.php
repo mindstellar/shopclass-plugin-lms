@@ -67,7 +67,7 @@ final class ContentActions
         }
         // Ticks change only while Digital Goods can list the course's files.
         $courseFiles = $do === 'save-lesson' && Files::available() ? array_column(Files::ofCourse($course->itemId), 'id') : null;
-        $result      = LessonForm::read($post, $lesson, static fn (): int => Plugin::store()->nextId(), null, null, $courseFiles);
+        $result      = LessonForm::read($post, $lesson, static fn (): int => Plugin::store()->nextId(), null, $courseFiles);
         if ($result['lesson'] === null) {
             // No redirect: the editor draws this request's values again.
             Screens::$retry = array('post' => $post, 'errors' => $result['errors']);

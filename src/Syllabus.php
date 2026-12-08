@@ -99,13 +99,13 @@ final class Syllabus
     }
 
     /**
-     * True when a student may enrol with one click: the Free switch is on and the product costs
-     * nothing and is live right now. The same rule as Enrolments::enrolFree().
+     * True when a student may enrol with one click: the product is live and its price is 0, with every
+     * option at 0 too. No price at all is not free.
      *
      * @param array{price?:?int,live?:bool}|null $product
      */
-    public static function isFree(Course $course, ?array $product): bool
+    public static function isFree(?array $product): bool
     {
-        return $course->free && $product !== null && !empty($product['live']) && ($product['price'] ?? null) === 0;
+        return $product !== null && !empty($product['live']) && ($product['price'] ?? null) === 0;
     }
 }

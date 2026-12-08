@@ -20,7 +20,8 @@ function osc_route_url($id, $args = array())
 }
 function osc_esc_html($s)
 {
-    return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
+    // As core's: an entity that is there already stays.
+    return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8', false);
 }
 function _n($one, $many, $count, $domain = '')
 {
@@ -55,7 +56,7 @@ use mindstellar\lms\Plugin;
 use mindstellar\lms\Products;
 
 /** A fresh store with one course (item 10): two sections, three lessons, one quiz. Returns the enrolment store. */
-function lms_world(bool $free = false, ?int $price = 3900): MemoryEnrolments
+function lms_world(?int $price = 3900): MemoryEnrolments
 {
     $store = fresh();
     $enrol = new MemoryEnrolments();
@@ -79,7 +80,7 @@ function lms_world(bool $free = false, ?int $price = 3900): MemoryEnrolments
     $c = $lessons->create(10, Lesson::LESSON, 'Formulas');
     $c->seconds = 3600;
     $lessons->save($c);
-    $course = new Course(10, $free, true, array(
+    $course = new Course(10, true, array(
         array('id' => 1, 'title' => 'Start', 'items' => array($a->id, $b->id, $q->id)),
         array('id' => 2, 'title' => '', 'items' => array($c->id, 9999)),
     ));

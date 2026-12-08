@@ -10,6 +10,7 @@
 require __DIR__ . '/lib/front.php';
 
 use mindstellar\lms\Plugin;
+use mindstellar\lms\Products;
 use mindstellar\lms\Syllabus;
 
 lms_world();
@@ -73,10 +74,12 @@ pin('hours', '3 h 40 min', Syllabus::duration(13200));
 pin('whole hours', '2 h', Syllabus::duration(7200));
 
 harness_section('free');
-$p = array('price' => 0, 'live' => true);
-check('free switch and price 0', Syllabus::isFree(new mindstellar\lms\Course(10, true), $p));
-check('free switch but priced', !Syllabus::isFree(new mindstellar\lms\Course(10, true), array('price' => 100, 'live' => true)));
-check('price 0 but switch off', !Syllabus::isFree(new mindstellar\lms\Course(10, false), $p));
-check('no product', !Syllabus::isFree(new mindstellar\lms\Course(10, true), null));
+$variants = static fn (?int ...$prices): array => array_map(static fn (?int $p): array => array('i_price' => $p), $prices);
+$free     = static fn (?int $listing, array $variants = array(), bool $live = true): bool => Syllabus::isFree(array('price' => Products::price($listing, $variants), 'live' => $live));
+pin('a price of 0, sold online or not', array(true, true), array($free(0), $free(0, $variants(null))));
+pin('a price', array(false, false), array($free(100), $free(100, $variants(null))));
+pin('no price at all', array(false, false), array($free(null), $free(null, $variants(null))));
+pin('options: free only when every one is 0', array(true, true, false, false, false), array($free(0, $variants(0, null)), $free(500, $variants(0, 0)), $free(0, $variants(0, 500)), $free(0, $variants(null, 500)), $free(null, $variants(0, null))));
+pin('off the shop, and no product', array(false, false), array($free(0, array(), false), Syllabus::isFree(null)));
 
 exit(harness_result());

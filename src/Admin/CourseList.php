@@ -17,6 +17,7 @@ use mindstellar\lms\Course;
 use mindstellar\lms\Courses;
 use mindstellar\lms\Plugin;
 use mindstellar\lms\Products;
+use mindstellar\lms\Text;
 use mindstellar\listing\ListingQuery;
 use mindstellar\listing\ListingStore;
 
@@ -115,17 +116,18 @@ final class CourseList
         $kept   = array();
         foreach ($courses as $course) {
             $fact = $facts[$course->itemId] ?? null;
-            if ($find !== '' && mb_stripos($fact['title'] ?? '', $find) === false && mb_stripos(Course::typed($course->teacher), $find) === false) {
+            if ($find !== '' && mb_stripos($fact['title'] ?? '', $find) === false && mb_stripos(Text::typed($course->teacher), $find) === false) {
                 continue;
             }
             $live = $fact !== null && $fact['live'];
             $counts['all']++;
             $counts[$live ? 'published' : 'hidden']++;
-            $counts['free'] += $course->free ? 1 : 0;
+            $free = ($fact['price'] ?? null) === 0;
+            $counts['free'] += $free ? 1 : 0;
             $in = match ($tab) {
                 'published' => $live,
                 'hidden'    => !$live,
-                'free'      => $course->free,
+                'free'      => $free,
                 default     => true,
             };
             if ($in) {

@@ -14,7 +14,7 @@ use mindstellar\lms\Lesson;
 use mindstellar\lms\Progress;
 
 $lesson = static fn (int $id, int $course = 10, string $type = Lesson::LESSON): Lesson => new Lesson($id, $course, $type, 'L' . $id);
-$course = new Course(10, false, false, array(
+$course = new Course(10, false, array(
     array('id' => 1, 'title' => 'One', 'items' => array(1, 2)),
     array('id' => 2, 'title' => 'Two', 'items' => array(3)),
 ));
@@ -36,7 +36,7 @@ pin('JSON keys read back as text still count', 2, Progress::summary($course, $th
 pin('an entry that is not a list of keys is not done', 0, Progress::summary($course, $three, array(1 => 400, 2 => 'yes', 3 => array('done' => 0)))['done']);
 
 harness_section('quizzes');
-$withQuiz       = new Course(10, false, false, array(array('id' => 1, 'title' => 'One', 'items' => array(1, 2, 9))));
+$withQuiz       = new Course(10, false, array(array('id' => 1, 'title' => 'One', 'items' => array(1, 2, 9))));
 $set            = array(1 => $lesson(1), 2 => $lesson(2), 9 => $lesson(9, 10, Lesson::QUIZ));
 $lessonsDone    = array(1 => array('done' => 400), 2 => array('done' => 401));
 pin('a course with a quiz is not complete on lessons alone', array(2, 3, false), (static fn ($s) => array($s['done'], $s['total'], $s['complete']))(Progress::summary($withQuiz, $set, $lessonsDone)));
@@ -94,7 +94,7 @@ $missing = Progress::summary($course, array(1 => $lesson(1), 2 => $lesson(2)), a
 pin('an outline id with no stored lesson is not counted', array(2, 2), array($missing['done'], $missing['total']));
 $stray = Progress::summary($course, array(1 => $lesson(1), 2 => $lesson(2, 14), 3 => $lesson(3)), array(2 => array('done' => 2)));
 pin('nor a lesson that belongs to another course', array(0, 2), array($stray['done'], $stray['total']));
-$twice = new Course(10, false, false, array(array('id' => 1, 'title' => 'One', 'items' => array(1, 2)), array('id' => 2, 'title' => 'Two', 'items' => array(1, 3))));
+$twice = new Course(10, false, array(array('id' => 1, 'title' => 'One', 'items' => array(1, 2)), array('id' => 2, 'title' => 'Two', 'items' => array(1, 3))));
 $dup   = Progress::summary($twice, $three, array(1 => array('done' => 400)));
 pin('a lesson listed in two sections counts once', array(1, 3, array(1)), array($dup['done'], $dup['total'], $dup['doneIds']));
 $empty = Progress::summary(new Course(10), array(), array(5 => array('done' => 1)));
@@ -102,7 +102,7 @@ pin('an empty outline is never complete', array('done' => 0, 'total' => 0, 'perc
 
 harness_section('percent');
 $ids  = range(1, 300);
-$big  = new Course(10, false, false, array(array('id' => 1, 'title' => 'Big', 'items' => $ids)));
+$big  = new Course(10, false, array(array('id' => 1, 'title' => 'Big', 'items' => $ids)));
 $many = array();
 $done = array();
 foreach ($ids as $id) {

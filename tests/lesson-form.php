@@ -43,22 +43,11 @@ if (!class_exists(\mindstellar\utility\Sanitize::class) || !class_exists(\HTMLPu
     echo "SKIP  core's sanitiser is not loadable\n";
     exit(getenv('REQUIRE_CORE') === '1' ? 1 : 0);
 }
-$GLOBALS['sanitize'] = new \mindstellar\utility\Sanitize();
-if (!function_exists('osc_sanitize_html')) {
-    function osc_sanitize_html($v)
-    {
-        return $GLOBALS['sanitize']->richHtml($v);
-    }
-}
-if (!function_exists('osc_sanitize_text')) {
-    function osc_sanitize_text($v)
-    {
-        return trim(strip_tags((string) $v));
-    }
-}
+require_once $core . '/oc-includes/osclass/helpers/hSanitize.php';
 
 use mindstellar\lms\Admin\LessonForm;
 use mindstellar\lms\Lesson;
+use mindstellar\lms\Text;
 
 $counter = 500;
 $next    = static function () use (&$counter): int {
@@ -72,9 +61,14 @@ $r = $read(array('body' => '<p>Hi <strong>there</strong></p><script>alert(1)</sc
 pin('saved', array(), $r['errors']);
 check('script and iframe are gone', stripos($r['lesson']->body, '<script') === false && stripos($r['lesson']->body, '<iframe') === false && stripos($r['lesson']->body, 'onclick') === false, $r['lesson']->body);
 check('formatting is kept', strpos($r['lesson']->body, '<strong>there</strong>') !== false);
-pin('the title is plain text', 'Bold', $read(array('title' => '<b>Bold</b>'))['lesson']->title);
+pin('the title stays as typed', 'The <h1> & &lt;p&gt; tags', Text::typed($read(array('title' => ' The <h1> & &lt;p&gt; tags '))['lesson']->title));
 pin('a long title is cut at 200', 200, mb_strlen($read(array('title' => str_repeat('é', 300)))['lesson']->title));
 check('no title is an error', $read(array('title' => '  '))['lesson'] === null);
+
+$code = '<p>Write &lt;h1&gt; &amp; &amp;lt;</p>';
+check('code in the lesson text is kept', str_contains($read(array('body' => $code))['lesson']->body, $code));
+$field = html_entity_decode(osc_esc_html(LessonForm::editorBody($code)), ENT_QUOTES | ENT_HTML5);
+pin('and comes back as text in the editor', 'Write <h1> & &lt;', html_entity_decode(strip_tags($field), ENT_QUOTES | ENT_HTML5));
 
 harness_section('video');
 $r = $read(array('video' => 'https://youtu.be/abcDEF12345'));
@@ -116,7 +110,7 @@ pin('the lesson passed in is not changed', 'Old title', $old->title);
 
 harness_section('file ticks');
 $courseFiles = array(11, 12, 13);
-$ticks       = static fn (array $post, ?Lesson $l = null): ?array => LessonForm::read($post + array('title' => 'T'), $l ?? $lesson(), $next, null, null, $courseFiles)['lesson']?->files;
+$ticks       = static fn (array $post, ?Lesson $l = null): ?array => LessonForm::read($post + array('title' => 'T'), $l ?? $lesson(), $next, null, $courseFiles)['lesson']?->files;
 pin('ticked files of the course are kept', array(13, 11), $ticks(array('files' => array('13', '11'))));
 pin('a file of another product is dropped', array(12), $ticks(array('files' => array('12', '99', '-1', 'x', array('11')))));
 pin('a repeated id counts once', array(12), $ticks(array('files' => array('12', '12'))));
@@ -124,11 +118,11 @@ pin('no ticks clears them', array(), $ticks(array()));
 pin('a stored tick whose file is gone goes on save', array(), $ticks(array('files' => array('14')), new Lesson(7, 42, 'lesson', 'T', '', null, 0, 0, false, array(14))));
 fresh();
 $stored = \mindstellar\lms\Plugin::lessons()->create(42, 'lesson', 'Kept');
-$saved  = LessonForm::read(array('title' => 'Kept', 'files' => array('12', '13')), $stored, $next, null, null, $courseFiles)['lesson'];
+$saved  = LessonForm::read(array('title' => 'Kept', 'files' => array('12', '13')), $stored, $next, null, $courseFiles)['lesson'];
 \mindstellar\lms\Plugin::lessons()->save($saved);
 pin('ticks survive a save and reload', array(12, 13), \mindstellar\lms\Plugin::lessons()->find($stored->id)->files);
 pin('without Digital Goods the stored ticks stay', array(12, 13), LessonForm::read(array('title' => 'Kept'), \mindstellar\lms\Plugin::lessons()->find($stored->id), $next)['lesson']->files);
-pin('a quiz takes no ticks', array(), LessonForm::read(array('title' => 'Q', 'questions' => '[]', 'files' => array('11')), new Lesson(9, 42, 'quiz', 'Q'), $next, null, null, $courseFiles)['lesson']->files);
+pin('a quiz takes no ticks', array(), LessonForm::read(array('title' => 'Q', 'questions' => '[]', 'files' => array('11')), new Lesson(9, 42, 'quiz', 'Q'), $next, null, $courseFiles)['lesson']->files);
 
 harness_section('a quiz');
 $quiz = static fn (): Lesson => new Lesson(8, 42, 'quiz', 'Quiz', '', null, 0, 0, false, array(), null);

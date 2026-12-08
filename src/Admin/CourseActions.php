@@ -17,6 +17,7 @@ use mindstellar\lms\Course;
 use mindstellar\lms\Lesson;
 use mindstellar\lms\Outline;
 use mindstellar\lms\Plugin;
+use mindstellar\lms\Text;
 use Params;
 
 /**
@@ -34,7 +35,6 @@ final class CourseActions
             'course'      => Params::getParamInt('course'),
             'section'     => Params::getParamInt('section'),
             'outline'     => Params::getParamString('outline', false, false, false),
-            'free'        => Params::getParamBool('free'),
             'certificate' => Params::getParamBool('certificate'),
             // A form without the input leaves the stored value alone.
             'teacher'     => Params::existParam('teacher') ? Params::getParamString('teacher', false, false, false) : null,
@@ -52,7 +52,7 @@ final class CourseActions
     }
 
     /**
-     * @param array{course:int,section:int,outline:string,free:bool,certificate:bool,teacher?:?string,learn?:?string} $in
+     * @param array{course:int,section:int,outline:string,certificate:bool,teacher?:?string,learn?:?string} $in
      *
      * @return array{ok:bool,message:string,route:string,args:array<string,int>}|null null for an action that is not ours
      */
@@ -94,7 +94,7 @@ final class CourseActions
     /**
      * A builder action on the course as stored now, with its lock held.
      *
-     * @param array{course:int,section:int,outline:string,free:bool,certificate:bool,teacher?:?string,learn?:?string} $in
+     * @param array{course:int,section:int,outline:string,certificate:bool,teacher?:?string,learn?:?string} $in
      */
     private static function build(string $do, array $in): array
     {
@@ -106,7 +106,7 @@ final class CourseActions
     }
 
     /**
-     * @param array{course:int,section:int,outline:string,free:bool,certificate:bool,teacher?:?string,learn?:?string} $in
+     * @param array{course:int,section:int,outline:string,certificate:bool,teacher?:?string,learn?:?string} $in
      */
     private static function buildLocked(string $do, array $in, ?Course $course): array
     {
@@ -120,9 +120,6 @@ final class CourseActions
                 $course = self::withForm($course, $in);
             } catch (\InvalidArgumentException) {
                 return self::say(false, sprintf(__('The outline could not be read, or it is too long (at most %1$d sections and %2$d lessons and quizzes). Nothing was saved.', 'lms'), Course::MAX_SECTIONS, Course::MAX_ITEMS), Screens::COURSE, $id);
-            }
-            if ($course === null) {
-                return self::say(false, __('A course is free only when the product price is 0. Nothing was saved.', 'lms'), Screens::COURSE, $id);
             }
         }
 
@@ -174,42 +171,24 @@ final class CourseActions
     }
 
     /**
-     * The course with the posted outline, switches, teacher and points applied, not yet saved.
+     * The course with the posted outline, certificate switch, teacher and points applied, not yet saved.
      *
-     * @param array{course:int,section:int,outline:string,free:bool,certificate:bool,teacher?:?string,learn?:?string} $in
+     * @param array{course:int,section:int,outline:string,certificate:bool,teacher?:?string,learn?:?string} $in
      *
-     * @return Course|null null when the free switch is refused
      * @throws \InvalidArgumentException when the outline is not readable or too long
      */
-    private static function withForm(Course $course, array $in): ?Course
+    private static function withForm(Course $course, array $in): Course
     {
         $posted = json_decode($in['outline'], true);
         if (!is_array($posted) || !array_is_list($posted)) {
             throw new \InvalidArgumentException('The outline is not a list.');
         }
-        foreach ($posted as $i => $section) {
-            if (is_array($section) && is_string($section['title'] ?? null)) {
-                $posted[$i]['title'] = osc_sanitize_text($section['title']);
-            }
-        }
         $next              = Outline::apply($course, $posted);
         $next->certificate = $in['certificate'];
         $teacher           = $in['teacher'] ?? null;
         $learn             = $in['learn'] ?? null;
-        $next->teacher     = $teacher === null ? $course->teacher : Course::plain(osc_sanitize_text($teacher), Course::MAX_TEACHER);
-        $next->learn       = $learn === null ? $course->learn : Course::points(array_map('osc_sanitize_text', preg_split('/\R/u', $learn) ?: array()));
-        $free = $in['free'];
-        if ($free) {
-            $product = CourseList::product($course->itemId);
-            if ($product === null || $product['price'] !== 0) {
-                // A course that was free and whose product now has a price loses the switch.
-                if (!$course->free) {
-                    return null;
-                }
-                $free = false;
-            }
-        }
-        $next->free = $free;
+        $next->teacher     = $teacher === null ? $course->teacher : Text::line($teacher, Course::MAX_TEACHER);
+        $next->learn       = $learn === null ? $course->learn : array_map(static fn (string $point): string => Text::line($point, Course::MAX_LEARN_LINE), preg_split('/\R/u', mb_scrub($learn, 'UTF-8')) ?: array());
 
         return $next;
     }

@@ -23,7 +23,7 @@ Actions::$csrf = static function (): void {
     $GLOBALS['csrf']++;
 };
 
-$enrol = lms_world(true, 0);
+$enrol = lms_world(0);
 $rows  = static fn (): int => count($enrol->rows);
 $lessonUrl = static fn (string $title): string => 'https://example.test/lms-learn-lesson/' . lms_lesson_id($title);
 
@@ -44,15 +44,16 @@ Actions::handle('POST', 5, 10);
 pin('a revoked seat is not brought back by a click', 'revoked', $enrol->rows[1]['status']);
 
 harness_section('refusals');
-$enrol = lms_world(true, 500);
+$enrol = lms_world(500);
 $GLOBALS['flashes'] = array();
 $to = Actions::handle('POST', 5, 10);
 pin('a priced course is refused and goes back to the product', array(0, 'https://example.test/p/10'), array(count($enrol->rows), $to));
 check('with the reason', count($GLOBALS['flashes']) === 1 && str_contains($GLOBALS['flashes'][0], 'has a price'), implode('|', $GLOBALS['flashes']));
-$enrol = lms_world(false, 0);
+$enrol = lms_world(null);
+$GLOBALS['flashes'] = array();
 Actions::handle('POST', 5, 10);
-pin('a course without the free switch is refused', 0, count($enrol->rows));
-$enrol = lms_world(true, 0);
+pin('a product with no price is refused', array(0, array('error:This course is not open for enrolment.')), array(count($enrol->rows), $GLOBALS['flashes']));
+$enrol = lms_world(0);
 $GLOBALS['flashes'] = array();
 $to = Actions::handle('POST', 5, 99);
 pin('a product that is not a course is refused', array(0, 'https://example.test/'), array(count($enrol->rows), $to));
@@ -65,7 +66,7 @@ harness_section('mark done: who may');
 $enrolledAt = strtotime('2026-11-18 10:00:00 UTC');
 $early      = strtotime('2026-11-20 12:00:00 UTC');
 $late       = strtotime('2026-11-26 12:00:00 UTC');
-$enrol      = lms_world(false, 3900);
+$enrol      = lms_world();
 $seat       = $enrol->insert(5, 10, null, $enrolledAt);
 $enrol->insert(6, 20, null, $enrolledAt);
 $welcome    = lms_lesson_id('Welcome <b>all</b>');
@@ -129,7 +130,7 @@ $r = Actions::mark('POST', 5, $typing, true, $late);
 pin('every lesson done with a quiz left is not Completed', array(3, 75, false, null), array($r['data']['count'], $r['data']['percent'], $r['data']['completed'], $enrol->rows[$seat->id]['completedAt']));
 
 harness_section('mark done: the request');
-$enrol = lms_world(false, 3900);
+$enrol = lms_world();
 $seat  = $enrol->insert(5, 10, null, time() - 86400);
 $formulas = lms_lesson_id('Formulas');
 $GLOBALS['lmsUser'] = 5;
@@ -171,7 +172,7 @@ Params::$params = array();
 $GLOBALS['lmsUser'] = 0;
 
 harness_section('quiz post: who may');
-$enrol   = lms_world(false, 3900);
+$enrol   = lms_world();
 $seat    = $enrol->insert(5, 10, null, $enrolledAt);
 $enrol->insert(6, 20, null, $enrolledAt);
 $quizId  = lms_real_quiz(array('attempts' => 2));
@@ -251,7 +252,7 @@ $r = Actions::submitQuiz('POST', 5, $quizId, lms_answers(3), $rev, $early);
 pin('with no try left the post goes to the result and writes nothing', array(array('kind' => 'redirect', 'to' => $quizUrl), $before), array($r, $stored()));
 
 harness_section('quiz post: the pass that finishes the course');
-$enrol  = lms_world(false, 3900);
+$enrol  = lms_world();
 $seat   = $enrol->insert(5, 10, null, $enrolledAt);
 $quizId = lms_real_quiz();
 $rev    = Quiz::rev(Plugin::lessons()->find($quizId)->quiz);
@@ -277,7 +278,7 @@ $r = Actions::submitQuiz('POST', 5, $second->id, lms_answers(3), $rev, $late + 6
 pin('the pass of a quiz added to a completed course is no new finish', array(Routes::url(Routes::LESSON, array('id' => $second->id)), $before[1], 5), array($r['to'], $enrol->rows[$seat->id]['completedAt'], $enrol->rows[$seat->id]['done']));
 
 harness_section('quiz post: the request');
-$enrol  = lms_world(false, 3900);
+$enrol  = lms_world();
 $seat   = $enrol->insert(5, 10, null, time() - 86400);
 $quizId = lms_real_quiz();
 $rev    = Quiz::rev(Plugin::lessons()->find($quizId)->quiz);

@@ -185,7 +185,7 @@ final class ContinueLearning
             'state'     => $row['state'],
             'title'     => (string) $row['product']['title'],
             'image'     => (string) ($row['product']['image'] ?? ''),
-            'teacher'   => $strip ? '' : Course::typed($row['course']->teacher),
+            'teacher'   => $strip ? '' : $row['course']->teacher,
             'url'       => $courseUrl,
             'done'      => 0,
             'total'     => 0,

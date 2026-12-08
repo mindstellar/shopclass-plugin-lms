@@ -19,7 +19,7 @@ namespace mindstellar\lms;
 final class Outline
 {
     /**
-     * @param array<mixed> $posted [{id, title, items:[lesson ids]}, ...]
+     * @param array<mixed> $posted [{id, title, items:[lesson ids]}, ...], titles as typed
      *
      * @throws \InvalidArgumentException when the post has too many sections or entries, or is not shaped as a list of sections
      */
@@ -70,7 +70,7 @@ final class Outline
             $out[$last]['items'] = array_merge($out[$last]['items'], $left);
         }
 
-        return new Course($course->itemId, $course->free, $course->certificate, $out);
+        return new Course($course->itemId, $course->certificate, $out);
     }
 
     private static function newId(?Store $store): int
@@ -80,8 +80,6 @@ final class Outline
 
     private static function title(mixed $title): string
     {
-        $title = is_string($title) ? trim(preg_replace('/\s+/u', ' ', strip_tags($title)) ?? '') : '';
-
-        return mb_substr($title, 0, Course::MAX_TITLE);
+        return is_string($title) ? Text::line($title, Course::MAX_TITLE) : '';
     }
 }

@@ -13,15 +13,16 @@ use mindstellar\lms\Course;
 use mindstellar\lms\Courses;
 use mindstellar\lms\Lessons;
 use mindstellar\lms\Plugin;
+use mindstellar\lms\Text;
 
 $store   = fresh();
 $courses = new Courses($store);
 $lessons = new Lessons($store);
 
 harness_section('value object');
-$c = new Course(5, true, false, array(array('id' => 1, 'title' => 'One', 'items' => array(3, 4)), array('id' => 2, 'title' => 'Two', 'items' => array(7))));
+$c = new Course(5, false, array(array('id' => 1, 'title' => 'One', 'items' => array(3, 4)), array('id' => 2, 'title' => 'Two', 'items' => array(7))));
 pin('toArray is the stored shape', array(
-    'v' => 1, 'free' => true, 'certificate' => false,
+    'v' => 1, 'certificate' => false,
     'sections' => array(array('id' => 1, 'title' => 'One', 'items' => array(3, 4)), array('id' => 2, 'title' => 'Two', 'items' => array(7))),
 ), $c->toArray());
 pin('round trip', $c->toArray(), Course::fromArray(5, $c->toArray())->toArray());
@@ -29,34 +30,34 @@ pin('lessonIds is every id in order', array(3, 4, 7), $c->lessonIds());
 pin('counts without lessons', array('sections' => 2, 'items' => 3, 'lessons' => 3, 'quizzes' => 0), $c->counts());
 $q = $lessons->create(5, 'quiz', 'Check');
 $a = $lessons->create(5, 'lesson', 'Read');
-$c2 = new Course(5, false, false, array(array('id' => 1, 'title' => 'S', 'items' => array($a->id, $q->id))));
+$c2 = new Course(5, false, array(array('id' => 1, 'title' => 'S', 'items' => array($a->id, $q->id))));
 pin('counts split lessons and quizzes', array('sections' => 1, 'items' => 2, 'lessons' => 1, 'quizzes' => 1), $c2->counts(array($a->id => $a, $q->id => $q)));
 
 harness_section('teacher and what you will learn');
-$t = new Course(5, false, false, array(), 'Priya Raman', array('Build a budget', 'Read a chart'));
+$t = new Course(5, false, array(), 'Priya Raman', array('Build a budget', 'Read a chart'));
 pin('both are stored with the course', array('Priya Raman', array('Build a budget', 'Read a chart')), array($t->toArray()['teacher'] ?? null, $t->toArray()['learn'] ?? null));
 $back = Course::fromArray(5, $t->toArray());
 pin('round trip', array('Priya Raman', array('Build a budget', 'Read a chart')), array($back->teacher, $back->learn));
 pin('the version stays 1', 1, $t->toArray()['v']);
-$old = Course::fromArray(5, array('v' => 1, 'free' => false, 'certificate' => false, 'sections' => array()));
+$old = Course::fromArray(5, array('v' => 1, 'free' => true, 'certificate' => false, 'sections' => array()));
 pin('a value stored before the fields reads with both empty', array('', array()), array($old->teacher, $old->learn));
+check('the Free switch of an older version is ignored and not stored again', !array_key_exists('free', $old->toArray()));
 check('and an empty course stores neither', !array_key_exists('teacher', $old->toArray()) && !array_key_exists('learn', $old->toArray()));
 $odd = Course::fromArray(5, array('v' => 1, 'sections' => array(), 'teacher' => array('x'), 'learn' => 'text'));
 pin('a teacher or list of another shape reads as empty', array('', array()), array($odd->teacher, $odd->learn));
-$long  = new Course(5, false, false, array(), "  <b>Priya</b>\n<script>x()</script> Raman " . str_repeat('é', 100), array_merge(
-    array('<i>One</i> <a href="#">point</a>', '', "   \t ", str_repeat('ü', 200), 'two' . "\n" . 'lines', array('not text')),
+$long  = new Course(5, false, array(), "  Priya\n <Dev>  Raman " . str_repeat('é', 100), array_merge(
+    array('The <a> tag', '', "   \t ", str_repeat('ü', 200), 'two' . "\n" . 'lines', array('not text')),
     array('five', 'six', 'seven', 'eight', 'nine', 'ten')
 ));
 $clean = $long->toArray();
-check('the teacher has no markup and is one line', str_starts_with($clean['teacher'], 'Priya x() Raman ') && !str_contains($clean['teacher'], '<'), $clean['teacher']);
-pin('and is cut at 80 characters', 80, mb_strlen($clean['teacher']));
-pin('a point has no markup', 'One point', $clean['learn'][0]);
+check('the teacher is one line and keeps what was typed', str_starts_with(Text::typed($clean['teacher']), 'Priya <Dev> Raman ') && !str_contains($clean['teacher'], '<'), $clean['teacher']);
+pin('and is cut at 80 characters', 80, mb_strlen(Text::typed($clean['teacher'])));
+pin('a point keeps a tag as text', 'The &lt;a&gt; tag', $clean['learn'][0]);
 pin('a point is cut at 140 characters', 140, mb_strlen($clean['learn'][1]));
 pin('a line break inside a point becomes a space', 'two lines', $clean['learn'][2]);
 pin('empty lines and values that are not text are dropped, and the ninth line too', array('five', 'six', 'seven', 'eight', 'nine'), array_slice($clean['learn'], 3));
 $read = Course::fromArray(5, array('teacher' => $long->teacher, 'learn' => $long->learn) + $clean);
 pin('a stored value over the limits reads cut the same way', array($clean['teacher'], $clean['learn']), array($read->teacher, $read->learn));
-pin('typed text comes back from its stored form', 'Tom & Ann O\'Hara <b>', Course::typed('Tom &amp; Ann O&#039;Hara &lt;b&gt;'));
 $made = (new Courses(fresh()))->create(8);
 $made->teacher = 'Tom Okafor';
 $made->learn   = array('Ask for directions');
@@ -66,11 +67,11 @@ pin('the service saves and reads them', array('Tom Okafor', array('Ask for direc
 harness_section('malformed input reads as null');
 foreach (array(
     'a string'             => 'oops',
-    'no sections key'      => array('v' => 1, 'free' => false, 'certificate' => false),
-    'sections not a list'  => array('v' => 1, 'free' => false, 'certificate' => false, 'sections' => 'x'),
-    'section without id'   => array('v' => 1, 'free' => false, 'certificate' => false, 'sections' => array(array('title' => 'a', 'items' => array()))),
-    'items not ids'        => array('v' => 1, 'free' => false, 'certificate' => false, 'sections' => array(array('id' => 1, 'title' => 'a', 'items' => array('x')))),
-    'a newer version'      => array('v' => 2, 'free' => false, 'certificate' => false, 'sections' => array()),
+    'no sections key'      => array('v' => 1, 'certificate' => false),
+    'sections not a list'  => array('v' => 1, 'certificate' => false, 'sections' => 'x'),
+    'section without id'   => array('v' => 1, 'certificate' => false, 'sections' => array(array('title' => 'a', 'items' => array()))),
+    'items not ids'        => array('v' => 1, 'certificate' => false, 'sections' => array(array('id' => 1, 'title' => 'a', 'items' => array('x')))),
+    'a newer version'      => array('v' => 2, 'certificate' => false, 'sections' => array()),
 ) as $label => $data) {
     pin($label, null, Course::fromArray(5, $data));
 }
@@ -78,12 +79,12 @@ foreach (array(
 harness_section('service');
 pin('no course yet', null, $courses->find(5));
 $made = $courses->create(5);
-pin('create makes an empty course', array(5, false, false, array()), array($made->itemId, $made->free, $made->certificate, $made->sections));
+pin('create makes an empty course', array(5, false, array()), array($made->itemId, $made->certificate, $made->sections));
 pin('find reads it back', $made->toArray(), $courses->find(5)->toArray());
-$made->free     = true;
+$made->certificate = true;
 $made->sections = array(array('id' => 1, 'title' => 'S', 'items' => array(1)));
 $courses->save($made);
-pin('save keeps changes', true, $courses->find(5)->free);
+pin('save keeps changes', true, $courses->find(5)->certificate);
 pin('a second create does not wipe the outline', 1, count($courses->create(5)->sections));
 pin('stored under the course group, key = product id', true, isset($store->rows['lms_course']['5']));
 $store->setRaw('lms_course', '6', '{not json');

@@ -15,14 +15,7 @@ use mindstellar\lms\Admin\Screens;
 use mindstellar\lms\Course;
 use mindstellar\lms\Lesson;
 use mindstellar\lms\Plugin;
-
-if (!function_exists('osc_sanitize_text')) {
-    function osc_sanitize_text($value)
-    {
-        // As core's cleaner: no tags, and entities for what is left.
-        return htmlspecialchars(strip_tags((string) $value), ENT_QUOTES, 'UTF-8', false);
-    }
-}
+use mindstellar\lms\Text;
 
 /** The request, as core's Params reads it. */
 final class Params
@@ -118,10 +111,10 @@ CourseList::$facts = static function (array $ids): array {
     return array_intersect_key($all, array_flip($ids));
 };
 
-/** @return array{course:int,section:int,outline:string,free:bool,certificate:bool} */
+/** @return array{course:int,section:int,outline:string,certificate:bool} */
 function post(int $course, array $over = array()): array
 {
-    return $over + array('course' => $course, 'section' => 0, 'outline' => '', 'free' => false, 'certificate' => false);
+    return $over + array('course' => $course, 'section' => 0, 'outline' => '', 'certificate' => false);
 }
 
 function form(Course $c, array $edit = array()): string
@@ -197,7 +190,7 @@ pin('save-outline is accepted', true, $r['ok']);
 pin('a lesson of another course is not placed', array($own), Plugin::courses()->find(11)->sections[0]['items']);
 pin('the lesson of the other course stays where it was', array($foreign), Plugin::courses()->find(10)->sections[0]['items']);
 pin('and still belongs to its course', 10, Plugin::lessons()->find($foreign)->course);
-pin('the section name has no markup', 'Start here', Plugin::courses()->find(11)->sections[0]['title']);
+pin('the section name stays as typed', 'Start <b>here</b>', Text::typed(Plugin::courses()->find(11)->sections[0]['title']));
 
 $r = CourseActions::run('add-section', post(11));
 $two = Plugin::courses()->find(11)->sections[1]['id'];
@@ -225,15 +218,15 @@ harness_section('teacher and what students will learn');
 $facts = static fn (): array => array(Plugin::courses()->find(11)->teacher, Plugin::courses()->find(11)->learn);
 $r     = CourseActions::run('save-outline', post(11, array(
     'outline' => form(Plugin::courses()->find(11)),
-    'teacher' => '  Priya <b>Raman</b> ',
-    'learn'   => "Build a budget\r\n\r\n  <i>Read</i> a chart  \nPlan a month",
+    'teacher' => '  Priya  Raman ',
+    'learn'   => "Build a budget\r\n\r\n  Read a  chart  \nPlan a month",
 )));
-pin('save stores both, one point per line, without markup', array(true, 'Priya Raman', array('Build a budget', 'Read a chart', 'Plan a month')), array_merge(array($r['ok']), $facts()));
+pin('save stores both, one point per line', array(true, 'Priya Raman', array('Build a budget', 'Read a chart', 'Plan a month')), array_merge(array($r['ok']), $facts()));
 $outline = array_map(static fn ($s) => $s['items'], Plugin::courses()->find(11)->sections);
 CourseActions::run('save-outline', post(11, array('outline' => form(Plugin::courses()->find(11)), 'certificate' => true)));
 pin('a post without the fields keeps them', array('Priya Raman', array('Build a budget', 'Read a chart', 'Plan a month')), $facts());
-CourseActions::run('save-outline', post(11, array('outline' => form(Plugin::courses()->find(11)), 'teacher' => 'Tom & Ann', 'learn' => "Cut & paste\nSave")));
-pin('both go through core\'s text cleaner on the way in', array('Tom &amp; Ann', array('Cut &amp; paste', 'Save')), $facts());
+CourseActions::run('save-outline', post(11, array('outline' => form(Plugin::courses()->find(11)), 'teacher' => 'Tom <Dev> & Ann', 'learn' => "Write an <h1> & &lt;\nSave")));
+pin('code in both stays as typed', array('Tom <Dev> & Ann', array('Write an <h1> & &lt;', 'Save')), array(Text::typed($facts()[0]), array_map(array(Text::class, 'typed'), $facts()[1])));
 CourseActions::run('save-outline', post(11, array('outline' => form(Plugin::courses()->find(11)), 'teacher' => 'Priya Raman', 'learn' => "Build a budget\nRead a chart\nPlan a month")));
 pin('and the outline', $outline, array_map(static fn ($s) => $s['items'], Plugin::courses()->find(11)->sections));
 CourseActions::run('add-section', post(11, array('outline' => form(Plugin::courses()->find(11)))));
@@ -266,20 +259,6 @@ pin('a GET is not a post', 'none', request($sent(array('CSRFToken' => 'good-toke
 pin('and changes nothing', 'Tom Okafor', $facts()[0]);
 Params::$method = 'POST';
 
-harness_section('free switch');
-$r = CourseActions::run('save-outline', post(11, array('outline' => form(Plugin::courses()->find(11)), 'free' => true)));
-pin('free is refused on a priced product', false, $r['ok']);
-pin('and the course is not free', false, Plugin::courses()->find(11)->free);
-$r = CourseActions::run('save-outline', post(10, array('outline' => form(Plugin::courses()->find(10)), 'free' => true)));
-pin('free is accepted when the price is 0', array(true, true), array($r['ok'], Plugin::courses()->find(10)->free));
-$r = CourseActions::run('save-outline', post(10, array('outline' => form(Plugin::courses()->find(10)))));
-pin('and can be switched off', false, Plugin::courses()->find(10)->free);
-$c11       = Plugin::courses()->find(11);
-$c11->free = true;
-Plugin::courses()->save($c11);
-$r = CourseActions::run('save-outline', post(11, array('outline' => form($c11), 'free' => true)));
-pin('a free course whose product now has a price loses the switch on save', array(true, false), array($r['ok'], Plugin::courses()->find(11)->free));
-
 harness_section('remove-course');
 require_once __DIR__ . '/lib/MemoryEnrolments.php';
 $seats = new MemoryEnrolments();
@@ -301,14 +280,14 @@ pin('removing an unknown course is refused', false, CourseActions::run('remove-c
 pin('an action that is not ours is left alone', null, CourseActions::run('save-lesson', post(11)));
 
 harness_section('the list');
-$mk      = static fn (int $id, bool $free = false): Course => new Course($id, $free);
-$courses = array($mk(10, true), $mk(11), $mk(12));
+$mk      = static fn (int $id): Course => new Course($id);
+$courses = array($mk(10), $mk(11), $mk(12));
 $facts   = CourseList::facts(array(10, 11, 12));
 $v       = CourseList::view($courses, $facts, 'all', '', 1);
 pin('every course is listed, newest product first', array(12, 11, 10), array_map(static fn ($r) => $r['course']->itemId, $v['rows']));
 pin('the tab counts', array('all' => 3, 'published' => 2, 'hidden' => 1, 'free' => 1), $v['counts']);
 pin('Hidden shows the hidden product', array(12), array_map(static fn ($r) => $r['course']->itemId, CourseList::view($courses, $facts, 'hidden', '', 1)['rows']));
-pin('Free shows the free course', array(10), array_map(static fn ($r) => $r['course']->itemId, CourseList::view($courses, $facts, 'free', '', 1)['rows']));
+pin('Free shows the course whose product price is 0', array(10), array_map(static fn ($r) => $r['course']->itemId, CourseList::view($courses, $facts, 'free', '', 1)['rows']));
 pin('an unknown tab is All', 3, CourseList::view($courses, $facts, 'zzz', '', 1)['total']);
 pin('find matches a title, any case', array(11), array_map(static fn ($r) => $r['course']->itemId, CourseList::view($courses, $facts, 'all', 'spreadsheet', 1)['rows']));
 pin('and the counts follow the find', 1, CourseList::view($courses, $facts, 'all', 'spreadsheet', 1)['counts']['all']);

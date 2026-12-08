@@ -25,12 +25,29 @@ if (!function_exists('osc_settings_page_url')) {
     }
 }
 
-/** The builder's HTML for one course, as a signed-in admin, with any PHP notice in it. */
+/** The builder's HTML for one course. */
 function lms_builder_screen(string $database, int $adminId, int $course): string
 {
+    return lms_admin_screen($database, $adminId, 'course.php', array('course' => $course));
+}
+
+/** A screen file's HTML as a signed-in admin, with any PHP notice in it. $refused is a post the editor draws again. */
+function lms_admin_screen(string $database, int $adminId, string $file, array $query, ?array $refused = null): string
+{
     $out = (string) shell_exec(escapeshellarg(PHP_BINARY) . ' -d auto_prepend_file=' . escapeshellarg(__FILE__) . ' ' . escapeshellarg(__DIR__ . '/screen-child.php')
-        . ' ' . escapeshellarg($database) . ' ' . $adminId . ' course.php ' . escapeshellarg((string) json_encode(array('course' => $course))) . ' 2>&1');
+        . ' ' . escapeshellarg($database) . ' ' . $adminId . ' ' . escapeshellarg($file) . ' ' . escapeshellarg((string) json_encode($query))
+        . ($refused === null ? '' : ' ' . escapeshellarg((string) json_encode($refused))) . ' 2>&1');
     $at = strpos($out, "LMS_SCREEN\n");
 
     return $at === false ? $out : substr($out, $at + 11);
+}
+
+/** What a browser holds for the first element $xpath finds: an input's value, or the text of anything else. */
+function lms_browser_value(string $html, string $xpath, string $attribute = ''): ?string
+{
+    $dom = new DOMDocument();
+    @$dom->loadHTML('<?xml encoding="UTF-8">' . $html);
+    $node = (new DOMXPath($dom))->query($xpath)->item(0);
+
+    return $node instanceof DOMElement ? ($attribute === '' ? $node->textContent : $node->getAttribute($attribute)) : null;
 }

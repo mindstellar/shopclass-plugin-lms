@@ -21,17 +21,12 @@ use mindstellar\lms\Products;
 
 $store   = fresh();
 $courses = new Courses($store);
-$paid    = $courses->create(10);
-$free    = $courses->create(11);
-$free->free = true;
-$courses->save($free);
-$wasFree = $courses->create(12);
-$wasFree->free = true;
-$courses->save($wasFree);
-$hidden = $courses->create(13);
-$hidden->free = true;
-$courses->save($hidden);
-$other = $courses->create(14);
+$courses->create(10);
+$courses->create(11);
+$courses->create(12);
+$courses->create(13);
+$courses->create(14);
+$courses->create(15);
 
 $products = array(
     10 => array('title' => 'Paid', 'price' => 39000000, 'currency' => 'USD', 'live' => true, 'url' => 'u10', 'image' => ''),
@@ -39,9 +34,12 @@ $products = array(
     12 => array('title' => 'Now priced', 'price' => 5000000, 'currency' => 'USD', 'live' => true, 'url' => 'u12', 'image' => ''),
     13 => array('title' => 'Hidden', 'price' => 0, 'currency' => 'USD', 'live' => false, 'url' => 'u13', 'image' => ''),
     14 => array('title' => 'Other', 'price' => 9000000, 'currency' => 'USD', 'live' => true, 'url' => 'u14', 'image' => ''),
+    15 => array('title' => 'Ask', 'price' => null, 'currency' => 'USD', 'live' => true, 'url' => 'u15', 'image' => ''),
     20 => array('title' => 'A mug', 'price' => 0, 'currency' => 'USD', 'live' => true, 'url' => 'u20', 'image' => ''),
 );
-Products::$finder = static fn (array $ids): array => array_intersect_key($products, array_flip($ids));
+Products::$finder = static function (array $ids) use (&$products): array {
+    return array_intersect_key($products, array_flip($ids));
+};
 
 /** Orders by id: user, paid now, item lines. */
 $orders = array();
@@ -152,7 +150,7 @@ $reason = static function (callable $fn): string {
     }
 };
 pin('a priced product is refused', 'priced', $reason(static fn () => $svc->enrolFree(7, 12)));
-pin('a course without the Free switch is refused', 'not_free', $reason(static fn () => $svc->enrolFree(7, 10)));
+pin('a product with no price at all is refused', 'unavailable', $reason(static fn () => $svc->enrolFree(7, 15)));
 pin('a product that is not a course is refused', 'not_course', $reason(static fn () => $svc->enrolFree(7, 20)));
 pin('a hidden product is refused', 'unavailable', $reason(static fn () => $svc->enrolFree(7, 13)));
 pin('a visitor is asked to sign in', 'sign_in', $reason(static fn () => $svc->enrolFree(0, 11)));
@@ -162,6 +160,10 @@ $e      = $svc->enrolFree(7, 11);
 pin('a free course enrols on a click, with no order', array(Enrolment::ACTIVE, null), array($e->status, $e->orderId));
 $svc->enrolFree(7, 11);
 pin('a second click makes no second row', $before + 1, count($enrol->rows));
+$products[11]['price'] = 5000000;
+pin('once the product has a price, a student keeps the course', $e->id, $svc->active(7, 11)?->id);
+pin('and a new one must buy it', array('priced', null), array($reason(static fn () => $svc->enrolFree(9, 11)), $svc->active(9, 11)));
+$products[11]['price'] = 0;
 $svc->revoke($e->id);
 pin('a revoked seat does not come back on a click', 'unavailable', $reason(static fn () => $svc->enrolFree(7, 11)));
 

@@ -34,6 +34,7 @@ use mindstellar\lms\Lesson;
 use mindstellar\lms\Plugin;
 use mindstellar\lms\Products;
 use mindstellar\lms\Quiz;
+use mindstellar\lms\Text;
 use mindstellar\moderation\CommentModeration;
 use mindstellar\user\AccountService;
 use mindstellar\user\UserStore;
@@ -413,22 +414,21 @@ final class Seed
                     );
                     $n++;
                 }
-                $read = LessonForm::read($post, $lesson, $nextId, null, null, array_values($fileIds));
+                $read = LessonForm::read($post, $lesson, $nextId, null, array_values($fileIds));
                 if ($read['lesson'] === null) {
                     throw new \RuntimeException('"' . $post['title'] . '" was refused: ' . implode(' ', $read['errors']));
                 }
                 $lessons->save($read['lesson']);
                 $ids[] = $lesson->id;
             }
-            $course->sections[] = array('id' => $nextId(), 'title' => Course::plain($title, Course::MAX_TITLE), 'items' => $ids);
+            $course->sections[] = array('id' => $nextId(), 'title' => Text::line($title, Course::MAX_TITLE), 'items' => $ids);
         }
-        $course->free        = (int) $data['price'] === 0;
         $course->certificate = !empty($data['certificate']);
         $course->teacher     = $data['teacher'];
         $course->learn       = $data['learn'];
         Plugin::courses()->save($course);
 
-        return array('id' => $itemId, 'key' => $data['key'], 'title' => $data['title'], 'free' => $course->free);
+        return array('id' => $itemId, 'key' => $data['key'], 'title' => $data['title'], 'free' => (int) $data['price'] === 0);
     }
 
     /**
@@ -958,7 +958,7 @@ final class Seed
             }
             $counts = $course->counts(Plugin::lessons()->many($course->lessonIds()));
             $out['courses']++;
-            $out['free courses']   += $course->free ? 1 : 0;
+            $out['free courses']   += (Products::find((int) $id)['price'] ?? null) === 0 ? 1 : 0;
             $out['sections']       += $counts['sections'];
             $out['lessons']        += $counts['lessons'];
             $out['quizzes']        += $counts['quizzes'];

@@ -2,7 +2,7 @@
 
 /**
  * Draws one admin screen file in its own process as a signed-in admin and prints its HTML.
- * Arguments: database, admin id, file under admin/, query as JSON.
+ * Arguments: database, admin id, file under admin/, query as JSON, and a refused post as JSON to draw again.
  */
 
 require_once __DIR__ . '/boot.php';
@@ -43,6 +43,9 @@ Session::getInstance()->_set('adminStamp', \mindstellar\auth\AuthStamp::of($user
 $_GET                      = (array) json_decode($query, true) + array('page' => 'plugins', 'action' => 'renderplugin');
 $_SERVER['REQUEST_METHOD'] = 'GET';
 Params::init();
+if (isset($argv[5])) {
+    \mindstellar\lms\Admin\Screens::$retry = array('post' => (array) json_decode($argv[5], true), 'errors' => array('Refused.'));
+}
 
 echo "LMS_SCREEN\n";
 require dirname(__DIR__, 3) . '/admin/' . basename($file);

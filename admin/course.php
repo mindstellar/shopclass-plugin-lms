@@ -17,6 +17,7 @@ use mindstellar\lms\Course;
 use mindstellar\lms\Lesson;
 use mindstellar\lms\Plugin;
 use mindstellar\lms\Quiz;
+use mindstellar\lms\Text;
 
 if (!defined('ABS_PATH')) {
     exit('Direct access is not allowed.');
@@ -59,7 +60,7 @@ $tally = static function (array $ids) use ($entries): string {
 };
 $outline = array();
 foreach ($course->sections as $s) {
-    $outline[] = array('id' => $s['id'], 'title' => $s['title'], 'items' => $s['items']);
+    $outline[] = array('id' => $s['id'], 'title' => Text::typed($s['title']), 'items' => $s['items']);
 }
 
 $productUrl = osc_item_admin_edit_url($id);
@@ -75,7 +76,7 @@ osc_admin_editor_open(array(
 ));
 ?>
 <button type="submit" name="<?php echo osc_esc_html(Screens::DO); ?>" value="save-outline" class="visually-hidden" tabindex="-1" aria-hidden="true"></button>
-<input type="hidden" name="outline" value="<?php echo osc_esc_html((string) json_encode($outline, JSON_UNESCAPED_UNICODE)); ?>" data-outline-field>
+<input type="hidden" name="outline" value="<?php echo osc_esc_html((string) json_encode($outline, JSON_UNESCAPED_UNICODE | JSON_HEX_AMP)); ?>" data-outline-field>
 <?php
 osc_admin_panel_open(__('Outline', 'lms'), array(
     'id'   => 'sec-outline',
@@ -159,13 +160,13 @@ osc_admin_panel_close();
 
 osc_admin_panel_open(__('On the course page', 'lms'), array('hint' => __('What visitors read before they enrol', 'lms')));
 osc_admin_field(array(
-    'type' => 'text', 'name' => 'teacher', 'label' => __('Teacher', 'lms'), 'value' => Course::typed($course->teacher), 'layout' => 'stacked',
+    'type' => 'text', 'name' => 'teacher', 'label' => __('Teacher', 'lms'), 'value' => $course->teacher, 'layout' => 'stacked',
     'attrs' => array('maxlength' => Course::MAX_TEACHER, 'autocomplete' => 'off'),
     'help' => __('The teacher\'s name. The Campus theme adds the photo and text from its Teacher row when the name is the same.', 'lms'),
 ));
 osc_admin_field(array(
     'type' => 'textarea', 'name' => 'learn', 'label' => __('What students will learn', 'lms'), 'layout' => 'stacked',
-    'value' => implode("\n", array_map(array(Course::class, 'typed'), $course->learn)),
+    'value' => implode("\n", $course->learn),
     'width' => 'full', 'attrs' => array('rows' => 5),
     'help' => sprintf(__('One point per line, up to %1$d lines of %2$d characters each. They show in the course box on the product page.', 'lms'), Course::MAX_LEARN, Course::MAX_LEARN_LINE),
 ));
@@ -198,23 +199,8 @@ osc_admin_publish_panel(array(
     'danger' => array(array('label' => __('Remove course', 'lms'), 'attrs' => array('data-osc-dialog-open' => '#lms-remove'))),
 ));
 
-// Free needs a product price of 0; a course that is already free can always be switched off.
-$freeLocked = !$course->free && $price !== 0;
-$freeHelp   = $price === 0
-    ? __('Signed-in visitors enrol with one click.', 'lms')
-    : ($price === null
-        ? __('Set the product price to 0 first.', 'lms')
-        : sprintf(__('Signed-in visitors enrol with one click. Set the product price to 0 first; this course costs %s.', 'lms'), osc_admin_money($price, $fact['currency'])));
-if ($course->free && $price !== 0) {
-    $freeHelp = __('This course was free, but its product now has a price. Saving switches Free off.', 'lms');
-}
-osc_admin_panel_open(__('Access', 'lms'), array('hint' => __('Free needs a product price of 0. Unpublishing the product also closes the course for enrolled students.', 'lms')));
+osc_admin_panel_open(__('Access', 'lms'), array('hint' => __('A product price of 0 makes the course free: signed-in visitors enrol with one click. Unpublishing the product also closes the course for enrolled students.', 'lms')));
 ?>
-<div class="form-check form-switch lms-switch">
-    <input class="form-check-input" type="checkbox" role="switch" id="lms-free" name="free" value="1"<?php echo $course->free ? ' checked' : ''; ?><?php echo $freeLocked ? ' disabled' : ''; ?> aria-describedby="lms-free-help">
-    <label class="form-check-label" for="lms-free"><?php _e('Free course', 'lms'); ?></label>
-    <span class="form-text" id="lms-free-help"><?php echo osc_esc_html($freeHelp); ?></span>
-</div>
 <div class="form-check form-switch lms-switch">
     <input class="form-check-input" type="checkbox" role="switch" id="lms-cert" name="certificate" value="1"<?php echo $course->certificate ? ' checked' : ''; ?> aria-describedby="lms-cert-help">
     <label class="form-check-label" for="lms-cert"><?php _e('Certificate', 'lms'); ?></label>

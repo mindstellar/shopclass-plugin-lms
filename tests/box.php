@@ -34,7 +34,7 @@ function lms_lesson_id_box(string $title): int
 }
 
 harness_section('actions');
-$enrol = lms_world(true, 0);
+$enrol = lms_world(0);
 $out = box(0);
 check('free, signed out: sign in link', str_contains($out, 'Sign in to enrol') && str_contains($out, 'login?return='));
 check('free, signed out: no enrol form', !str_contains($out, '<form'));
@@ -55,16 +55,18 @@ $enrol->setStatus(1, 'revoked', null);
 check('revoked seat does not say go to course', !str_contains(box(5), 'Go to course'));
 check('revoked seat shows no count', !str_contains(box(5), 'lms-progress-label'));
 
-lms_world(false, 3900);
+lms_world();
 $out = box(5);
 check('paid: no action', !str_contains($out, 'Enrol for free') && !str_contains($out, 'Sign in to enrol') && !str_contains($out, 'Go to course') && !str_contains($out, '<form'));
 check('paid: still shows what is included', str_contains($out, 'This course includes'));
 
-lms_world(true, 500);
-check('free switch on but priced: no action', !str_contains(box(5), 'Enrol for free'));
+lms_world(500);
+check('any price above 0: no action', !str_contains(box(5), 'Enrol for free'));
+lms_world(null);
+check('no price at all: no action', !str_contains(box(5), 'Enrol for free') && !str_contains(box(0), 'Sign in to enrol'));
 
 harness_section('content');
-lms_world(true, 0);
+lms_world(0);
 $out = box(0);
 check('lesson title is escaped', str_contains($out, 'Welcome &lt;b&gt;all&lt;/b&gt;') && !str_contains($out, '<b>all</b>'));
 check('preview row links to its lesson', (bool) preg_match('~<a [^>]*href="https://example.test/lms-learn-lesson/\d+"[^>]*>Welcome~', $out));
@@ -75,7 +77,7 @@ check('includes files', str_contains($out, '2 files to download'));
 check('certificate row with the switch on', str_contains($out, '<li><span class="lms-ico lms-ico-award" aria-hidden="true"></span>Certificate when you finish</li>'), $out);
 pin('the view says so', true, CourseBox::view(10, 0, 'x')['certificate']);
 $with = Plugin::courses()->find(10);
-Plugin::courses()->save(new Course(10, $with->free, false, $with->sections));
+Plugin::courses()->save(new Course(10, false, $with->sections));
 check('no certificate row with the switch off', !str_contains(box(0), 'Certificate') && !str_contains(box(0), 'lms-ico-award') && str_contains(box(0), 'This course includes'));
 pin('and the view says so', false, CourseBox::view(10, 0, 'x')['certificate']);
 Plugin::courses()->save($with);
@@ -92,7 +94,7 @@ check('nothing private', !str_contains($out, 'SECRET'));
 check('every class starts with lms-', !preg_match('~class="(?!lms-)~', $out));
 
 harness_section('teacher and students');
-$enrol = lms_world(true, 0);
+$enrol = lms_world(0);
 check('no teacher and no student: neither line', !str_contains(box(0), 'lms-teacher') && !str_contains(box(0), 'lms-students'));
 pin('and the view says so', array('', 0), array(CourseBox::view(10, 0, 'x')['teacher'], CourseBox::view(10, 0, 'x')['students']));
 $named          = Plugin::courses()->find(10);
@@ -123,7 +125,7 @@ check('a name with markup prints as text', str_contains(CourseBox::html($view), 
 check('every class still starts with lms-', !preg_match('~class="(?!lms-)~', $out));
 
 harness_section('the outline for themes');
-lms_world(true, 0);
+lms_world(0);
 $outline = CourseBox::outline(10);
 pin('the product title and each section with its rows', array('Spreadsheets <i>101</i>', array('Start', ''), array('Welcome <b>all</b>', 'Typing data', 'Quiz one')), array($outline['title'], array_column($outline['sections'], 'title'), array_column($outline['sections'][0]['rows'], 'title')));
 check('and nothing private', !str_contains((string) json_encode($outline), 'SECRET'));
@@ -132,7 +134,7 @@ mindstellar\lms\Products::$finder = static fn (array $ids): array => array(10 =>
 pin('nor has a course that is off the shop', null, CourseBox::outline(10));
 
 harness_section('not a course');
-lms_world(true, 0);
+lms_world(0);
 pin('no box for a product that is not a course', null, CourseBox::view(11, 5, 'x'));
 
 harness_section('prepare and render');

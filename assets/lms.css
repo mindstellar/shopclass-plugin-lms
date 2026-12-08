@@ -187,6 +187,8 @@
 .lms-quiz-head h1 { margin: 0; font-size: 1.5rem; }
 .lms-quiz-rules { display: flex; flex-wrap: wrap; column-gap: 1.1rem; row-gap: .25rem; margin: 0; padding: 0; list-style: none; color: var(--lms-muted); font-size: .9375rem; }
 .lms-quiz-intro, .lms-quiz-msg { margin: 0; overflow-wrap: anywhere; }
+/* Line breaks and indents of code stay as typed. */
+.lms-quiz-intro, .lms-q-text, .lms-choice-text { white-space: pre-wrap; }
 .lms-quiz-msg { padding-block: .6rem; padding-inline: .9rem; border: 1px solid var(--lms-line); border-radius: .5rem; color: var(--lms-muted); }
 .lms-quiz-msg a { color: var(--lms-accent); font-weight: 600; }
 .lms-quiz-form { display: grid; gap: 1.75rem; }

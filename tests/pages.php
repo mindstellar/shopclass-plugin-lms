@@ -25,7 +25,7 @@ $enrolledAt = strtotime('2026-11-18 10:00:00 UTC');
 $early      = strtotime('2026-11-20 12:00:00 UTC');
 $late       = strtotime('2026-11-26 12:00:00 UTC');
 
-$enrol = lms_world(false, 3900);
+$enrol = lms_world();
 lms_files();
 $typing = Plugin::lessons()->find(lms_lesson_id('Typing data'));
 $typing->body  = 'TYPING SECRET TEXT';
@@ -62,7 +62,7 @@ $enrol->setStatus($seat->id, 'active', null);
 Products::$finder = static fn (array $ids): array => array(10 => array('title' => 'Hidden', 'price' => 0, 'currency' => 'EUR', 'live' => false, 'url' => 'https://example.test/p/10', 'image' => ''));
 pin('a hidden product is 404 for a student', 'not_found', $go($formulas, 5)['kind']);
 pin('and shown to an administrator', 'show', $go($formulas, 0, true)['kind']);
-lms_world(false, 3900);
+lms_world();
 lms_files();
 
 harness_section('course and My courses outcomes');
@@ -113,7 +113,7 @@ Routes::$current = null;
 $GLOBALS['lmsUser'] = 0;
 
 harness_section('what a lesson page prints');
-lms_world(false, 3900);
+lms_world();
 lms_files();
 $enrol = Plugin::$enrolmentStore;
 $enrol->insert(5, 10, null, $enrolledAt);
@@ -267,7 +267,7 @@ check('with nothing left to open the button says Review lessons', preg_match('~<
 
 harness_section('Completed');
 $outline = Plugin::courses()->find(10);
-Plugin::courses()->save(new Course(10, $outline->free, true, array(
+Plugin::courses()->save(new Course(10, true, array(
     array('id' => 1, 'title' => 'Start', 'items' => array($welcome, $typingId)),
     array('id' => 2, 'title' => '', 'items' => array($formulas)),
 )));
@@ -292,7 +292,7 @@ check('the hidden note already links the certificate, so the script needs no add
 $html = lms_render(array('finished' => true) + $view);
 check('after the finishing mark the note shows, with the certificate link in place of My courses', preg_match('~<p class="lms-completed"[^>]*>~', $html, $m) === 1 && !str_contains($m[0], 'hidden') && str_contains($note($html), 'You have completed this course. <a href="' . $sheet . '">See your certificate</a>') && !str_contains($note($html), 'My courses'), $html);
 $switchOn = Plugin::courses()->find(10);
-Plugin::courses()->save(new Course(10, $switchOn->free, false, $switchOn->sections));
+Plugin::courses()->save(new Course(10, false, $switchOn->sections));
 $off  = PageData::resolve(Routes::COURSE, 10, 5, false, $late)['view'];
 $html = lms_render($off);
 check('a course without certificates: Completed line and no button', str_contains($html, 'Completed on ') && !str_contains($html, 'lms-cert-link') && !str_contains($html, 'lms-learn-certificate') && $off['certificateUrl'] === '', $html);
@@ -319,7 +319,7 @@ Plugin::enrolments()->mark(5, 10, $typingId, false);
 Plugin::enrolments()->mark(5, 10, $welcome, false);
 
 harness_section('quiz: the page by state');
-lms_world(false, 3900);
+lms_world();
 $enrol    = Plugin::$enrolmentStore;
 $seat     = $enrol->insert(5, 10, null, $enrolledAt);
 $welcome  = lms_lesson_id('Welcome <b>all</b>');
@@ -427,7 +427,7 @@ $stored->drip = 0;
 Plugin::lessons()->save($stored);
 
 harness_section('quiz: Continue');
-lms_world(false, 3900);
+lms_world();
 $enrol  = Plugin::$enrolmentStore;
 $seat   = $enrol->insert(5, 10, null, $enrolledAt);
 $quizId = lms_real_quiz(array('attempts' => 1));
@@ -445,7 +445,7 @@ $try(3);
 pin('a passed quiz is done', array('', ''), $next());
 
 harness_section('rows: type icon and length');
-lms_world(false, 3900);
+lms_world();
 $enrol    = Plugin::$enrolmentStore;
 $enrol->insert(5, 10, null, $enrolledAt);
 $welcome  = lms_lesson_id('Welcome <b>all</b>');
@@ -473,7 +473,7 @@ Plugin::enrolments()->attempt(5, 10, $quizId, lms_answers(0), Quiz::rev(Plugin::
 check('a quiz with no try left says so after the count', str_contains(lms_render($go($formulas, 5)['view']), '<small>' . $ty('quiz') . '3 questions · No attempts left</small>'));
 
 harness_section('locked: the next open lesson');
-lms_world(false, 3900);
+lms_world();
 $enrol    = Plugin::$enrolmentStore;
 $enrol->insert(5, 10, null, $enrolledAt);
 $welcome  = lms_lesson_id('Welcome <b>all</b>');
@@ -507,7 +507,7 @@ $html = lms_render($go($typingId, 5)['view']);
 check('the locked title is escaped', str_contains($html, 'Typing &quot;data&quot; &lt;i&gt;x&lt;/i&gt;') && !str_contains($html, '<i>x</i>'));
 
 harness_section('empty states');
-lms_world(false, 3900);
+lms_world();
 $enrol    = Plugin::$enrolmentStore;
 $enrol->insert(5, 10, null, $enrolledAt);
 $formulas = lms_lesson_id('Formulas');
@@ -517,7 +517,7 @@ $emptyRow = '<p class="lms-empty">No lessons in this section yet.</p>';
 $noLesson = '<p class="lms-empty">This course has no lessons yet.</p>';
 $html = lms_render($course(10, 5)['view']);
 check('a course with lessons prints neither line', !str_contains($html, 'lms-empty'), $html);
-Plugin::courses()->save(new Course(10, $full->free, true, array(
+Plugin::courses()->save(new Course(10, true, array(
     array('id' => 1, 'title' => 'Start', 'items' => array($welcome)),
     array('id' => 2, 'title' => 'Later <b>on</b>', 'items' => array()),
     array('id' => 3, 'title' => '', 'items' => array(9999)),
@@ -535,17 +535,17 @@ pin('the rail says it too, and the lesson keeps its section number', array(2, 4,
 check('an empty section counts nothing', str_contains($html, '<small data-lms-section="2"><span data-lms-n>0</span> of 0 done</small>'), $html);
 $railOnly = lms_render(array('sections' => array()) + $view);
 check('a rail with no section says the course has no lessons', str_contains(substr($railOnly, 0, (int) strpos($railOnly, '<article')), $noLesson), $railOnly);
-Plugin::courses()->save(new Course(10, $full->free, true, array(array('id' => 1, 'title' => 'Start', 'items' => array()), array('id' => 2, 'title' => '', 'items' => array(9999)))));
+Plugin::courses()->save(new Course(10, true, array(array('id' => 1, 'title' => 'Start', 'items' => array()), array('id' => 2, 'title' => '', 'items' => array(9999)))));
 $view = $course(10, 5)['view'];
 $html = lms_render($view);
 pin('a course with no lesson at all: one line, no section and no start button', array(1, 0, 0, ''), array(substr_count($html, $noLesson), substr_count($html, $emptyRow), substr_count($html, 'lms-course-section'), $view['start']));
 check('the page still has its title, its count and the way back', str_contains($html, 'Spreadsheets &lt;i&gt;101&lt;/i&gt;') && str_contains($html, '0 lessons') && str_contains($html, 'https://example.test/lms-learn"'), $html);
-Plugin::courses()->save(new Course(10, $full->free, true, array()));
+Plugin::courses()->save(new Course(10, true, array()));
 check('a course with no section says the same', substr_count(lms_render($course(10, 5)['view']), $noLesson) === 1 && substr_count(lms_render($course(10, 0, true)['view']), $noLesson) === 1);
 Plugin::courses()->save($full);
 
 harness_section('My courses and the Continue strip: empty states');
-lms_world(false, 3900);
+lms_world();
 $enrol    = Plugin::$enrolmentStore;
 $welcome  = lms_lesson_id('Welcome <b>all</b>');
 $formulas = lms_lesson_id('Formulas');
@@ -590,11 +590,11 @@ Plugin::enrolments()->attempt(5, 10, $quizId, lms_answers(3), Quiz::rev(Plugin::
 pin('every open lesson done and the rest locked: the course is not completed', null, $enrol->find(5, 10)->completedAt);
 pin('and the strip prints nothing', '', $strip(5));
 check('My courses still lists it', str_contains($minePage(5, 'progress'), '<article'));
-Plugin::courses()->save(new Course(10, false, true, array()));
+Plugin::courses()->save(new Course(10, true, array()));
 pin('a course with no lessons yet: the strip prints nothing', '', $strip(5));
 $GLOBALS['lmsUser'] = 0;
 Params::$params     = array();
-lms_world(false, 3900);
+lms_world();
 Plugin::$enrolmentStore->insert(5, 10, null, $enrolledAt);
 
 harness_section('classes');

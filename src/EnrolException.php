@@ -19,7 +19,6 @@ namespace mindstellar\lms;
 final class EnrolException extends \RuntimeException
 {
     public const NOT_COURSE  = 'not_course';
-    public const NOT_FREE    = 'not_free';
     public const PRICED      = 'priced';
     public const UNAVAILABLE = 'unavailable';
     public const SIGN_IN     = 'sign_in';
@@ -40,7 +39,6 @@ final class EnrolException extends \RuntimeException
         return match ($this->reason) {
             self::SIGN_IN     => __('Sign in to enrol in this course.', 'lms'),
             self::PRICED      => __('This course has a price. Buy it to enrol.', 'lms'),
-            self::NOT_FREE    => __('This course is not free. Buy it to enrol.', 'lms'),
             self::NOT_COURSE  => __('This product is not a course.', 'lms'),
             default           => __('This course is not open for enrolment.', 'lms'),
         };

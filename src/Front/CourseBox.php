@@ -92,7 +92,7 @@ final class CourseBox
             $action   = self::GO;
             $summary  = Progress::summary($course, $lessons, $seat->progress);
             $progress = array('done' => $summary['done'], 'total' => $summary['total']);
-        } elseif (Syllabus::isFree($course, $product)) {
+        } elseif (Syllabus::isFree($product)) {
             $action = $userId > 0 ? self::ENROL : self::SIGN_IN;
         }
 
@@ -100,8 +100,8 @@ final class CourseBox
             'item'        => $itemId,
             'syllabus'    => Syllabus::of($course, $lessons),
             'certificate' => $course->certificate,
-            'teacher'     => Course::typed($course->teacher),
-            'learn'       => array_map(array(Course::class, 'typed'), $course->learn),
+            'teacher'     => $course->teacher,
+            'learn'       => $course->learn,
             'students'    => Plugin::enrolments()->shownCounts(array($itemId))[$itemId] ?? 0,
             'action'      => $action,
             'progress'    => $progress,

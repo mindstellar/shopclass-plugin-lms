@@ -12,7 +12,6 @@
 use mindstellar\lms\Admin\CourseList;
 use mindstellar\lms\Admin\Screens;
 use mindstellar\lms\Admin\Students;
-use mindstellar\lms\Course;
 use mindstellar\lms\Plugin;
 
 if (!defined('ABS_PATH')) {
@@ -151,7 +150,7 @@ $col      = static fn (string $name): string => 'data-col-name="' . osc_esc_html
                     <span class="lms-course-thumb" aria-hidden="true"><?php if (($images[$id] ?? '') !== '') { ?><img src="<?php echo osc_esc_html($images[$id]); ?>" alt="" loading="lazy" width="64" height="40"><?php } ?></span>
                     <div class="lms-course-text">
                     <strong><a href="<?php echo osc_esc_html($edit); ?>"><?php echo osc_esc_html($fact['title'] ?? sprintf(__('Product %d', 'lms'), $id)); ?></a></strong>
-                    <?php if ($course->teacher !== '') { ?><small class="text-muted"><?php echo osc_esc_html(Course::typed($course->teacher)); ?></small><?php } ?>
+                    <?php if ($course->teacher !== '') { ?><small class="text-muted"><?php echo osc_esc_html($course->teacher); ?></small><?php } ?>
                     <div class="actions"><ul>
                         <li><a href="<?php echo osc_esc_html($edit); ?>"><?php _e('Edit outline', 'lms'); ?></a></li>
                         <li><a href="<?php echo osc_esc_html(osc_route_admin_url(Screens::STUDENTS, array('course' => $id))); ?>"><?php _e('Students', 'lms'); ?></a></li>
@@ -166,7 +165,7 @@ $col      = static fn (string $name): string => 'data-col-name="' . osc_esc_html
                 <td <?php echo $col(__('Students', 'lms')); ?> class="col-numeric"><?php echo (int) ($students[$id]['students'] ?? 0); ?></td>
                 <td <?php echo $col(__('Completed', 'lms')); ?> class="col-numeric"><?php echo (int) ($students[$id]['completed'] ?? 0); ?></td>
                 <td <?php echo $col(__('Price', 'lms')); ?> class="col-numeric"><?php
-                    if ($course->free || ($fact !== null && $fact['price'] === 0)) {
+                    if ($fact !== null && $fact['price'] === 0) {
                         echo '<span class="lms-flag is-preview">' . osc_esc_html(__('Free', 'lms')) . '</span>';
                     } elseif ($fact !== null && $fact['price'] !== null) {
                         echo osc_esc_html(osc_admin_money($fact['price'], $fact['currency']));

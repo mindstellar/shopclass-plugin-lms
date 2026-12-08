@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- A course is free when its product price is 0. The Free switch is gone, so every course at 0 is now open to signed-in visitors.
+
+### Fixed
+- Quizzes, titles, the teacher name and "What students will learn" keep HTML tags and other code as typed.
+- A quiz shows the line breaks and indents of its note, questions and answers.
+- Code in a lesson's text stays text when the lesson is opened in the editor again.
+
+### For developers
+- The API gives section and lesson titles as plain text, without `&amp;` and other entities.
+
 ## 1.0.0-beta1
 
 First public beta. Sell courses as shop products or give them free: lessons with text, video by link and files, drip lessons, progress, quizzes and certificates.

@@ -17,7 +17,7 @@ use mindstellar\lms\Lesson;
 
 function osc_esc_html($s)
 {
-    return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
+    return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8', false);
 }
 function _n($one, $many, $count, $domain = '')
 {
@@ -69,8 +69,8 @@ check('an account with no name shows the e-mail once', substr_count($bare, 'ann@
 harness_section('the Certificate row action');
 $code   = '0123456789abcdef';
 $holder = static fn (string $status, ?int $completedAt, ?string $code): Enrolment => new Enrolment(5, 9, 10, null, $status, $then, $completedAt, $code);
-$on     = new Course(10, false, true);
-$off    = new Course(10, false, false);
+$on     = new Course(10, true);
+$off    = new Course(10);
 $link   = Students::certificateAction($holder(Enrolment::ACTIVE, $then + $day, $code), $on);
 check('a completed seat with a code gets the action, opening in a new tab', str_starts_with($link, '<li><a ') && str_contains($link, '>Certificate</a></li>') && str_contains($link, 'target="_blank"') && str_contains($link, 'rel="noopener"'), $link);
 check('the link is the check address, escaped', str_contains($link, 'href="' . osc_esc_html(Certificates::checkUrl($code)) . '"') && str_contains($link, '?a=1&amp;code=' . $code . '"'), $link);
@@ -78,7 +78,7 @@ pin('a revoked seat with a code gets the same link', $link, Students::certificat
 pin('a completed seat with no code gets none', '', Students::certificateAction($holder(Enrolment::ACTIVE, $then + $day, null), $on));
 pin('with the switch off there is none', '', Students::certificateAction($holder(Enrolment::ACTIVE, $then + $day, $code), $off));
 pin('an unfinished seat gets none', '', Students::certificateAction($holder(Enrolment::ACTIVE, null, null), $on));
-pin('a seat of another course gets none', '', Students::certificateAction($holder(Enrolment::ACTIVE, $then + $day, $code), new Course(11, false, true)));
+pin('a seat of another course gets none', '', Students::certificateAction($holder(Enrolment::ACTIVE, $then + $day, $code), new Course(11, true)));
 
 harness_section('the screen\'s address');
 $base = 'https://example.test/oc-admin/index.php?page=plugins&action=renderplugin&route=lms-students';
@@ -103,7 +103,7 @@ $b = new Lesson(2, 10, Lesson::LESSON, 'Typing data');
 $c = new Lesson(3, 10, Lesson::LESSON, 'Later', '', null, 0, 3);
 $q = new Lesson(4, 10, Lesson::QUIZ, 'Quiz one');
 $x = new Lesson(5, 77, Lesson::LESSON, 'Of another course');
-$course  = new Course(10, false, false, array(
+$course  = new Course(10, false, array(
     array('id' => 1, 'title' => 'Start', 'items' => array(1, 2, 5, 999)),
     array('id' => 2, 'title' => 'More', 'items' => array(3, 4)),
 ));
@@ -123,7 +123,7 @@ pin('the drip lesson is to do once its day comes', 'todo', $later[1]['items'][0]
 $kolkata = Students::outline($course, $lessons, $student, new DateTimeZone('Asia/Kolkata'), $then);
 check('the opening day follows the site time zone', $kolkata[1]['items'][0]['at'] !== $opens && $kolkata[1]['items'][0]['at'] % 3600 === 1800, (string) $kolkata[1]['items'][0]['at']);
 $shown   = new Lesson(8, 10, Lesson::LESSON, 'Free look', '', null, 0, 3, true);
-$preview = Students::outline(new Course(10, false, false, array(array('id' => 1, 'title' => 'Start', 'items' => array(3, 8)))), array(3 => $c, 8 => $shown), $student, $utc, $then + $day)[0]['items'];
+$preview = Students::outline(new Course(10, false, array(array('id' => 1, 'title' => 'Start', 'items' => array(3, 8)))), array(3 => $c, 8 => $shown), $student, $utc, $then + $day)[0]['items'];
 pin('a preview lesson is to do before its drip day, as on the student\'s page; its neighbour stays locked', array(array('locked', $opens), array('todo', null)), array(array($preview[0]['state'], $preview[0]['at']), array($preview[1]['state'], $preview[1]['at'])));
 $early = $seat(Enrolment::ACTIVE, null, null, array(3 => array('done' => $then + 5)));
 pin('a lesson marked before its drip was set stays done', 'done', Students::outline($course, $lessons, $early, $utc, $then + 10)[1]['items'][0]['state']);
@@ -133,7 +133,7 @@ $paper = static fn (int $attempts): array => array('pass' => 70, 'attempts' => $
 $q3    = new Lesson(4, 10, Lesson::QUIZ, 'Three <b>tries</b>', '', null, 0, 0, false, array(), $paper(3));
 $q0    = new Lesson(6, 10, Lesson::QUIZ, 'Any tries', '', null, 0, 0, false, array(), $paper(0));
 $qd    = new Lesson(7, 10, Lesson::QUIZ, 'Later quiz', '', null, 0, 9, false, array(), $paper(3));
-$quizzes = new Course(10, false, false, array(array('id' => 1, 'title' => 'Quizzes', 'items' => array(1, 4, 6, 7))));
+$quizzes = new Course(10, false, array(array('id' => 1, 'title' => 'Quizzes', 'items' => array(1, 4, 6, 7))));
 $set     = array(1 => $a, 4 => $q3, 6 => $q0, 7 => $qd);
 $rowsOf  = static function (array $progress) use ($quizzes, $set, $seat, $utc, $then, $day): array {
     return array_column(Students::outline($quizzes, $set, $seat(Enrolment::ACTIVE, null, null, $progress), $utc, $then + $day)[0]['items'], null, 'id');

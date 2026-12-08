@@ -12,6 +12,7 @@ require __DIR__ . '/lib/bootstrap.php';
 use mindstellar\lms\Course;
 use mindstellar\lms\Lesson;
 use mindstellar\lms\Outline;
+use mindstellar\lms\Text;
 
 /** @return array<int,array<int,int>> section id => item ids */
 function shape(Course $c): array
@@ -26,7 +27,7 @@ function shape(Course $c): array
 
 function base(): Course
 {
-    return new Course(9, false, false, array(
+    return new Course(9, false, array(
         array('id' => 1, 'title' => 'Start', 'items' => array(10, 11, 12)),
         array('id' => 2, 'title' => 'Next', 'items' => array(13, 14)),
     ));
@@ -47,7 +48,7 @@ $c = Outline::apply(base(), array(
 ));
 pin('move between sections', array(1 => array(10, 13, 11), 2 => array(12, 14)), shape($c));
 pin('titles are kept', array('Start', 'Next'), array_column($c->sections, 'title'));
-pin('the course keeps its id and switches', array(9, false, false), array($c->itemId, $c->free, $c->certificate));
+pin('the course keeps its id and switch', array(9, false), array($c->itemId, $c->certificate));
 
 harness_section('what the post may not do');
 $c = Outline::apply(base(), array(
@@ -93,16 +94,15 @@ $c = Outline::apply(base(), array(
     array('id' => 1, 'title' => '  <b>Start</b>  ' . str_repeat('x', 300), 'items' => array(10, 11, 12)),
     array('id' => 2, 'title' => 'Next', 'items' => array(13, 14)),
 ));
-pin('a title loses tags and is cut at 200', 200, mb_strlen($c->sections[0]['title']));
-check('no tag left in the title', strpos($c->sections[0]['title'], '<') === false);
-$c = Outline::apply(new Course(9, false, false, array(array('id' => 1, 'title' => 'A', 'items' => array()), array('id' => 2, 'title' => 'B', 'items' => array()))), array(
+pin('a title keeps what was typed and is cut at 200', '<b>Start</b> ' . str_repeat('x', 187), Text::typed($c->sections[0]['title']));
+$c = Outline::apply(new Course(9, false, array(array('id' => 1, 'title' => 'A', 'items' => array()), array('id' => 2, 'title' => 'B', 'items' => array()))), array(
     array('id' => 1, 'title' => 'A', 'items' => array()),
 ));
 pin('an empty section can be dropped', array(1 => array()), shape($c));
 
 harness_section('limits');
 $big = array(array('id' => 1, 'title' => 'Big', 'items' => range(1, 501)));
-$held = new Course(9, false, false, array(array('id' => 1, 'title' => 'Big', 'items' => range(1, 500))));
+$held = new Course(9, false, array(array('id' => 1, 'title' => 'Big', 'items' => range(1, 500))));
 $threw = false;
 try {
     Outline::apply($held, $big);

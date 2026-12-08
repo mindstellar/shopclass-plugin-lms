@@ -277,11 +277,11 @@ final class ApiRoutes
         $summary  = Progress::summary($course, $lessons, $seat->progress);
         $sections = array();
         foreach ($items as $row) {
-            $sections[$row['section']] ??= array('title' => (string) $course->sections[$row['section']]['title'], 'items' => array());
+            $sections[$row['section']] ??= array('title' => Text::typed((string) $course->sections[$row['section']]['title']), 'items' => array());
             $sections[$row['section']]['items'][] = array(
                 'id'        => $row['id'],
                 'type'      => $row['type'],
-                'title'     => $row['title'],
+                'title'     => Text::typed($row['title']),
                 'state'     => $row['state'],
                 'opens_at'  => self::time($row['opensAt']),
                 'done'      => $row['done'],
@@ -316,7 +316,7 @@ final class ApiRoutes
         $seat     = Plugin::enrolments()->active($userId, $course->itemId);
         $entry    = $open && is_array($seat?->progress[$lesson->id] ?? null) ? $seat->progress[$lesson->id] : array();
         $view     = LessonView::of($decision);
-        $out      = array('id' => $lesson->id, 'course' => $course->itemId, 'type' => $lesson->type, 'title' => $view['title']);
+        $out      = array('id' => $lesson->id, 'course' => $course->itemId, 'type' => $lesson->type, 'title' => Text::typed($view['title']));
         if ($lesson->type === Lesson::QUIZ) {
             $state = Progress::quiz($entry, Quiz::limit($lesson->quiz));
 
@@ -339,7 +339,7 @@ final class ApiRoutes
         $at          = array_search($lesson->id, array_column($items, 'id'), true);
         foreach (array('previous' => -1, 'next' => 1) as $key => $dir) {
             $row       = $at === false ? null : ($items[$at + $dir] ?? null);
-            $out[$key] = $row === null ? null : array('id' => $row['id'], 'title' => $row['title']);
+            $out[$key] = $row === null ? null : array('id' => $row['id'], 'title' => Text::typed($row['title']));
         }
 
         return $out;
@@ -385,7 +385,7 @@ final class ApiRoutes
         if ($decision->state === Decision::LOCKED) {
             throw new ApiRefusal(self::LOCKED, __('This lesson is not open yet.', 'lms'), array(
                 'opens_at' => self::time($decision->opensAt),
-                'lesson'   => array('id' => $decision->lesson->id, 'title' => $decision->lesson->title),
+                'lesson'   => array('id' => $decision->lesson->id, 'title' => Text::typed($decision->lesson->title)),
             ));
         }
         if (!in_array($decision->state, array(Decision::OPEN, Decision::PREVIEW), true)) {

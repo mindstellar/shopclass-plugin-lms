@@ -16,6 +16,7 @@ namespace mindstellar\lms\Admin;
 use mindstellar\lms\Course;
 use mindstellar\lms\Lesson;
 use mindstellar\lms\Quiz;
+use mindstellar\lms\Text;
 use mindstellar\lms\Video;
 
 /**
@@ -37,27 +38,25 @@ final class LessonForm
     /**
      * @param array<string,mixed>      $post   the editor's fields
      * @param callable():int           $nextId issues an id for a new question or answer
-     * @param callable(string):string|null $text  plain-text cleaner; osc_sanitize_text by default
      * @param callable(string):string|null $html  rich-text cleaner; osc_sanitize_html by default
      * @param int[]|null                   $courseFiles ids of the product's Digital Goods files; null leaves the ticks as stored
      *
      * @return array{lesson:Lesson|null,errors:string[]} a changed copy of $lesson, or null with the reasons
      */
-    public static function read(array $post, Lesson $lesson, callable $nextId, ?callable $text = null, ?callable $html = null, ?array $courseFiles = null): array
+    public static function read(array $post, Lesson $lesson, callable $nextId, ?callable $html = null, ?array $courseFiles = null): array
     {
-        $text ??= static fn (string $s): string => (string) osc_sanitize_text($s);
         $html ??= static fn (string $s): string => (string) osc_sanitize_html($s);
         $out    = clone $lesson;
         $errors = array();
 
-        $title = trim($text(mb_substr(self::str($post['title'] ?? ''), 0, Course::MAX_TITLE)));
+        $title = Text::store(self::str($post['title'] ?? ''), Course::MAX_TITLE);
         if ($title === '') {
             $errors[] = __('Give it a title.', 'lms');
         }
         $out->title = $title;
 
         if ($lesson->type === Lesson::QUIZ) {
-            $quiz = self::quiz($post, $lesson, $nextId, $text, $errors);
+            $quiz = self::quiz($post, $lesson, $nextId, $errors);
             if ($quiz !== null) {
                 $out->quiz = $quiz;
             }
@@ -96,7 +95,7 @@ final class LessonForm
      *
      * @return array<string,mixed>|null
      */
-    private static function quiz(array $post, Lesson $lesson, callable $nextId, callable $text, array &$errors): ?array
+    private static function quiz(array $post, Lesson $lesson, callable $nextId, array &$errors): ?array
     {
         $raw       = self::str($post['questions'] ?? '');
         $questions = $raw === '' ? array() : json_decode($raw, true);
@@ -112,10 +111,34 @@ final class LessonForm
             'shuffle'   => $post['shuffle'] ?? '',
             'reveal'    => $post['reveal'] ?? '',
             'questions' => $questions,
-        ), $lesson->quiz, $nextId, $text);
+        ), $lesson->quiz, $nextId);
         array_push($errors, ...$result['errors']);
 
         return $result['quiz'];
+    }
+
+    /**
+     * A refused post as the editor prints it again: title and note in their stored form, like a saved lesson's.
+     *
+     * @param array<string,mixed> $post
+     *
+     * @return array<string,mixed>
+     */
+    public static function shown(array $post): array
+    {
+        $post['title'] = Text::store(self::str($post['title'] ?? ''), Course::MAX_TITLE);
+        $post['intro'] = Text::store(self::str($post['intro'] ?? ''), Quiz::MAX_INTRO);
+
+        return $post;
+    }
+
+    /**
+     * Lesson HTML for the rich text field. The field keeps named entities as they are, so &lt;h1&gt; would
+     * come back as a real heading; a hex entity comes back as text.
+     */
+    public static function editorBody(string $html): string
+    {
+        return strtr($html, array('&lt;' => '&#x3C;', '&gt;' => '&#x3E;', '&amp;' => '&#x26;', '&quot;' => '&#x22;'));
     }
 
     /** Minutes and seconds as seconds: "14:05", "1:02:03", or a bare number of minutes. Null when it is neither. */

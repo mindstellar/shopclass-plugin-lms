@@ -84,7 +84,7 @@ function cards_course(int $itemId, array $titles): array
     foreach ($titles as $title) {
         $ids[] = $lessons->create($itemId, Lesson::LESSON, $title)->id;
     }
-    (new Courses(Plugin::store()))->save(new Course($itemId, true, true, array(array('id' => $itemId, 'title' => 'One', 'items' => $ids))));
+    (new Courses(Plugin::store()))->save(new Course($itemId, true, array(array('id' => $itemId, 'title' => 'One', 'items' => $ids))));
 
     return $ids;
 }
@@ -95,7 +95,7 @@ function cards_course(int $itemId, array $titles): array
  */
 function cards_world(): MemoryEnrolments
 {
-    $enrol = lms_world(true, 0);
+    $enrol = lms_world(0);
     $c20   = cards_course(20, array('Bars', 'Lines'));
     cards_course(30, array('Light'));
     cards_course(40, array('Hidden one'));
@@ -268,7 +268,7 @@ pin('one button on the page', 1, substr_count($page, 'lms-cert-link'));
 check('a card in progress and an ended card have none', !str_contains(article($page, 'Spreadsheets'), 'certificate') && !str_contains(article($page, 'Photo'), 'certificate'));
 check('the strip has none', !str_contains(ContinueLearning::html(ContinueLearning::cards(5, 0, NOW), true), 'lms-cert-link'));
 $with = Plugin::courses()->find(20);
-Plugin::courses()->save(new Course(20, $with->free, false, $with->sections));
+Plugin::courses()->save(new Course(20, false, $with->sections));
 check('a course without certificates: no button, Review lessons stays', !str_contains(mine_page(), 'lms-cert-link') && str_contains(article(mine_page(), 'Charts'), 'Review lessons'));
 pin('and no address in the card', '', card_of(ContinueLearning::mine(5, '', NOW)['cards'], 20)['certificateUrl']);
 Plugin::courses()->save($with);
@@ -286,7 +286,7 @@ $enrol = cards_world();
 $enrol->setStatus(3, 'active', null);
 $page = mine_page('ended');
 check('empty tab: a quiet line and the tabs stay', substr_count($page, '<article') === 0 && str_contains($page, '<p class="lms-empty">') && str_contains($page, 'lms-tabs') && !str_contains($page, 'not enrolled in any'));
-lms_world(true, 0);
+lms_world(0);
 $GLOBALS['lmsUser'] = 5;
 $page = mine_page();
 check('no seats: the browse line and no tabs', str_contains($page, 'You are not enrolled in any course yet.') && str_contains($page, 'https://example.test/catalogue') && !str_contains($page, 'lms-tabs'));
@@ -335,7 +335,7 @@ $a = article(mine_page('done'), 'Hidden');
 check('one button: Certificate', preg_match_all('~<a class="lms-btn[^"]*" href="([^"]+)"~', $a, $m) === 1 && $m[1] === array($sheet), $a);
 check('no lesson, course or product link', !str_contains($a, 'lms-learn-lesson') && !str_contains($a, 'lms-learn-course') && !str_contains($a, '/p/40'));
 $with = Plugin::courses()->find(40);
-Plugin::courses()->save(new Course(40, $with->free, false, $with->sections));
+Plugin::courses()->save(new Course(40, false, $with->sections));
 pin('without certificates it is left out', array(20), array_column(ContinueLearning::mine(5, 'done', NOW)['cards'], 'item'));
 $enrol = cards_world();
 $enrol->rows[4]['completedAt'] = T0 + 500;

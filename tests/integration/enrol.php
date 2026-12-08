@@ -95,9 +95,7 @@ scratchdb_forget_cache();
 Plugin::reset();
 $courses = new Courses(new KvStore());
 $courses->create($sheets);
-$free       = $courses->create($spain);
-$free->free = true;
-$courses->save($free);
+$courses->create($spain);
 Plugin::reset();
 Orders::register();
 check('fixtures are there', $courses->find($sheets) !== null && $courses->find($mug) === null);
@@ -150,7 +148,19 @@ try {
 } catch (EnrolException $e) {
     $reason = $e->reason();
 }
-pin('a paid course is refused', 'not_free', $reason);
+pin('a paid course is refused', 'priced', $reason);
+$variant = static fn (int $item, string $price, string $options): bool => (bool) $admin->query("INSERT INTO {$p}t_item_variant (fk_i_item_id, i_price, s_options) VALUES ({$item}, {$price}, {$options})");
+$isFree  = static fn (): bool => \mindstellar\lms\Syllabus::isFree(\mindstellar\lms\Products::find($spain));
+pin('a price of 0 is free with Sell online off', true, $isFree());
+$variant($spain, 'NULL', 'NULL');
+pin('and with it on', true, $isFree());
+$admin->query("DELETE FROM {$p}t_item_variant WHERE fk_i_item_id = {$spain}");
+$variant($spain, '0', "'{\"Pace\":\"Alone\"}'");
+pin('with options that all cost 0 too', true, $isFree());
+$variant($spain, '5000000', "'{\"Pace\":\"With a tutor\"}'");
+pin('but not with one that costs money', false, $isFree());
+pin('and who was enrolled before keeps the course', Enrolment::ACTIVE, Plugin::enrolments()->active($ann, $spain)?->status);
+$admin->query("DELETE FROM {$p}t_item_variant WHERE fk_i_item_id = {$spain}");
 $racing = (new DbEnrolmentStore())->insert($ann, $spain, null, time());
 pin('a second insert for the pair returns the first row', array(1, isset($clicked) ? $clicked->id : 0), array((int) $scalar("SELECT COUNT(*) FROM {$p}t_lms_enrolment WHERE fk_i_user_id = $ann AND fk_i_item_id = $spain"), $racing->id));
 
@@ -201,7 +211,7 @@ harness_section('a removed course');
 $dee  = seed_user($admin, 'dee', 'dee@example.test');
 $done = $store->insert($dee, $sheets, null, time());
 $store->locked($done->id, static fn (): array => array('progress' => array(5 => array('done' => time())), 'done' => 4, 'completedAt' => time(), 'certCode' => 'abcdef0123456789'));
-$r = \mindstellar\lms\Admin\CourseActions::run('remove-course', array('course' => $sheets, 'section' => 0, 'outline' => '', 'free' => false, 'certificate' => false));
+$r = \mindstellar\lms\Admin\CourseActions::run('remove-course', array('course' => $sheets, 'section' => 0, 'outline' => '', 'certificate' => false));
 pin('the course is removed', true, $r['ok']);
 pin('its student keeps access, with progress, date and certificate cleared', array('status' => 'active', 'done' => '0', 'progress' => null, 'completed' => null, 'code' => null), $admin->query("SELECT s_status AS status, i_done AS done, s_progress AS progress, dt_completed AS completed, s_cert_code AS code FROM {$p}t_lms_enrolment WHERE pk_i_id = {$done->id}")->fetch_assoc());
 pin('the old certificate no longer reads', null, $store->byCode('abcdef0123456789'));

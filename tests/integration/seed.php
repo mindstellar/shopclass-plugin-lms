@@ -68,7 +68,7 @@ seed_locale($admin);
 seed_currency($admin);
 foreach (array('moderate_items' => '-1', 'items_wait_time' => '0', 'language' => 'en_US', 'admin_language' => 'en_US',
     'title_character_length' => '100', 'description_character_length' => '5000', 'currency' => 'USD',
-    'maxSizeKb' => '5000', 'dimThumbnail' => '240x200', 'dimPreview' => '480x340', 'dimNormal' => '640x480', 'allowedExt' => 'png,gif,jpg,jpeg,webp', 'enabled_comments' => '1', 'moderate_comments' => '0', 'billing_invoice_on' => '1', 'timezone' => 'UTC') as $k => $v) {
+    'enableField#f_price@items' => '1', 'enableField#images@items' => '1', 'maxSizeKb' => '5000', 'dimThumbnail' => '240x200', 'dimPreview' => '480x340', 'dimNormal' => '640x480', 'allowedExt' => 'png,gif,jpg,jpeg,webp', 'enabled_comments' => '1', 'moderate_comments' => '0', 'billing_invoice_on' => '1', 'timezone' => 'UTC') as $k => $v) {
     osc_set_preference($k, $v);
 }
 scratchdb_forget_cache();
@@ -184,8 +184,8 @@ foreach ($courses as $course) {
     $counts  = $course->counts($lessons);
     $stats['short']       += $counts['items'] < 10 || count($lessons) !== $counts['items'] ? 1 : 0;
     $stats['quiz']        += $counts['quizzes'] > 0 ? 1 : 0;
-    $stats['free']        += $course->free && $product['price'] === 0 ? 1 : 0;
-    $stats['paid']        += !$course->free && $product['price'] > 0 && $product['live'] ? 1 : 0;
+    $stats['free']        += $product['price'] === 0 ? 1 : 0;
+    $stats['paid']        += $product['price'] > 0 && $product['live'] ? 1 : 0;
     $stats['certificate'] += $course->certificate ? 1 : 0;
     $stats['teacher']     += $course->teacher !== '' ? 1 : 0;
     $stats['learn']       += count($course->learn) >= 4 ? 1 : 0;

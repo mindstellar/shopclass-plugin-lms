@@ -218,7 +218,6 @@ scratchdb_forget_cache();
 Plugin::reset();
 $courses = Plugin::courses();
 $free    = $courses->create($spain);
-$free->free = true;
 $lesson     = Plugin::lessons()->create($spain, 'lesson', 'Greetings');
 $lesson->body = '<p>SECRET LESSON TEXT</p>';
 Plugin::lessons()->save($lesson);

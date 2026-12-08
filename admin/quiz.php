@@ -10,11 +10,12 @@
  */
 
 use mindstellar\lms\Admin\ContentActions;
+use mindstellar\lms\Admin\LessonForm;
 use mindstellar\lms\Admin\Screens;
-use mindstellar\lms\Course;
 use mindstellar\lms\Front\Routes;
 use mindstellar\lms\Lesson;
 use mindstellar\lms\Quiz;
+use mindstellar\lms\Text;
 
 if (!defined('ABS_PATH')) {
     exit('Direct access is not allowed.');
@@ -38,7 +39,7 @@ if ($found === null) {
 $outline = osc_route_admin_url(Screens::COURSE, array('course' => $course->itemId));
 $stored  = $lesson->quiz ?? Quiz::blank();
 $retry   = Screens::$retry['post'] ?? null;
-$value   = $retry ?? array(
+$value   = $retry !== null ? LessonForm::shown($retry) : array(
     'title'    => $lesson->title,
     'intro'    => (string) ($stored['intro'] ?? ''),
     'pass'     => (string) ($stored['pass'] ?? Quiz::DEFAULT_PASS),
@@ -51,19 +52,20 @@ $v = static fn (string $key): string => (string) ($value[$key] ?? '');
 // What the question builder starts from: the refused post, or the stored questions as a person types them.
 $questions = array();
 $posted    = $retry === null ? null : json_decode((string) ($retry['questions'] ?? ''), true);
+$typed     = static fn (mixed $text): string => is_array($posted) ? (is_string($text) ? $text : '') : Text::typed((string) $text);
 foreach (is_array($posted) ? $posted : ($stored['questions'] ?? array()) as $q) {
     $options = array();
     foreach (is_array($q['options'] ?? null) ? $q['options'] : array() as $o) {
         $options[] = array(
             'id'    => (int) ($o['id'] ?? 0),
-            'text'  => Course::typed((string) ($o['text'] ?? '')),
+            'text'  => $typed($o['text'] ?? ''),
             'right' => !empty($o['right']),
         );
     }
     $questions[] = array(
         'id'      => (int) ($q['id'] ?? 0),
         'type'    => (string) ($q['type'] ?? Quiz::SINGLE),
-        'text'    => Course::typed((string) ($q['text'] ?? '')),
+        'text'    => $typed($q['text'] ?? ''),
         'options' => $options,
     );
 }

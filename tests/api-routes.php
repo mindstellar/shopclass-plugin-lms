@@ -18,6 +18,7 @@ use mindstellar\lms\Lesson;
 use mindstellar\lms\Plugin;
 use mindstellar\lms\Products;
 use mindstellar\lms\Quiz;
+use mindstellar\lms\Text;
 
 const DAY = 86400;
 
@@ -63,11 +64,11 @@ function api_has_key(mixed $data, string $key): bool
  */
 function api_world(int $now, bool $live20 = true): MemoryEnrolments
 {
-    $enrol = lms_world(false, 3900);
+    $enrol = lms_world();
     lms_files();
     $lessons = Plugin::lessons();
     $other   = $lessons->create(20, Lesson::LESSON, 'Hola');
-    Plugin::courses()->save(new Course(20, false, false, array(array('id' => 1, 'title' => 'Uno', 'items' => array($other->id)))));
+    Plugin::courses()->save(new Course(20, false, array(array('id' => 1, 'title' => 'Uno', 'items' => array($other->id)))));
     $lessons->create(10, Lesson::LESSON, 'Left out');
     Products::$finder = static function (array $ids) use ($live20): array {
         $all = array(
@@ -148,7 +149,7 @@ pin('courses leaves it out', array(), ApiRoutes::courses(8));
 $enrol->rows[3]['completedAt'] = $now - 60;
 pin('a completed one without certificates stays out', array(), ApiRoutes::courses(8));
 $spanish = Plugin::courses()->find(20);
-Plugin::courses()->save(new Course(20, $spanish->free, true, $spanish->sections));
+Plugin::courses()->save(new Course(20, true, $spanish->sections));
 $kept = ApiRoutes::courses(8);
 pin('a completed one with certificates is listed with the certificate as its address', array(array(20), 'active', 'https://example.test/lms-learn-certificate/20', 'https://example.test/lms-learn-certificate/20'), array(array_column($kept, 'id'), $kept[0]['status'] ?? null, $kept[0]['url'] ?? null, $kept[0]['certificate_url'] ?? null));
 pin('its outline is still 404', 'not_found', api_try(static fn (): array => ApiRoutes::course(8, 20, $now))[0]);
@@ -311,6 +312,28 @@ foreach (array('revoked seat' => array(7, 10), 'another user\'s course' => array
     pin($label . ': the web page agrees', 'none', web_outcome(Routes::COURSE, $item, $user, $now));
 }
 pin('own course: the web page agrees', 'ok', web_outcome(Routes::COURSE, 10, 5, $now));
+
+harness_section('titles with code in them');
+$now = strtotime('2026-11-20 12:00:00 UTC');
+api_world($now);
+$coded = Plugin::courses()->find(10);
+$names = array();
+foreach ($coded->lessonIds() as $n => $id) {
+    $entry = Plugin::lessons()->find($id);
+    if ($entry !== null) {
+        $names[$id]   = 'Tag ' . $n . ': <h1> & &lt;p&gt;';
+        $entry->title = Text::store($names[$id], 200);
+        Plugin::lessons()->save($entry);
+    }
+}
+$coded->sections[0]['title'] = Text::store('All <tags>', 200);
+Plugin::courses()->save($coded);
+$outline = ApiRoutes::course(9, 10, $now);
+pin('the outline gives them as typed', array('All <tags>', array_values($names)), array($outline['sections'][0]['title'], array_column(array_merge(...array_column($outline['sections'], 'items')), 'title')));
+$ids = array_keys($names);
+$one = ApiRoutes::lesson(9, $ids[1], $now);
+pin('so does a lesson, with the ones around it', array($names[$ids[1]], $names[$ids[0]], $names[$ids[2]]), array($one['title'], $one['previous']['title'], $one['next']['title']));
+pin('and the answer for a locked one', $names[$ids[1]], api_try(static fn (): array => ApiRoutes::lesson(5, $ids[1], $now))[1][1]['lesson']['title'] ?? null);
 
 harness_section('scopes and the problem code');
 pin('scopes', array(

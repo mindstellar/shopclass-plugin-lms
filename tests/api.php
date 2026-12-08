@@ -26,7 +26,7 @@ function api_lesson(string $title): int
 }
 
 harness_section('plain product');
-$enrol = lms_world(true, 0);
+$enrol = lms_world(0);
 Api::reset();
 pin('not a course', array('is_course' => false), Api::value(11, 0));
 pin('not a course, signed in', array('is_course' => false), Api::value(11, 5));
@@ -104,7 +104,7 @@ check('switch off: false for everyone and no address', $off['certificate'] === f
 check('switch off: the rest of the progress stays', $off['completed'] === true && $off['enrolled'] === true);
 
 harness_section('course facts');
-$enrol = lms_world(true, 0);
+$enrol = lms_world(0);
 $fact  = static function (int $userId = 0, bool $list = false): array {
     Api::reset();
     if ($list) {
@@ -167,7 +167,7 @@ Products::$finder = static fn (array $ids): array => array(10 => array('title' =
 check('a product off the shop has no free lesson link', !array_key_exists('preview_url', $fact()));
 
 harness_section('paid');
-lms_world(false, 3900);
+lms_world();
 Api::reset();
 $v = Api::value(10, 5);
 check('paid: not free, no enrol_url', $v['free'] === false && !isset($v['enrol_url']));
@@ -177,7 +177,7 @@ $json = json_encode(Api::value(10, 5));
 check('no titles', !str_contains($json, 'Welcome') && !str_contains($json, 'Typing') && !str_contains($json, 'SECRET'));
 
 harness_section('schema matches the value');
-$enrol = lms_world(true, 0);
+$enrol = lms_world(0);
 $enrol->insert(5, 10, null, 1000);
 $course          = Plugin::courses()->find(10);
 $course->teacher = 'Priya Raman';

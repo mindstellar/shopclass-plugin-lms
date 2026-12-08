@@ -34,12 +34,11 @@ final class Course
 
     /**
      * @param array<int,array{id:int,title:string,items:int[]}> $sections
-     * @param string                                            $teacher  the teacher's name, plain text
-     * @param string[]                                          $learn    what a student will learn, one point each
+     * @param string                                            $teacher  the teacher's name, as Text stores it
+     * @param string[]                                          $learn    what a student will learn, one point each, as Text stores it
      */
     public function __construct(
         public int $itemId,
-        public bool $free = false,
         public bool $certificate = false,
         public array $sections = array(),
         public string $teacher = '',
@@ -47,26 +46,18 @@ final class Course
     ) {
     }
 
-    /** One line of plain text, cut at $max characters. Anything but a string gives ''. */
-    public static function plain(mixed $text, int $max): string
+    /** Stored text held to one line of $max typed characters. Anything but a string gives ''. */
+    private static function plain(mixed $stored, int $max): string
     {
-        $text = is_string($text) ? trim(preg_replace('/\s+/u', ' ', strip_tags($text)) ?? '') : '';
-
-        return rtrim(mb_substr($text, 0, $max));
-    }
-
-    /** Stored text as a person typed it: the cleaner leaves entities such as &amp; in it. Escape it on output. */
-    public static function typed(string $stored): string
-    {
-        return html_entity_decode($stored, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        return is_string($stored) ? Text::line(Text::typed($stored), $max) : '';
     }
 
     /**
-     * The points a course keeps: plain lines, empty ones dropped, the first MAX_LEARN.
+     * The points a course keeps: stored lines, empty ones dropped, the first MAX_LEARN.
      *
      * @return string[]
      */
-    public static function points(mixed $lines): array
+    private static function points(mixed $lines): array
     {
         $out = array();
         foreach (is_array($lines) ? $lines : array() as $line) {
@@ -106,7 +97,6 @@ final class Course
 
         return new self(
             $itemId,
-            !empty($data['free']),
             !empty($data['certificate']),
             $sections,
             self::plain($data['teacher'] ?? '', self::MAX_TEACHER),
@@ -124,7 +114,7 @@ final class Course
 
         $facts = array_filter(array('teacher' => self::plain($this->teacher, self::MAX_TEACHER), 'learn' => self::points($this->learn)), static fn (mixed $fact): bool => $fact !== '' && $fact !== array());
 
-        return array('v' => 1, 'free' => $this->free, 'certificate' => $this->certificate, 'sections' => $sections) + $facts;
+        return array('v' => 1, 'certificate' => $this->certificate, 'sections' => $sections) + $facts;
     }
 
     /** @return int[] every lesson and quiz id, in outline order */

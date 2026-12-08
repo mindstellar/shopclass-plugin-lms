@@ -14,6 +14,7 @@ use mindstellar\lms\Front\PageData;
 use mindstellar\lms\Front\Routes;
 use mindstellar\lms\Plugin;
 use mindstellar\lms\Quiz;
+use mindstellar\lms\Text;
 
 $enrolledAt = strtotime('2026-11-18 10:00:00 UTC');
 $now        = strtotime('2026-11-20 12:00:00 UTC');
@@ -22,7 +23,7 @@ $questions  = array('QTEXT-ONE', 'QTEXT-TWO', 'QTEXT-THREE');
 
 /** A fresh course with a student (user 5) and the three-question quiz. */
 $world = static function (array $set = array()) use ($enrolledAt): int {
-    lms_world(false, 3900);
+    lms_world();
     Plugin::$enrolmentStore->insert(5, 10, null, $enrolledAt);
 
     return lms_real_quiz($set);
@@ -78,6 +79,25 @@ $clean = static function (string $label, array $view, string $html): void {
     $json = (string) json_encode($view['quiz']['paper'] ?? array());
     check($label . ': the questions in the view carry no right flag', !str_contains($json, 'right'), $json);
 };
+
+harness_section('a question about code');
+$quizId  = $world(array('reveal' => true));
+$coded   = Plugin::lessons()->find($quizId);
+$answers = array('<h1>Hello</h1>', '<h1>Hello<h1>', '<hello</h1>');
+$coded->title                      = Text::store('The <h1> quiz', 200);
+$coded->quiz['intro']              = Text::store('Think of <p>.', 200);
+$coded->quiz['questions'][0]['text'] = Text::store('What is <h1>?', 200);
+foreach ($answers as $i => $answer) {
+    $coded->quiz['questions'][0]['options'][$i]['text'] = Text::store($answer, 200);
+}
+Plugin::lessons()->save($coded);
+$html = lms_render($view($quizId));
+$seen = static fn (string $class, string $html): array => preg_match_all('~<(\w+) class="' . $class . '">([^<]*)</\1>~', $html, $m) > 0 ? array_map(static fn (string $t): string => html_entity_decode($t, ENT_QUOTES | ENT_HTML5), $m[2]) : array();
+pin('the student reads the answers as typed', $answers, array_slice($seen('lms-choice-text', $html), 0, 3));
+pin('and the question and the note', array('What is <h1>?', 'Think of <p>.'), array($seen('lms-q-text', $html)[0] ?? null, $seen('lms-quiz-intro', $html)[0] ?? null));
+check('nothing of it is markup', !str_contains($html, '<h1>Hello') && !str_contains($html, '<hello') && str_contains($html, '<h1>The &lt;h1&gt; quiz</h1>'), $html);
+$try($quizId, 1);
+check('nor on the result page', str_contains(lms_render($view($quizId)), '<span>What is &lt;h1&gt;?</span>'), lms_render($view($quizId)));
 
 harness_section('taking the quiz');
 foreach (array('in stored order' => false, 'shuffled' => true) as $order => $shuffle) {
@@ -212,7 +232,7 @@ foreach (array('certificates on' => true, 'certificates off' => false) as $label
     $typing->drip = 0;
     Plugin::lessons()->save($typing);
     $stored = Plugin::courses()->find(10);
-    Plugin::courses()->save(new Course(10, $stored->free, $switch, $stored->sections));
+    Plugin::courses()->save(new Course(10, $switch, $stored->sections));
     foreach (array('Welcome <b>all</b>', 'Typing data', 'Formulas') as $title) {
         Plugin::enrolments()->mark(5, 10, lms_lesson_id($title), true);
     }

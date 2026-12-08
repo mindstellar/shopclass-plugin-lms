@@ -66,8 +66,8 @@ final class Enrolments
     }
 
     /**
-     * Enrol a signed-in visitor in a free course: the course has the Free switch on and its product
-     * is live with a price of 0 right now.
+     * Enrol a signed-in visitor in a free course: its product is live with a price of 0 right now.
+     * No price at all is not free.
      *
      * @throws EnrolException
      */
@@ -76,18 +76,14 @@ final class Enrolments
         if ($userId < 1) {
             throw new EnrolException(EnrolException::SIGN_IN);
         }
-        $course = $this->courses->find($itemId);
-        if ($course === null) {
+        if ($this->courses->find($itemId) === null) {
             throw new EnrolException(EnrolException::NOT_COURSE);
         }
         $product = Products::find($itemId);
-        if ($product === null || !$product['live']) {
+        if ($product === null || !$product['live'] || $product['price'] === null) {
             throw new EnrolException(EnrolException::UNAVAILABLE);
         }
-        if (!$course->free) {
-            throw new EnrolException(EnrolException::NOT_FREE);
-        }
-        if ($product['price'] !== 0) {
+        if (!Syllabus::isFree($product)) {
             throw new EnrolException(EnrolException::PRICED);
         }
         $row = $this->store->find($userId, $itemId);
