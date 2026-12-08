@@ -3,7 +3,7 @@
 Plugin Name: LMS
 Plugin URI: https://github.com/mindstellar/shopclass-plugin-lms
 Description: Sell courses from your shop. Build sections, lessons with video links and files, and quizzes. Students enrol by buying the course, or with one click when it is free, follow their progress, pass the quizzes and get a certificate.
-Version: 1.0.0-beta1
+Version: 1.0.0-beta2
 Author: Navjot Tomer (Mindstellar)
 Author URI: https://mindstellar.com
 Short Name: lms

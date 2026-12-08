@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.0.0-beta2
+
+Free courses need no extra switch, and quizzes can ask about code.
 
 ### Changed
 - A course is free when its product price is 0. The Free switch is gone, so every course at 0 is now open to signed-in visitors.
