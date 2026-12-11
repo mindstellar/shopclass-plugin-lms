@@ -317,7 +317,7 @@ pin('a try is marked', 'marked', $one['kind']);
 pin('with its result', array('right' => 1, 'total' => 2, 'score' => 50, 'passed' => false, 'wrong' => array(904), 'completed' => false), $one['result'] ?? null);
 pin('and the seat as stored', array(30, 16, 0), array($one['seat']->userId ?? null, $one['seat']->itemId ?? null, $one['seat']->done ?? null));
 pin('the entry', array('attempts' => 1, 'score' => 50, 'right' => 1, 'total' => 2, 'passed' => false, 'last' => array('at' => 1771000000, 'right' => 1, 'total' => 2, 'score' => 50, 'wrong' => array(904), 'asked' => array(901, 904))), $entry(30, 16, $limited));
-check('nothing stored says which option was right', !preg_match('/90[2356]/', (string) json_encode($enrol->find(30, 16)->progress)));
+check('nothing stored says which option was right', !preg_match('/(?<!\d)90[2356](?!\d)/', (string) json_encode($enrol->find(30, 16)->progress)));
 
 harness_section('tries that are refused');
 $svc->revoke($enrol->find(31, 16)->id);

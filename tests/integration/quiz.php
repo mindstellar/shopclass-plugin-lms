@@ -136,7 +136,7 @@ $read = Progress::quiz($entry($beaSeat->id, $free->id), 0);
 pin('and reads back from the row with whole numbers', array(1, 0, 0, 2, false, null), array($read['attempts'], $read['score'], $read['right'], $read['total'], $read['passed'], $read['left']));
 check('with the time of the try', is_int($read['last']['at'] ?? null) && abs($read['last']['at'] - $now) < 120);
 pin('and the questions answered wrong', array(901, 904), $read['last']['wrong'] ?? null);
-check('the row names no option', preg_match('/90[23567]/', (string) $row($beaSeat->id)['s_progress']) === 0, (string) $row($beaSeat->id)['s_progress']);
+check('the row names no option', preg_match('/(?<!\d)90[23567](?!\d)/', (string) $row($beaSeat->id)['s_progress']) === 0, (string) $row($beaSeat->id)['s_progress']);
 pin('a failed quiz is not counted as done', '0', (string) $row($beaSeat->id)['i_done']);
 $pass = Plugin::enrolments()->attempt($bea, $item, $free->id, $right, Quiz::rev($free->quiz));
 pin('a pass is counted', array('marked', true, '1'), array($pass['kind'], $pass['result']['passed'] ?? null, (string) $row($beaSeat->id)['i_done']));
