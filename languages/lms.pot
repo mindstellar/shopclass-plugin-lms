@@ -136,7 +136,7 @@ msgstr ""
 msgid "A course is a product. Pick the product that students will buy."
 msgstr ""
 
-#: src/Shop/Cart.php:72
+#: src/Shop/Cart.php:87
 msgid "A course is bought once. Set the quantity to 1."
 msgstr ""
 
@@ -1317,6 +1317,10 @@ msgstr ""
 msgid "Shuffle the answers"
 msgstr ""
 
+#: src/Shop/Cart.php:68
+msgid "Sign in to buy courses."
+msgstr ""
+
 #: views/box.php:75
 msgid "Sign in to enrol"
 msgstr ""
@@ -1737,7 +1741,7 @@ msgstr ""
 msgid "Write the video length as minutes and seconds, like 14:05."
 msgstr ""
 
-#: src/Shop/Cart.php:66
+#: src/Shop/Cart.php:81
 msgid "You already have this course."
 msgstr ""
 

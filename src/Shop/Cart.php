@@ -18,13 +18,16 @@ use mindstellar\billing\event\CheckoutStarting;
 use mindstellar\lms\Plugin;
 
 /**
- * Courses in the cart: nothing to ship, and one seat per student.
+ * Courses in the cart: nothing to ship, one seat per student, and a seat needs an account.
  */
 final class Cart
 {
     public const OWNED = 'course_owned';
 
     public const ONCE = 'course_once';
+
+    /** Core's code for a cart that needs a signed-in buyer. */
+    public const ACCOUNT = 'account_needed';
 
     public static function register(): void
     {
@@ -50,12 +53,24 @@ final class Cart
         $event->setNeedsShipping(false);
     }
 
-    /** Refuse a course the buyer already has, or more than one of it. */
+    /**
+     * Refuse a course the buyer already has, or more than one of it. A seat goes to a signed-in
+     * buyer only, so on a core with guest orders a guest's cart with a course is refused.
+     */
     public static function onCheckout(CheckoutStarting $event): void
     {
         $cart  = $event->cartArray();
         $user  = (int) ($cart['user_id'] ?? 0);
         $seen  = array();
+        if ($user < 1 && interface_exists('mindstellar\\billing\\GuestGateway')) {
+            foreach ((array) ($cart['lines'] ?? array()) as $line) {
+                if (self::isCourse(is_array($line) ? (int) ($line['item_id'] ?? 0) : 0)) {
+                    $event->refuse('/lines', self::ACCOUNT, __('Sign in to buy courses.', 'lms'));
+
+                    return;
+                }
+            }
+        }
         foreach ((array) ($cart['lines'] ?? array()) as $i => $line) {
             $itemId = is_array($line) ? (int) ($line['item_id'] ?? 0) : 0;
             if (!self::isCourse($itemId)) {

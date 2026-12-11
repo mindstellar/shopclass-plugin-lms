@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0-beta3
+
+### Changed
+- A course needs an account at checkout: a guest's cart with a course is refused (Shopclass 7.2 and later).
+
 ## 1.0.0-beta2
 
 Free courses need no extra switch, and quizzes can ask about code.

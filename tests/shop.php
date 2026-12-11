@@ -85,6 +85,20 @@ pin('another buyer may buy it', array(), $start($cart(array(array(11)), 6)));
 $enrol->setStatus($enrol->find(5, 11)->id, Enrolment::REVOKED, null);
 pin('after a refund it may be bought again', array(), $start($cart(array(array(11)))));
 
+harness_section('a seat needs an account');
+if (interface_exists('mindstellar\\billing\\GuestGateway')) {
+    pin('a guest cart with a course is refused', array(array('/lines', Cart::ACCOUNT)), $start($cart(array(array(20), array(10)), 0)));
+    pin('with its message', 'Sign in to buy courses.', (static function () use ($cart): string {
+        $e = new CheckoutStarting($cart(array(array(10)), 0));
+        Cart::onCheckout($e);
+
+        return (string) ($e->refusals()[0]['message'] ?? '');
+    })());
+    pin('a guest cart with no course is left alone', array(), $start($cart(array(array(20)), 0)));
+} else {
+    pin('a core without guest orders: a cart with no user is not refused for it', array(), $start($cart(array(array(10)), 0)));
+}
+
 harness_section('receipt');
 $orders = array(
     1 => array('user' => 5, 'paid' => true, 'lines' => array(array('item_id' => 10, 'qty' => 1, 'title' => 'Spanish <b>for</b> Travellers'), array('item_id' => 20, 'qty' => 1, 'title' => 'Mug'))),
