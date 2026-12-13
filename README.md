@@ -149,7 +149,7 @@ Tests: `./tests/run.sh` (unit; needs core and Digital Goods beside the plugin, o
 
 - **Role:** `lms_teacher`, registered with `posts_products`. Course posts are made as that role, so core keeps the description's sanitised HTML.
 - **Routes:** `lms-teach` (`learn/teach/`), `lms-teach-courses` (`learn/teach/courses/`), `lms-teach-course` (`learn/teach/course/{id}/`, id 0 is a new course), `lms-teach-outline` (`learn/teach/course/{id}/outline/`). The two posts are `lms-teach-course-save` and `lms-teach-outline-save`. A theme can style the teacher area by these route ids.
-- **Account menu:** items with the classes `opt_lms_teach` and `opt_lms_teach_courses`, added to `user_menu_filter` for teachers only.
+- **Account menu:** items with the classes `opt_lms_teach` and `opt_lms_teach_courses`, added to `user_menu_filter` for teachers only, in a Teaching group. My courses (`opt_lms`) has an order and icon. The `group`, `order` and `icon` keys need Shopclass 7.2's grouped menu.
 - **Markup:** every teacher page sits in `.lms-t`. Themes can rely on `lms-t-card`, `lms-t-head`, `lms-t-status` (with `lms-t-draft`, `lms-t-live` or `lms-t-off`), `lms-t-tabs`, `lms-t-field`, `lms-t-link` and `lms-t-hint`. Other `lms-t-*` classes are layout details and may change. The plugin ships a plain look in `assets/teach*.css`.
 - **Settings:** preferences `teacher_share_percent` and `teacher_category_ids` in section `lms`.
 - **Course state:** the `lms_course` value has `state`, `draft` or `live`.

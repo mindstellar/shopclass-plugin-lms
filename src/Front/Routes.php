@@ -104,7 +104,7 @@ final class Routes
             'class' => 'opt_lms',
             'group' => '',
             'order' => 35,
-            'icon'  => 'cap',
+            'icon'  => 'graduation',
             'match' => array_map(static fn (string $r): string => 'route:' . $r, array(self::MINE, self::COURSE, self::LESSON, self::ENROL, self::COMPLETE, self::QUIZ, self::CERTIFICATE, self::CHECK)),
         );
 

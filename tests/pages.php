@@ -606,7 +606,7 @@ check('the quiz pages were in that check', str_contains($quizHtml, 'lms-quiz-for
 
 harness_section('the My courses menu entry');
 $mine = Routes::menu(array(array('class' => 'opt_dashboard')))[1];
-pin('it sits in the main group after Messages and Your orders', array('', 35, 'cap'), array($mine['group'], $mine['order'], $mine['icon']));
+pin('it sits in the main group after Messages and Your orders', array('', 35, 'graduation'), array($mine['group'], $mine['order'], $mine['icon']));
 check('it lights up on the learner pages', in_array('route:' . Routes::LESSON, $mine['match'], true) && in_array('route:' . Routes::MINE, $mine['match'], true));
 
 exit(harness_result());

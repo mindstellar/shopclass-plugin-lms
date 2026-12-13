@@ -95,7 +95,7 @@ final class Routes
         if (!is_array($items) || !osc_is_web_user_logged_in() || !($policy ?? TeacherPolicy::real())->isTeacher((int) osc_logged_user_id())) {
             return $items;
         }
-        $group = array('group' => 'teaching', 'group_label' => __('Teaching', 'lms'), 'roles' => array(Role::ID), 'icon' => 'cap');
+        $group = array('group' => 'teaching', 'group_label' => __('Teaching', 'lms'), 'icon' => 'graduation');
         $items[] = $group + array(
             'name'  => __('Teaching', 'lms'),
             'url'   => self::url(self::HOME),

@@ -82,7 +82,7 @@ harness_section('the account menu');
 $GLOBALS['lmsUser'] = TEACHER_A;
 $menu = Routes::menu(array(array('name' => 'Dashboard', 'class' => 'opt_dashboard')), $policy);
 pin('a teacher sees both entries after the others', array('opt_dashboard', 'opt_lms_teach', 'opt_lms_teach_courses'), array_column($menu, 'class'));
-pin('both sit in the Teaching group, for the teacher role', array(array('teaching', 'Teaching', array('lms_teacher')), array('teaching', 'Teaching', array('lms_teacher'))), array_map(static fn (array $e): array => array($e['group'], $e['group_label'], $e['roles']), array_slice($menu, 1)));
+pin('both sit in the Teaching group', array(array('teaching', 'Teaching'), array('teaching', 'Teaching')), array_map(static fn (array $e): array => array($e['group'], $e['group_label']), array_slice($menu, 1)));
 pin('and light up on their own pages', array(array('route:lms-teach'), array('route:lms-teach-courses', 'route:lms-teach-course', 'route:lms-teach-outline')), array_column(array_slice($menu, 1), 'match'));
 pin('and their addresses', array('https://example.test/lms-teach', 'https://example.test/lms-teach-courses'), array_column($menu, 'url'));
 $GLOBALS['lmsUser'] = MEMBER;
