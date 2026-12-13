@@ -127,7 +127,9 @@ $say    = static fn (string $text): string => osc_esc_html($text);
                 <span class="lms-t-hint"><?php echo $say($f['title']); ?><br><?php echo $say(sprintf(__('%1$s · %2$d of %3$d', 'lms'), $where['section'], $where['place'], $where['total'])); ?></span>
                 <details class="lms-t-remove">
                     <summary><?php echo $say($delete); ?></summary>
-                    <p><?php echo $say($f['finished'] ? sprintf(__('Students who finished this: %d. Delete it for everyone?', 'lms'), $f['finished']) : __('Delete it from the course? This cannot be undone.', 'lms')); ?></p>
+                    <p><?php echo $say($f['finished']
+                        ? sprintf(_n('%d student finished this. Delete it for everyone?', '%d students finished this. Delete it for everyone?', $f['finished'], 'lms'), $f['finished'])
+                        : __('Delete it from the course? This cannot be undone.', 'lms')); ?></p>
                     <button type="submit" form="lms-t-remove" class="lms-btn"><?php echo $say($delete); ?></button>
                 </details>
             </div>

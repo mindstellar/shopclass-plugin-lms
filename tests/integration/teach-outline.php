@@ -272,6 +272,8 @@ $seat = Plugin::enrolmentStore()->insert($mo, $now, null, time());
 $progress = json_encode(array($lesson => array('done' => time())));
 $admin->query('UPDATE ' . DB_TABLE_PREFIX . "t_lms_enrolment SET s_progress = '$progress' WHERE pk_i_id = " . $seat->id);
 $r = teach($tess, Routes::OUTLINE, (string) $now, 'GET', true, array(), array('remove' => $lesson));
+$editor = teach($tess, Routes::LESSON, (string) $lesson);
+check('the editor uses a singular confirmation', str_contains($editor['body'], '1 student finished this. Delete it for everyone?'));
 check('the prompt counts students and posts that count', str_contains($r['body'], '1 student finished') && str_contains($r['body'], 'name="confirmed" value="1"'));
 post($tess, $now, 'remove-' . $lesson);
 pin('the lesson remains until confirmed', array($lesson), stored($now)->lessonIds());

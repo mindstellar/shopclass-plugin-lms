@@ -18,8 +18,8 @@ use mindstellar\lms\Course;
 use mindstellar\lms\CourseDetails;
 use mindstellar\lms\CourseReview;
 use mindstellar\lms\Lesson;
+use mindstellar\lms\LessonSummary;
 use mindstellar\lms\Plugin;
-use mindstellar\lms\Quiz;
 
 /** The submitted course and the version students see, for the two read-only review screens. */
 final readonly class ReviewView
@@ -103,29 +103,6 @@ final readonly class ReviewView
 
     public static function summary(Lesson $lesson): string
     {
-        if ($lesson->type === Lesson::QUIZ) {
-            $n = Quiz::count($lesson->quiz);
-            $parts = array(
-                sprintf(_n('%d question', '%d questions', $n, 'lms'), $n),
-                sprintf(__('Pass at %d%%', 'lms'), Quiz::passMark($lesson->quiz)),
-            );
-        } else {
-            $parts = array($lesson->video ? __('Video', 'lms') : __('Reading', 'lms'));
-            if ($lesson->seconds > 0) {
-                $parts[] = CourseList::durationText($lesson->seconds);
-            }
-            if ($lesson->preview) {
-                $parts[] = __('Preview', 'lms');
-            }
-            $files = count($lesson->files);
-            if ($files > 0) {
-                $parts[] = sprintf(_n('%d file', '%d files', $files, 'lms'), $files);
-            }
-        }
-        if ($lesson->drip > 0) {
-            $parts[] = sprintf(_n('Opens after %d day', 'Opens after %d days', $lesson->drip, 'lms'), $lesson->drip);
-        }
-
-        return implode(' · ', $parts);
+        return LessonSummary::of($lesson, review: true);
     }
 }

@@ -123,7 +123,6 @@ final class LessonForm
             'confirmQ'     => __('Remove this question?', 'lms'),
             'true'         => __('True', 'lms'),
             'false'        => __('False', 'lms'),
-            'count'        => __('%d questions', 'lms'),
             'moved'        => __('Question removed.', 'lms'),
         );
 
