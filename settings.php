@@ -98,6 +98,17 @@ return array(
             'title'  => __('Teachers', 'lms'),
             'fields' => array(
                 array(
+                    'type'    => 'select',
+                    'name'    => 'teacher_live_edits',
+                    'label'   => __('Changes to a live course', 'lms'),
+                    'options' => array(
+                        'wait' => __('Wait for approval', 'lms'),
+                        'live' => __('Go live at once', 'lms'),
+                    ),
+                    'default' => 'wait',
+                    'help'    => __('New courses always need approval. Changing this setting keeps open drafts private.', 'lms'),
+                ),
+                array(
                     'type'    => 'text',
                     'name'    => 'teacher_share_percent',
                     'label'   => __('Teacher\'s share', 'lms'),

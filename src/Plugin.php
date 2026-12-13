@@ -23,13 +23,13 @@ final class Plugin
     public const PAGE = 'lms';
 
     /** Bump with every new migration file. */
-    public const SCHEMA = 2;
+    public const SCHEMA = 3;
 
     /** The plugin's folder, and its migrations' scope in core's ledger. */
     public const FOLDER = 'lms';
 
     /** The preferences the settings page saves, under the "lms" section. */
-    public const SETTINGS = array('school_name', 'logo', 'signed_by', 'signer_role', 'show_counts', 'check_limit', 'account_menu', 'show_students', 'teacher_share_percent', 'teacher_category_ids');
+    public const SETTINGS = array('school_name', 'logo', 'signed_by', 'signer_role', 'show_counts', 'check_limit', 'account_menu', 'show_students', 'teacher_share_percent', 'teacher_category_ids', 'teacher_live_edits', 'notify_review_courses');
 
     /** Where tools/seed-demo.php lists the rows it made. */
     public const DEMO_GROUP = 'lms_demo';
@@ -86,7 +86,7 @@ final class Plugin
             DbEnrolmentStore::drop();
             MigrationRunner::forPlugin(self::FOLDER)->forget();
         }
-        foreach (array(Course::GROUP, Lesson::GROUP, KvStore::META, self::DEMO_GROUP) as $group) {
+        foreach (array(Course::GROUP, Lesson::GROUP, DraftStore::GROUP, CourseReview::GROUP, KvStore::META, self::DEMO_GROUP) as $group) {
             self::store()->deleteGroup($group);
         }
         foreach (array_merge(self::SETTINGS, array('schema')) as $name) {

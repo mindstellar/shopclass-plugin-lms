@@ -16,7 +16,7 @@ namespace mindstellar\lms\Teacher;
 use mindstellar\lms\Plugin;
 
 /**
- * The two teacher settings: the share a teacher gets and the categories a teacher may post in.
+ * Editing, earnings and categories for teacher-owned courses.
  */
 final class TeacherSettings
 {
@@ -29,6 +29,11 @@ final class TeacherSettings
     public function __construct(?callable $tree = null)
     {
         $this->tree = $tree;
+    }
+
+    public function immediate(): bool
+    {
+        return osc_get_preference('teacher_live_edits', Plugin::PAGE) === 'live';
     }
 
     /** The teacher's share in percent. A stored value out of range reads as the default. */

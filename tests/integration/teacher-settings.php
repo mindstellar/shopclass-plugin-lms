@@ -72,6 +72,14 @@ $teach = new TeacherSettings();
 pin('the share is 70 with nothing saved', 70, $teach->share());
 pin('every enabled category is offered', array($langs => 'Languages', $es => 'Spanish', $design => 'Design'), $teach->categories());
 
+pin('live edits wait by default', false, $teach->immediate());
+$save(['teacher_live_edits' => 'live']);
+pin('immediate edits can be selected', true, $reread()->immediate());
+$save(['teacher_live_edits' => 'invalid']);
+pin('an unknown choice is never stored', false, $stored('teacher_live_edits') === 'invalid');
+$save(['teacher_live_edits' => 'wait']);
+pin('the admin can return to waiting', false, $reread()->immediate());
+
 harness_section('the share');
 $r = $save(array('teacher_share_percent' => '55'));
 pin('55 is saved with no error', array(array(), '55'), array($r['errors'], $stored('teacher_share_percent')));
