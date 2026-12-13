@@ -73,20 +73,20 @@ pin('the share is 70 with nothing saved', 70, $teach->share());
 pin('every enabled category is offered', array($langs => 'Languages', $es => 'Spanish', $design => 'Design'), $teach->categories());
 
 harness_section('the share');
-$r = $save(array('teacher_share' => '55'));
-pin('55 is saved with no error', array(array(), '55'), array($r['errors'], $stored('teacher_share')));
+$r = $save(array('teacher_share_percent' => '55'));
+pin('55 is saved with no error', array(array(), '55'), array($r['errors'], $stored('teacher_share_percent')));
 foreach (array('-1', '101', 'abc') as $bad) {
-    $r = $save(array('teacher_share' => $bad));
-    pin('"' . $bad . '" is refused with the mockup\'s words', array(array('Enter a number from 0 to 100.'), '55'), array($r['errors'], $stored('teacher_share')));
+    $r = $save(array('teacher_share_percent' => $bad));
+    pin('"' . $bad . '" is refused with the mockup\'s words', array(array('Enter a number from 0 to 100.'), '55'), array($r['errors'], $stored('teacher_share_percent')));
 }
-$r = $save(array('teacher_share' => '0'));
-pin('0 is a share', '0', $stored('teacher_share'));
+$r = $save(array('teacher_share_percent' => '0'));
+pin('0 is a share', '0', $stored('teacher_share_percent'));
 pin('and reads as 0', 0, $reread()->share());
-$save(array('teacher_share' => '55'));
+$save(array('teacher_share_percent' => '55'));
 
 harness_section('the categories');
-$r = $save(array('teacher_share' => '55', 'teacher_category_pick' => array((string) $es, (string) $design, '99999', 'x')));
-pin('ticked ids are stored, a made-up one is dropped', array(array(), $es . ',' . $design), array($r['errors'], $stored('teacher_categories')));
+$r = $save(array('teacher_share_percent' => '55', 'teacher_category_pick' => array((string) $es, (string) $design, '99999', 'x')));
+pin('ticked ids are stored, a made-up one is dropped', array(array(), $es . ',' . $design), array($r['errors'], $stored('teacher_category_ids')));
 $teach = $reread();
 pin('only ticked categories are offered', array($es => 'Spanish', $design => 'Design'), $teach->categories());
 check('allows follows the ticks', $teach->allows($es) && $teach->allows($design) && !$teach->allows($langs));
@@ -99,21 +99,21 @@ $admin->query('UPDATE ' . DB_TABLE_PREFIX . "t_category SET b_enabled = 1 WHERE 
 $admin->query('DELETE FROM ' . DB_TABLE_PREFIX . "t_category WHERE pk_i_id = {$es}");
 pin('a ticked category that was deleted is not offered either', array($design => 'Design'), $reread()->categories());
 
-$r = $save(array('teacher_share' => '55'));
-pin('saving with nothing ticked stores an empty list', array(array(), ''), array($r['errors'], $stored('teacher_categories')));
+$r = $save(array('teacher_share_percent' => '55'));
+pin('saving with nothing ticked stores an empty list', array(array(), ''), array($r['errors'], $stored('teacher_category_ids')));
 $teach = $reread();
 check('and every category is allowed again', $teach->allows($design) && $teach->allows($langs));
 
 harness_section('the page');
 $html = $child('draw');
 check('the group is drawn with its heading', str_contains($html, 'Teachers'), $html);
-check('with the share box holding the saved share', str_contains($html, 'name="teacher_share"') && str_contains($html, 'value="55"'), $html);
+check('with the share box holding the saved share', str_contains($html, 'name="teacher_share_percent"') && str_contains($html, 'value="55"'), $html);
 check('a tick for each enabled category', str_contains($html, 'name="teacher_category_pick[]" value="' . $langs . '"') && str_contains($html, 'name="teacher_category_pick[]" value="' . $design . '"'), $html);
 check('and the Roles link', str_contains($html, 'page=users&amp;action=settings') && str_contains($html, 'Users → Settings → Roles'), $html);
 check('no notice or error in the page', !preg_match('/Warning|Notice|Fatal|Deprecated/', $html), $html);
 
 harness_section('uninstall');
 Plugin::uninstall();
-pin('both preferences are gone', array('', ''), array($stored('teacher_share'), $stored('teacher_categories')));
+pin('both preferences are gone', array('', ''), array($stored('teacher_share_percent'), $stored('teacher_category_ids')));
 
 exit(harness_result());

@@ -16,7 +16,6 @@ namespace mindstellar\lms\Admin;
 use mindstellar\lms\CourseEditor;
 use mindstellar\lms\Editor;
 use mindstellar\lms\EditResult;
-use mindstellar\lms\Lesson;
 use Params;
 
 /**
@@ -60,11 +59,7 @@ final class CourseActions
         $result = match ($do) {
             'add-course'    => $editor->addCourse($by, $in['course']),
             'remove-course' => $editor->removeCourse($by, $in['course']),
-            'save-outline'  => $editor->saveOutline($by, $in['course'], $form),
-            'add-section'   => $editor->addSection($by, $in['course'], $form),
-            'add-lesson'    => $editor->addEntry($by, $in['course'], $in['section'], Lesson::LESSON, $form),
-            'add-quiz'      => $editor->addEntry($by, $in['course'], $in['section'], Lesson::QUIZ, $form),
-            default         => null,
+            default         => $editor->dispatch($by, $in['course'], $do, $in['section'], $form),
         };
 
         return $result === null ? null : self::next($do, $result);

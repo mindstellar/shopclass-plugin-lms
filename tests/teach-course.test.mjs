@@ -12,6 +12,7 @@ const { learnLines, parsePrice, shareParts } = window.lmsTeachCourse;
 const ten = Array.from({ length: 10 }, (_, i) => `Point ${i + 1}`).join('\n');
 assert.equal(learnLines(ten, 8).length, 8, 'learn lines stop at 8');
 assert.equal(JSON.stringify(learnLines('  one \r\n\n two\n   \n', 8)), '["one","two"]', 'lines are trimmed and empty ones dropped');
+assert.equal(learnLines('x'.repeat(200), 8, 140)[0].length, 140, 'a line is cut at the server\'s width');
 
 const withAmount = 'You get %1$s (%2$d %%) of each sale, before tax.';
 const without = 'You get %d %% of each sale, before tax.';

@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 namespace mindstellar\lms\Teacher;
 
-use mindstellar\currency\Money;
 use mindstellar\lms\CourseDetails;
 use mindstellar\lms\Editor;
 use mindstellar\lms\EditResult;
@@ -28,14 +27,21 @@ final class DetailsActions
     /** The session key that carries the typed values and errors of a refused form back to its page. */
     private const KEPT = 'lms_teach_form';
 
-    /** Replaces core's CSRF check in tests: fn(): void. */
-    public static ?\Closure $csrf = null;
+    /**
+     * @param \Closure():void          $csrf     core's token check
+     * @param \Closure(string):bool    $uploaded whether a path is a file PHP received in this request
+     */
+    public function __construct(
+        private CourseDetails $details,
+        private \Closure $csrf,
+        private \Closure $uploaded
+    ) {
+    }
 
-    /** Replaces the service in tests. */
-    public static ?CourseDetails $details = null;
-
-    /** Replaces is_uploaded_file() in tests: fn(string $path): bool. */
-    public static ?\Closure $uploaded = null;
+    public static function real(): self
+    {
+        return new self(CourseDetails::real(), static fn () => osc_csrf_check(), static fn (string $path): bool => is_uploaded_file($path));
+    }
 
     public static function register(): void
     {
@@ -56,8 +62,14 @@ final class DetailsActions
         osc_enqueue_style('lms-teach-details');
     }
 
-    /** The teach/course/save route: saves the form, then goes to the details page. */
+    /** The learn/teach/course/save route. */
     public static function handle(): void
+    {
+        self::real()->respond();
+    }
+
+    /** Saves the form, then goes to the details page. */
+    public function respond(): void
     {
         FrontPages::noStore();
         $userId = osc_is_web_user_logged_in() ? (int) osc_logged_user_id() : 0;
@@ -66,7 +78,7 @@ final class DetailsActions
             $post[$key] = \Params::getParamString($key, false, false, false);
         }
         $post['description'] = \Params::getParamString('description', false, false, false);
-        $out                 = self::submit(strtoupper((string) \Params::getServerParam('REQUEST_METHOD')), $userId, $post, \Params::getFiles('photo'));
+        $out                 = $this->submit(strtoupper((string) \Params::getServerParam('REQUEST_METHOD')), $userId, $post, \Params::getFiles('photo'));
         if ($out['kind'] === 'not_found') {
             FrontPages::notFound();
         }
@@ -83,28 +95,25 @@ final class DetailsActions
     }
 
     /**
-     * What a post of the details form leads to. Only a teacher gets past the role check, and the service
-     * answers not_found for any course that is not the teacher's own draft.
+     * What a post of the details form leads to. The service answers not_found to anyone who is not a teacher and
+     * for any course that is not the teacher's own draft.
      *
      * @param array<string,string> $post the posted fields, untrusted
      * @param array<string,mixed>  $file the photo in the $_FILES shape
      *
      * @return array{kind:string,to?:string,flash?:string,warn?:string,keep?:array<string,mixed>} kind is "redirect" or "not_found"
      */
-    public static function submit(string $method, int $userId, array $post, array $file = array()): array
+    public function submit(string $method, int $userId, array $post, array $file = array()): array
     {
         if ($method !== 'POST') {
             return array('kind' => 'redirect', 'to' => Routes::url(Routes::COURSES));
         }
-        self::$csrf !== null ? (self::$csrf)() : osc_csrf_check();
+        ($this->csrf)();
         if ($userId < 1) {
             return array('kind' => 'redirect', 'to' => (string) osc_user_login_url(Routes::url(Routes::COURSES)));
         }
-        if (!Pages::policy()->isTeacher($userId)) {
-            return array('kind' => 'not_found');
-        }
         $id                   = max(0, (int) ($post['id'] ?? 0));
-        [$photo, $photoError] = self::photo($file);
+        [$photo, $photoError] = $this->photo($file);
         $in                   = array(
             'title'       => (string) ($post['title'] ?? ''),
             'description' => (string) ($post['description'] ?? ''),
@@ -114,10 +123,9 @@ final class DetailsActions
             'certificate' => ($post['certificate'] ?? '') === '1',
             'photo'       => $photo,
         );
-        $details = self::$details ?? CourseDetails::real();
-        $by      = Editor::teacher($userId);
+        $by = Editor::teacher($userId);
         try {
-            $result = $id > 0 ? $details->save($by, $id, $in) : $details->create($by, $in);
+            $result = $id > 0 ? $this->details->save($by, $id, $in) : $this->details->create($by, $in);
         } finally {
             if ($photo !== null) {
                 @unlink($photo);
@@ -153,37 +161,29 @@ final class DetailsActions
      *
      * @return array<string,mixed>|null
      */
-    public static function form(int $id, int $userId): ?array
+    public function form(int $id, int $userId): ?array
     {
-        $kept = self::kept($id);
-        if ($id > 0) {
-            $stored = (self::$details ?? CourseDetails::real())->read(Editor::teacher($userId), $id);
-            if ($stored === null) {
-                return null;
-            }
-        } else {
-            $stored = array(
-                'title' => '', 'description' => '', 'category' => 0, 'price' => '', 'learn' => '', 'certificate' => true,
-                'state' => '', 'photo' => '', 'currency' => (string) osc_currency(), 'share' => (new TeacherSettings())->share(),
-            );
+        $kept   = self::kept($id);
+        $stored = $id > 0 ? $this->details->read(Editor::teacher($userId), $id) : $this->details->blank();
+        if ($stored === null) {
+            return null;
         }
         $values = array_intersect_key((array) ($kept['values'] ?? array()), $stored) + $stored;
-        $code   = (string) $stored['currency'];
 
         return array(
             'id'          => $id,
             'title'       => (string) $values['title'],
             'description' => (string) osc_sanitize_html((string) $values['description']),
             'category'    => (int) $values['category'],
-            'price'       => self::plainPrice((string) $values['price']),
+            'price'       => (string) $values['price'],
             'learn'       => (string) $values['learn'],
             'certificate' => (bool) $values['certificate'],
             'photo'       => (string) $stored['photo'],
-            'currency'    => $code,
-            'decimals'    => Money::decimals($code === '' ? null : $code),
+            'currency'    => (string) $stored['currency'],
+            'decimals'    => (int) $stored['decimals'],
             'share'       => (int) $stored['share'],
-            'amount'      => self::amount((string) $values['price'], (int) $stored['share'], $code),
-            'categories'  => (new TeacherSettings())->categories(),
+            'amount'      => $this->details->earning((string) $values['price'], (string) $stored['currency']),
+            'categories'  => (new TeacherSettings())->categories((int) $stored['category']),
             'errors'      => (array) ($kept['errors'] ?? array()),
             'action'      => Routes::url(Routes::COURSE_SAVE),
             'outline'     => $id > 0 ? Routes::url(Routes::OUTLINE, array('id' => $id)) : '',
@@ -204,23 +204,6 @@ final class DetailsActions
         return is_array($kept) && (int) ($kept['id'] ?? -1) === $id ? $kept : array();
     }
 
-    /** A stored price as typed: "35.00" is shown as 35. */
-    private static function plainPrice(string $price): string
-    {
-        return str_contains($price, '.') ? rtrim(rtrim($price, '0'), '.') : $price;
-    }
-
-    /** What the teacher earns from a price, ready to print, or '' with no usable price. */
-    private static function amount(string $price, int $share, string $code): string
-    {
-        $micros = trim($price) === '' ? null : Money::parse($price);
-        if ($micros === null || $micros <= 0) {
-            return '';
-        }
-
-        return Money::format((int) round($micros * $share / 100), $code, Money::decimals($code === '' ? null : $code));
-    }
-
     /**
      * The uploaded photo's path, or '' with a reason when the upload failed. Core checks its type and size later.
      *
@@ -228,7 +211,7 @@ final class DetailsActions
      *
      * @return array{0:?string,1:string}
      */
-    private static function photo(array $file): array
+    private function photo(array $file): array
     {
         $error = (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE);
         if ($file === array() || $error === UPLOAD_ERR_NO_FILE) {
@@ -238,7 +221,7 @@ final class DetailsActions
             return array(null, _m('One of the files you tried to upload exceeds the maximum size'));
         }
         $path = is_string($file['tmp_name'] ?? null) ? $file['tmp_name'] : '';
-        $ok   = $error === UPLOAD_ERR_OK && $path !== '' && (self::$uploaded !== null ? (self::$uploaded)($path) : is_uploaded_file($path));
+        $ok   = $error === UPLOAD_ERR_OK && $path !== '' && ($this->uploaded)($path);
         // Core reads the type from the file's name, and PHP's temporary name has none, so the photo is copied under the typed one.
         $ext  = strtolower((string) preg_replace('/[^A-Za-z0-9]/', '', pathinfo((string) ($file['name'] ?? ''), PATHINFO_EXTENSION)));
         $copy = $ok ? sys_get_temp_dir() . '/lms-photo-' . bin2hex(random_bytes(8)) . ($ext !== '' ? '.' . substr($ext, 0, 5) : '') : '';

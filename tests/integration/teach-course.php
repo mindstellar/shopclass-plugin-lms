@@ -60,7 +60,7 @@ foreach (array(
 foreach (array('currency' => 'USD', 'enableField#f_price@items' => '1', 'moderate_items' => '0', 'logged_user_item_validation' => '0', 'items_wait_time' => '0', 'description_character_length' => '5000', 'language' => 'en_US') as $name => $value) {
     osc_set_preference($name, $value);
 }
-osc_set_preference('teacher_categories', (string) $cat, Plugin::PAGE);
+osc_set_preference('teacher_category_ids', (string) $cat, Plugin::PAGE);
 scratchdb_forget_cache();
 osc_reset_preferences();
 Plugin::reset();
@@ -102,13 +102,13 @@ harness_section('the new course form');
 $r = teachc($tess, Routes::COURSE, '0');
 pin('a teacher gets the form', 200, $r['status']);
 check('it offers the allowed category and not the closed one', str_contains($r['body'], '>Courses</option>') && !str_contains($r['body'], 'Closed to teachers'), $r['body']);
-check('it states the site\'s share', str_contains($r['body'], 'You get 70 % of each sale, before tax.'), $r['body']);
+check('it states the site\'s share', str_contains($r['body'], 'Planned share: 70 % of each sale, before tax.'), $r['body']);
 check('it posts to the save route with a token and a hidden id of 0', str_contains($r['body'], 'name="id" value="0"') && str_contains($r['body'], 'CSRFToken') && str_contains($r['body'], 'multipart/form-data'), $r['body']);
 check('the certificate is on by default and no Send for review button exists', str_contains($r['body'], 'name="certificate" value="1" checked') && !str_contains($r['body'], 'Send for review'));
-osc_set_preference('teacher_share', '55', Plugin::PAGE);
+osc_set_preference('teacher_share_percent', '55', Plugin::PAGE);
 scratchdb_forget_cache();
-check('the share follows the setting', str_contains(teachc($tess, Routes::COURSE, '0')['body'], 'You get 55 % of each sale'));
-osc_set_preference('teacher_share', '70', Plugin::PAGE);
+check('the share follows the setting', str_contains(teachc($tess, Routes::COURSE, '0')['body'], 'Planned share: 55 % of each sale'));
+osc_set_preference('teacher_share_percent', '70', Plugin::PAGE);
 scratchdb_forget_cache();
 
 harness_section('a new draft');
@@ -120,11 +120,11 @@ pin('one product was made', $before + 1, $items());
 check('it says it is saved', in_array('The draft is saved.', $r['flash'], true), json_encode($r['flash']));
 pin('it is the teacher\'s, disabled', array($tess, 0), array((int) $row($id)['fk_i_user_id'], (int) $row($id)['b_enabled']));
 pin('with the typed title and the learn lines', array('Bread at home', array('Mix a dough', 'Shape a loaf'), Course::DRAFT, true), array($text($id)['s_title'], $course($id)?->learn, $course($id)?->state, $course($id)?->certificate));
-check('the description keeps bold and loses nothing else', str_contains($text($id)['s_description'], '<b>flour</b>'), $text($id)['s_description']);
+check('a web post (not the admin path): the description keeps bold and loses nothing else', str_contains($text($id)['s_description'], '<b>flour</b>'), $text($id)['s_description']);
 $r = teachc($tess, Routes::COURSES);
 check('it shows in Courses I teach', str_contains($r['body'], 'Bread at home'), $r['body']);
 $r = teachc($tess, Routes::COURSE, (string) $id);
-check('and its details page has the values filled', $r['status'] === 200 && str_contains($r['body'], 'value="Bread at home"') && str_contains($r['body'], 'value="25"') && str_contains($r['body'], 'Mix a dough') && str_contains($r['body'], 'You get <b>'), $r['body']);
+check('and its details page has the values filled', $r['status'] === 200 && str_contains($r['body'], 'value="Bread at home"') && str_contains($r['body'], 'value="25"') && str_contains($r['body'], 'Mix a dough') && str_contains($r['body'], 'Planned share: <b>'), $r['body']);
 check('with the Lessons tab as a link', str_contains($r['body'], 'teach/course/' . $id . '/outline') || str_contains($r['body'], 'lms-teach-outline'), $r['body']);
 
 harness_section('errors keep what was typed');

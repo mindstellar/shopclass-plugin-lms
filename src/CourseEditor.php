@@ -73,6 +73,23 @@ final class CourseEditor
     }
 
     /**
+     * Run one builder action. $do is "save-outline", "add-section", "add-lesson" or "add-quiz"; $section is where a new
+     * lesson or quiz goes and $title names it. Null for any other action.
+     *
+     * @param array{outline?:string,certificate?:bool,teacher?:?string,learn?:?string} $form
+     */
+    public function dispatch(Editor $by, int $itemId, string $do, int $section, array $form, string $title = ''): ?EditResult
+    {
+        return match ($do) {
+            'save-outline' => $this->saveOutline($by, $itemId, $form),
+            'add-section'  => $this->addSection($by, $itemId, $form),
+            'add-lesson'   => $this->addEntry($by, $itemId, $section, Lesson::LESSON, $form, $title),
+            'add-quiz'     => $this->addEntry($by, $itemId, $section, Lesson::QUIZ, $form, $title),
+            default        => null,
+        };
+    }
+
+    /**
      * Save the posted outline and, when posted, the certificate switch, the teacher's name (admin only) and the points.
      *
      * @param array{outline?:string,certificate?:bool,teacher?:?string,learn?:?string} $form

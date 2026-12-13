@@ -119,7 +119,7 @@ $cases  = array(
     'user id 0'                   => array(0, $tessDraft, false),
 );
 foreach ($cases as $label => [$user, $course, $yes]) {
-    pin($label . ': mayCreate', $yes, $policy->mayCreate($user));
+    pin($label . ': isTeacher', $yes, $policy->isTeacher($user));
     if ($course > 0) {
         pin($label . ': mayEdit on their draft', $yes, $policy->mayEdit($user, $draft($course)));
     }
@@ -175,9 +175,8 @@ pin('a user with no course is not', false, $policy->closed($rex));
 pin('user id 0 is not', false, $policy->closed(0));
 
 harness_section('the courses of a teacher');
-pin('newest first, only their courses, the one the admin gave them too', array($given, $tessLive, $tessDraft), $policy->coursesOf($tess, 50, 0));
-pin('limit and offset', array($tessLive), $policy->coursesOf($tess, 1, 1));
-pin('nobody has none', array(), $policy->coursesOf(0, 50, 0));
+pin('newest first, only their courses, the one the admin gave them too', array($given, $tessLive, $tessDraft), array_keys($policy->coursesOf($tess)));
+pin('nobody has none', array(), $policy->coursesOf(0));
 $many  = seed_user($admin, 'many', 'many@example.test');
 $few   = seed_user($admin, 'few', 'few@example.test');
 $make  = static function (int $user, int $n) use ($admin, $cat, $courses): void {
@@ -189,11 +188,11 @@ $make($few, 3);
 $make($many, 30);
 scratchdb_forget_cache();
 $fresh = TeacherPolicy::real();
-$fewQ  = harness_query_count(static fn () => $fresh->coursesOf($few, 50, 0));
-$manyQ = harness_query_count(static fn () => $fresh->coursesOf($many, 50, 0));
+$fewQ  = harness_query_count(static fn () => $fresh->coursesOf($few));
+$manyQ = harness_query_count(static fn () => $fresh->coursesOf($many));
 pin('the same number of queries for 3 and for 30 courses', $fewQ, $manyQ);
 check('and it is a small fixed number', $manyQ > 0 && $manyQ <= 2, (string) $manyQ);
-pin('all 30 come back', 30, count($fresh->coursesOf($many, 50, 0)));
+pin('all 30 come back', 30, count($fresh->coursesOf($many)));
 
 harness_section('the plugin\'s core version');
 $info = Plugins::getInfo('lms/index.php');

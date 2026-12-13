@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 namespace mindstellar\lms\Teacher;
 
-use mindstellar\database\Db;
 use mindstellar\lms\Course;
 use mindstellar\lms\Plugin;
 use mindstellar\lms\Store;
@@ -23,35 +22,27 @@ use mindstellar\lms\Store;
  */
 final class TeacherPolicy
 {
-    /**
-     * @param \Closure(int):bool      $hasRole whether the user holds the teacher role now
-     * @param \Closure(int):?int      $ownerOf the product's owner, or null for no product or no owner
-     * @param \Closure(int):list<int> $itemsOf the ids of the user's products, newest first
-     */
+    /** The teacher may edit the course. */
+    public const EDIT = 'edit';
+
+    /** The teacher's own course, but it is on the shop or not a draft any more. */
+    public const LOCKED = 'locked';
+
+    /** Not the teacher's course, or no course at all. */
+    public const NONE = 'none';
+
+    /** @param \Closure(int):bool $hasRole whether the user holds the teacher role now */
     public function __construct(
         private Store $store,
-        private \Closure $hasRole,
-        private \Closure $ownerOf,
-        private \Closure $itemsOf
+        private ItemStore $items,
+        private \Closure $hasRole
     ) {
     }
 
     /** The policy that asks core and the site's database. */
     public static function real(): self
     {
-        return new self(
-            Plugin::store(),
-            static fn (int $userId): bool => osc_user_has_role(Role::ID, $userId),
-            static function (int $itemId): ?int {
-                $owner = Db::scalar('SELECT fk_i_user_id FROM ' . DB_TABLE_PREFIX . 't_item WHERE pk_i_id = ?', array($itemId));
-
-                return $owner === null || $owner === false ? null : (int) $owner;
-            },
-            static fn (int $userId): array => array_map(
-                static fn (array $row): int => (int) $row['pk_i_id'],
-                Db::select('SELECT pk_i_id FROM ' . DB_TABLE_PREFIX . 't_item WHERE fk_i_user_id = ? ORDER BY pk_i_id DESC', array($userId))
-            )
-        );
+        return new self(Plugin::store(), new DbItemStore(), static fn (int $userId): bool => osc_user_has_role(Role::ID, $userId));
     }
 
     public function isTeacher(int $userId): bool
@@ -59,60 +50,49 @@ final class TeacherPolicy
         return $userId > 0 && ($this->hasRole)($userId);
     }
 
-    public function mayCreate(int $userId): bool
-    {
-        return $this->isTeacher($userId);
-    }
-
     /** Whether the product is a course and its owner in the database is this user. */
     public function owns(int $userId, int $itemId): bool
     {
-        return $this->ownedBy($userId, $itemId) && Course::fromArray($itemId, $this->store->get(Course::GROUP, (string) $itemId)) !== null;
+        return $this->product($userId, $itemId) !== null && $this->course($itemId) !== null;
     }
 
-    /** A teacher edits only their own course, and only while it is a draft. */
+    /** A teacher edits only their own course, and only while it is a draft that is not on the shop. */
     public function mayEdit(int $userId, Course $course): bool
     {
-        return $course->state === Course::DRAFT && $this->isTeacher($userId) && $this->ownedBy($userId, $course->itemId);
+        if ($course->state !== Course::DRAFT || !$this->isTeacher($userId)) {
+            return false;
+        }
+        $product = $this->product($userId, $course->itemId);
+
+        return $product !== null && !$product['enabled'];
+    }
+
+    /** EDIT, LOCKED or NONE for a teacher opening a course. */
+    public function verdict(int $userId, int $itemId): string
+    {
+        $course = $this->course($itemId);
+        if ($course === null || !$this->isTeacher($userId)) {
+            return self::NONE;
+        }
+        $product = $this->product($userId, $itemId);
+        if ($product === null) {
+            return self::NONE;
+        }
+
+        return $course->state === Course::DRAFT && !$product['enabled'] ? self::EDIT : self::LOCKED;
     }
 
     /**
-     * Product ids of the user's courses, newest first: one query for the products and one read of their courses.
+     * The user's courses by product id, newest first: one query for the products and one read of their courses.
      *
-     * @return int[]
+     * @return array<int,Course>
      */
-    public function coursesOf(int $userId, int $limit, int $offset): array
-    {
-        return array_slice(array_keys($this->courses($userId)), max(0, $offset), max(0, $limit));
-    }
-
-    /** Not a teacher but owns a course made as a teacher: the role was taken away. */
-    public function closed(int $userId): bool
-    {
-        if ($userId < 1 || $this->isTeacher($userId)) {
-            return false;
-        }
-        foreach ($this->courses($userId) as $course) {
-            if ($course->state !== '') {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private function ownedBy(int $userId, int $itemId): bool
-    {
-        return $userId > 0 && $itemId > 0 && ($this->ownerOf)($itemId) === $userId;
-    }
-
-    /** @return array<int,Course> the user's courses by product id, newest first */
-    private function courses(int $userId): array
+    public function coursesOf(int $userId): array
     {
         if ($userId < 1) {
             return array();
         }
-        $ids = ($this->itemsOf)($userId);
+        $ids = $this->items->idsOf($userId);
         if ($ids === array()) {
             return array();
         }
@@ -126,5 +106,36 @@ final class TeacherPolicy
         }
 
         return $out;
+    }
+
+    /** Not a teacher but owns a course made as a teacher: the role was taken away. */
+    public function closed(int $userId): bool
+    {
+        if ($userId < 1 || $this->isTeacher($userId)) {
+            return false;
+        }
+        foreach ($this->coursesOf($userId) as $course) {
+            if ($course->state !== '') {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** @return array{owner:int,enabled:bool,edited:string}|null the product when this user owns it */
+    private function product(int $userId, int $itemId): ?array
+    {
+        if ($userId < 1 || $itemId < 1) {
+            return null;
+        }
+        $product = $this->items->facts(array($itemId))[$itemId] ?? null;
+
+        return $product !== null && $product['owner'] === $userId ? $product : null;
+    }
+
+    private function course(int $itemId): ?Course
+    {
+        return $itemId > 0 ? Course::fromArray($itemId, $this->store->get(Course::GROUP, (string) $itemId)) : null;
     }
 }

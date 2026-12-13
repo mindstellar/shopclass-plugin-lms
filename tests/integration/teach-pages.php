@@ -88,7 +88,7 @@ foreach (array('s1', 's2', 's3', 's4') as $name) {
 foreach (array($tess, $tara, $pam, $tim) as $id) {
     lms_teacher_give($id, $boss);
 }
-(new \mindstellar\user\role\UserRoleStore())->put($abe, 'teacher', \mindstellar\user\role\UserRoleStore::ASKED, 'Please', '2026-12-01 10:00:00');
+(new \mindstellar\user\role\UserRoleStore())->put($abe, \mindstellar\lms\Teacher\Role::ID, \mindstellar\user\role\UserRoleStore::ASKED, 'Please', '2026-12-01 10:00:00');
 
 $draftA = lms_teacher_draft($tess, $cat, 'Bread at home');
 $draftB = lms_teacher_draft($tess, $cat, '<script>alert(1)</script>Dough');
@@ -168,7 +168,7 @@ pin('chips: two drafts, a live course and the admin\'s course, one off the shop'
 check('a draft with no price says so', str_contains($html, 'No price yet'));
 check('Edit is only on the two drafts', substr_count($html, '>Edit<') === 2, (string) substr_count($html, '>Edit<'));
 check('the last edit is dated', preg_match('~Edited \S+~', $html) === 1, (string) preg_match('~lms-t-facts.{0,300}~s', $html, $mm) . ($mm[0] ?? ''));
-check('students of the live course', str_contains($html, '<b>3</b> students'), $html);
+check('students of the live course', str_contains($html, '3 students'), $html);
 $r = teach($tara, Routes::COURSES);
 check('the other teacher sees only theirs', str_contains($r['body'], 'Knife skills') && !str_contains($r['body'], 'Bread at home'));
 

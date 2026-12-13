@@ -59,6 +59,7 @@ final class OutlineView
             'id'         => $courseId,
             'title'      => Products::find($courseId)['title'] ?? sprintf(__('Course %d', 'lms'), $courseId),
             'sections'   => $sections,
+            'counts'     => CourseList::countTexts(count($course->lessonIds())),
             'field'      => (string) json_encode($field, JSON_UNESCAPED_UNICODE | JSON_HEX_AMP | JSON_HEX_TAG | JSON_HEX_QUOT | JSON_HEX_APOS),
             'detailsUrl' => Routes::url(Routes::COURSE, array('id' => $courseId)),
             'listUrl'    => Routes::url(Routes::COURSES),

@@ -27,23 +27,17 @@ const MEMBER = 9;
 
 $store  = fresh();
 $owners = array();
-$policy = new TeacherPolicy(
-    $store,
-    static fn (int $user): bool => in_array($user, array(TESS, TARA), true),
-    static function (int $item) use (&$owners): ?int {
-        return $owners[$item] ?? null;
-    },
-    static function (int $user) use (&$owners): array {
-        return array_keys(array_filter($owners, static fn (?int $o): bool => $o === $user));
+$items         = new MemoryItems();
+$items->owners = &$owners;
+$policy        = new TeacherPolicy($store, $items, static fn (int $user): bool => in_array($user, array(TESS, TARA), true));
+$tokens        = 0;
+$actions       = new OutlineActions(
+    new CourseEditor(new Courses($store), new Lessons($store), $store, $policy),
+    new LessonEditor(new Courses($store), new Lessons($store), $store, $policy),
+    static function () use (&$tokens): void {
+        $tokens++;
     }
 );
-OutlineActions::$courseEditor = new CourseEditor(new Courses($store), new Lessons($store), $store, $policy);
-OutlineActions::$lessonEditor = new LessonEditor(new Courses($store), new Lessons($store), $store, $policy);
-$tokens                       = 0;
-OutlineActions::$csrf         = static function () use (&$tokens): void {
-    $tokens++;
-};
-Pages::$policy = $policy;
 Products::$finder = static fn (array $ids): array => array_intersect_key(array(
     10 => array('title' => 'Bread <b>at home</b>', 'price' => 0, 'currency' => 'EUR', 'live' => false),
 ), array_flip($ids));
@@ -64,7 +58,14 @@ $make = static function (int $id, int $owner, string $state, array $titles) use 
 [$secB, $b] = $make(20, TARA, Course::DRAFT, array('Other'));
 [$secL, $l] = $make(30, TESS, Course::LIVE, array('Live'));
 $titles = static fn (int $id): array => array_map(static fn (int $lid): string => Plugin::lessons()->find($lid)->title, array_merge(...array_column(Plugin::courses()->find($id)->sections, 'items') ?: array(array())));
-$submit = static fn (string $method, int $user, int $course, string $do, array $form = array('outline' => ''), string $title = ''): array => OutlineActions::submit($method, $user, $course, $do, $form, $title);
+$submit = static function (string $method, int $user, int $course, string $do, array $form = array('outline' => ''), string $title = '') use ($actions): array {
+    $section = 0;
+    if (preg_match('/^(add-lesson|add-quiz)-(\d+)$/', $do, $m) === 1) {
+        [$do, $section] = array($m[1], (int) $m[2]);
+    }
+
+    return $actions->submit($method, $user, $course, $do, $section, $form, $title);
+};
 
 harness_section('the order of the checks');
 $tokens = 0;
@@ -79,9 +80,9 @@ harness_section('each action reaches its editor method');
 $r = $submit('POST', TESS, 10, 'add-section');
 check('add-section stores a section and goes back to the outline', $r['kind'] === 'redirect' && $r['to'] === 'https://example.test/lms-teach-outline/10' && $r['ok'] && $r['flash'] === 'The section is added.' && count(Plugin::courses()->find(10)->sections) === 2, json_encode($r));
 $r = $submit('POST', TESS, 10, 'add-lesson-' . $secA, array('outline' => ''), '  Hello   there ');
-check('add-lesson names the lesson as typed and says nothing about writing it', $r['flash'] === 'The lesson is added.' && in_array('Hello there', $titles(10), true), json_encode($r));
+check('add-lesson names the lesson as typed and says the site owner writes it', $r['flash'] === 'The lesson is added. The site owner adds its text and video.' && in_array('Hello there', $titles(10), true), json_encode($r));
 $r = $submit('POST', TESS, 10, 'add-quiz-' . $secA, array('outline' => ''), 'Quiz two');
-check('add-quiz makes a quiz', $r['flash'] === 'The quiz is added.' && Plugin::lessons()->find(Plugin::courses()->find(10)->sections[0]['items'][3])->type === Lesson::QUIZ, json_encode($r));
+check('add-quiz makes a quiz', $r['flash'] === 'The quiz is added. The site owner adds its questions.' && Plugin::lessons()->find(Plugin::courses()->find(10)->sections[0]['items'][3])->type === Lesson::QUIZ, json_encode($r));
 $r = $submit('POST', TESS, 10, 'add-lesson-424242');
 check('an unknown section is an error line, not a 404', $r['kind'] === 'redirect' && $r['ok'] === false && $r['flash'] === 'That section does not exist. Nothing was added.', json_encode($r));
 $outline = (string) json_encode(array(array('id' => $secA, 'title' => 'Renamed', 'items' => array($a['Quiz one'], $a['First']))));
@@ -110,12 +111,12 @@ Params::$server     = array('REQUEST_METHOD' => 'POST');
 Params::$params     = array('course' => 10, 'do' => 'add-lesson-' . $secA, 'outline' => '', 'new_title_' . $secA => 'From the form', 'new_title_0' => 'Not this one');
 $GLOBALS['flashes'] = array();
 try {
-    OutlineActions::handle();
+    $actions->respond();
     check('handle redirects', false);
 } catch (Redirected $e) {
     pin('it goes back to the outline of the posted course', 'https://example.test/lms-teach-outline/10', $e->getMessage());
 }
-check('the title typed beside the pressed button is the one used', in_array('From the form', $titles(10), true) && !in_array('Not this one', $titles(10), true) && $GLOBALS['flashes'] === array('ok:The lesson is added.'), json_encode($GLOBALS['flashes']));
+check('the title typed beside the pressed button is the one used', in_array('From the form', $titles(10), true) && !in_array('Not this one', $titles(10), true) && $GLOBALS['flashes'] === array('ok:The lesson is added. The site owner adds its text and video.'), json_encode($GLOBALS['flashes']));
 OutlineActions::register();
 pin('the post route is hooked to handle', array(OutlineActions::class, 'handle'), $GLOBALS['added']['lms-teach-outline-save']);
 
@@ -130,7 +131,7 @@ check('it draws the sections and rows with a token and the course id', str_conta
 check('a row with lessons cannot be removed as a section', preg_match('~data-section-remove disabled~', $html) === 1);
 check('a row\'s remove button asks first', str_contains($html, 'data-confirm="Remove &quot;Quiz one&quot;?'), $html);
 check('there is no Edit link on a row and no link to a lesson editor', !str_contains($html, '>Edit<') && !str_contains($html, 'lms-teach-lesson'));
-check('the script and the sheet are loaded', in_array('script:lms-teach-outline', $GLOBALS['enqueued'], true) && in_array('style:lms-teach-outline', $GLOBALS['enqueued'], true));
+check('the script is loaded; the sheet is queued on init', in_array('script:lms-teach-outline', $GLOBALS['enqueued'], true) && !in_array('style:lms-teach-outline', $GLOBALS['enqueued'], true));
 $encoded = (new Lessons($store))->create(10, Lesson::LESSON, 'Tom &amp; "Jerry" <i>');
 $course  = Plugin::courses()->find(10);
 $course->sections[] = array('id' => $store->nextId(), 'title' => 'A &amp; B', 'items' => array($encoded->id));

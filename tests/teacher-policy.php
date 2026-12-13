@@ -34,33 +34,25 @@ $state(20, Course::DRAFT, TARA);
 $state(30, Course::DRAFT, TIM);
 $state(31, '', null);
 $teachers = array(TESS, TARA);
-$calls    = array('role' => 0, 'owner' => 0, 'items' => 0);
-$policy   = new TeacherPolicy(
+$calls          = array('role' => 0);
+$items          = new MemoryItems();
+$items->owners  = &$owners;
+$items->enabled = array(11 => true);
+$policy         = new TeacherPolicy(
     $store,
+    $items,
     static function (int $user) use (&$teachers, &$calls): bool {
         $calls['role']++;
 
         return in_array($user, $teachers, true);
-    },
-    static function (int $item) use (&$owners, &$calls): ?int {
-        $calls['owner']++;
-
-        return $owners[$item] ?? null;
-    },
-    static function (int $user) use (&$owners, &$calls): array {
-        $calls['items']++;
-        $ids = array_keys(array_filter($owners, static fn (?int $owner): bool => $owner === $user));
-        rsort($ids);
-
-        return $ids;
     }
 );
 $course = static fn (int $id): Course => Plugin::courses()->find($id);
 
-harness_section('who may make a course');
-pin('a teacher', true, $policy->mayCreate(TESS));
-pin('a user without the role', false, $policy->mayCreate(TIM));
-pin('user id 0, even when the role lookup would say yes', false, (new TeacherPolicy($store, static fn (): bool => true, static fn (): ?int => 0, static fn (): array => array(0)))->mayCreate(0));
+harness_section('who is a teacher');
+pin('a teacher', true, $policy->isTeacher(TESS));
+pin('a user without the role', false, $policy->isTeacher(TIM));
+pin('user id 0, even when the role lookup would say yes', false, (new TeacherPolicy($store, new MemoryItems(), static fn (): bool => true))->isTeacher(0));
 
 harness_section('owns');
 pin('an own course', true, $policy->owns(TESS, 10));
@@ -79,23 +71,34 @@ pin('another teacher\'s draft', false, $policy->mayEdit(TESS, $course(20)));
 pin('an own draft once the role is gone', false, $policy->mayEdit(TIM, $course(30)));
 $posing = new Course(20, false, array(), '', array(), Course::DRAFT);
 pin('a course object naming another product is checked against that product\'s owner', false, $policy->mayEdit(TESS, $posing));
+$items->enabled[10] = true;
+pin('an own draft whose product was put on the shop another way', false, $policy->mayEdit(TESS, $course(10)));
+pin('and opening it says it is locked', TeacherPolicy::LOCKED, $policy->verdict(TESS, 10));
+$items->enabled[10] = false;
+
+harness_section('verdict');
+pin('an own draft', TeacherPolicy::EDIT, $policy->verdict(TESS, 10));
+pin('an own live course', TeacherPolicy::LOCKED, $policy->verdict(TESS, 11));
+pin('an own course the admin made', TeacherPolicy::LOCKED, $policy->verdict(TESS, 12));
+pin('another teacher\'s draft', TeacherPolicy::NONE, $policy->verdict(TESS, 20));
+pin('an own product that is not a course', TeacherPolicy::NONE, $policy->verdict(TESS, 40));
+pin('the role gone', TeacherPolicy::NONE, $policy->verdict(TIM, 30));
 
 harness_section('coursesOf');
-pin('newest first, courses only', array(12, 11, 10), $policy->coursesOf(TESS, 20, 0));
-pin('limit and offset', array(11), $policy->coursesOf(TESS, 1, 1));
-pin('past the end', array(), $policy->coursesOf(TESS, 5, 9));
-pin('nobody', array(), $policy->coursesOf(0, 5, 0));
-$count = static function (int $n) use ($store, $policy, &$owners, &$calls): array {
+pin('newest first, courses only', array(12, 11, 10), array_keys($policy->coursesOf(TESS)));
+pin('the courses come with them', array(Course::DRAFT), array_values(array_map(static fn (Course $c): string => $c->state, array_slice($policy->coursesOf(TESS), 2, 1))));
+pin('nobody', array(), $policy->coursesOf(0));
+$count = static function (int $n) use ($store, $policy, $items, &$owners): array {
     for ($i = 0; $i < $n; $i++) {
         $owners[1000 + $n * 100 + $i] = 50 + $n;
         Plugin::courses()->save(new Course(1000 + $n * 100 + $i));
     }
-    $calls['items']        = 0;
+    $items->calls['ids']     = 0;
     $store->reads['getMany'] = 0;
     $store->reads['get']     = 0;
-    $got = $policy->coursesOf(50 + $n, 100, 0);
+    $got = $policy->coursesOf(50 + $n);
 
-    return array(count($got), $calls['items'], $store->reads['getMany'], $store->reads['get']);
+    return array(count($got), $items->calls['ids'], $store->reads['getMany'], $store->reads['get']);
 };
 pin('3 courses: one list of ids and one read of the courses', array(3, 1, 1, 0), $count(3));
 pin('30 courses: the same', array(30, 1, 1, 0), $count(30));

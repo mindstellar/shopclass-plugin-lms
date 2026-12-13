@@ -41,12 +41,10 @@ $teachers = array(TESS, TARA);
 
 function policy(Store $store): TeacherPolicy
 {
-    return new TeacherPolicy(
-        $store,
-        static fn (int $user): bool => in_array($user, $GLOBALS['teachers'], true),
-        static fn (int $item): ?int => $GLOBALS['owners'][$item] ?? null,
-        static fn (int $user): array => array_keys(array_filter($GLOBALS['owners'], static fn (?int $o): bool => $o === $user))
-    );
+    $items         = new MemoryItems();
+    $items->owners = &$GLOBALS['owners'];
+
+    return new TeacherPolicy($store, $items, static fn (int $user): bool => in_array($user, $GLOBALS['teachers'], true));
 }
 
 function editor(Store $store): CourseEditor

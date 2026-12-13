@@ -16,6 +16,8 @@
 [, $database, $plugins, $user, $method, $route, $id, $withToken, $fields, $query] = $argv;
 define('PLUGINS_PATH', $plugins);
 define('OSC_LOCK_WAIT', 0);
+// A web user's request: core's admin-only paths, such as the admin's rich text, stay off.
+define('OC_ADMIN', false);
 
 require_once __DIR__ . '/boot.php';
 require_once __DIR__ . '/teacher-kit.php';

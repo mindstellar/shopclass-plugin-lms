@@ -30,17 +30,14 @@ Plugin::courses()->save(new Course(10, false, array(), '', array('Bread'), Cours
 Plugin::courses()->save(new Course(11, false, array(), '', array(), Course::LIVE));
 Plugin::courses()->save(new Course(12));
 Plugin::courses()->save(new Course(20, false, array(), '', array(), Course::DRAFT));
-$policy = new TeacherPolicy(
-    $store,
-    static fn (int $user): bool => in_array($user, array(TESS, TARA), true),
-    static fn (int $item): ?int => $owners[$item] ?? null,
-    static fn (int $user): array => array_keys(array_filter($owners, static fn (int $owner): bool => $owner === $user))
-);
+$items         = new MemoryItems();
+$items->owners = $owners;
+$policy        = new TeacherPolicy($store, $items, static fn (int $user): bool => in_array($user, array(TESS, TARA), true));
 $settings = new TeacherSettings(static fn (): array => array(
     array('pk_i_id' => 3, 's_name' => 'Languages'),
     array('pk_i_id' => 4, 's_name' => 'Cooking'),
 ));
-osc_set_preference('teacher_categories', '3', Plugin::PAGE);
+osc_set_preference('teacher_category_ids', '3', Plugin::PAGE);
 $details = new CourseDetails(Plugin::courses(), $policy, $settings);
 $in      = static fn (array $extra = array()): array => $extra + array(
     'title' => 'Bread at home', 'description' => 'Six lessons.', 'category' => 3, 'price' => '',
@@ -75,5 +72,17 @@ foreach (array(
 pin('an admin editor', array(EditResult::NOT_FOUND, null), array($details->save(Editor::admin(), 10, $in())->code, $details->read(Editor::admin(), 10)));
 pin('an own draft with no title is checked first', array('title'), array_keys($details->save(Editor::teacher(TESS), 10, $in(array('title' => '')))->errors));
 pin('no course changed', $before, $rows());
+
+harness_section('a course put live after the first check');
+require_once __DIR__ . '/lib/RacingStore.php';
+$flipping         = new RacingStore($store);
+$flipping->before = static function (): void {
+    $course        = Plugin::courses()->find(10);
+    $course->state = Course::LIVE;
+    Plugin::courses()->save($course);
+};
+$raced = (new CourseDetails(new \mindstellar\lms\Courses($flipping), $policy, $settings))->save(Editor::teacher(TESS), 10, $in(array('learn' => 'Raced')));
+pin('the check under the lock refuses it', EditResult::NOT_FOUND, $raced->code);
+pin('and the course facts are unchanged', array('Bread'), Plugin::courses()->find(10)->learn);
 
 exit(harness_result());

@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace mindstellar\lms\Teacher;
 
 /**
- * The teacher pages under teach/, the account menu entries that lead to them and the init hook that gates them. The admin screens own the lms/ paths.
+ * The teacher pages under learn/teach/, beside the learner pages, and the account menu entries that lead to them.
  */
 final class Routes
 {
@@ -47,12 +47,12 @@ final class Routes
     public static function register(string $folder): void
     {
         $end = '(?:\?.*)?$';
-        osc_add_route(self::HOME, 'teach/?' . $end, 'teach', $folder . 'views/teach/home.php', true, 'custom', 'custom', __('Teaching', 'lms'));
-        osc_add_route(self::COURSES, 'teach/courses/?' . $end, 'teach/courses', $folder . 'views/teach/courses.php', true, 'custom', 'custom', __('Courses I teach', 'lms'));
-        osc_add_route(self::COURSE, 'teach/course/([0-9]+)/?' . $end, 'teach/course/{id}', $folder . 'views/teach/course.php', true, 'custom', 'custom', __('Course details', 'lms'));
-        osc_add_route(self::OUTLINE, 'teach/course/([0-9]+)/outline/?' . $end, 'teach/course/{id}/outline', $folder . 'views/teach/outline.php', true, 'custom', 'custom', __('Lessons and quizzes', 'lms'));
-        osc_add_route_hook(self::COURSE_SAVE, 'teach/course/save/?' . $end, 'teach/course/save');
-        osc_add_route_hook(self::OUTLINE_SAVE, 'teach/outline/save/?' . $end, 'teach/outline/save');
+        osc_add_route(self::HOME, 'learn/teach/?' . $end, 'learn/teach', $folder . 'views/teach/home.php', true, 'custom', 'custom', __('Teaching', 'lms'));
+        osc_add_route(self::COURSES, 'learn/teach/courses/?' . $end, 'learn/teach/courses', $folder . 'views/teach/courses.php', true, 'custom', 'custom', __('Courses I teach', 'lms'));
+        osc_add_route(self::COURSE, 'learn/teach/course/([0-9]+)/?' . $end, 'learn/teach/course/{id}', $folder . 'views/teach/course.php', true, 'custom', 'custom', __('Course details', 'lms'));
+        osc_add_route(self::OUTLINE, 'learn/teach/course/([0-9]+)/outline/?' . $end, 'learn/teach/course/{id}/outline', $folder . 'views/teach/outline.php', true, 'custom', 'custom', __('Lessons and quizzes', 'lms'));
+        osc_add_route_hook(self::COURSE_SAVE, 'learn/teach/course/save/?' . $end, 'learn/teach/course/save');
+        osc_add_route_hook(self::OUTLINE_SAVE, 'learn/teach/outline/save/?' . $end, 'learn/teach/outline/save');
         osc_add_filter('user_menu_filter', array(self::class, 'menu'));
         Pages::register();
         DetailsActions::register();
@@ -90,9 +90,9 @@ final class Routes
     }
 
     /** The account menu entries of a teacher; nobody else sees them. */
-    public static function menu(mixed $items): mixed
+    public static function menu(mixed $items, ?TeacherPolicy $policy = null): mixed
     {
-        if (!is_array($items) || !osc_is_web_user_logged_in() || !Pages::policy()->isTeacher((int) osc_logged_user_id())) {
+        if (!is_array($items) || !osc_is_web_user_logged_in() || !($policy ?? TeacherPolicy::real())->isTeacher((int) osc_logged_user_id())) {
             return $items;
         }
         $items[] = array('name' => __('Teaching', 'lms'), 'url' => self::url(self::HOME), 'class' => 'opt_lms_teach');

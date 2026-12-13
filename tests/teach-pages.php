@@ -36,24 +36,18 @@ $add(30, TEACHER_A, '');
 $add(40, FORMER, Course::LIVE);
 $owners[50] = TEACHER_A;
 $teachers   = array(TEACHER_A, TEACHER_B);
-$policy     = new TeacherPolicy(
+$items         = new MemoryItems();
+$items->owners = &$owners;
+$items->edited = array_fill_keys(array(10, 11, 12, 20, 30, 40, 50), '2026-12-09');
+$policy        = new TeacherPolicy(
     $store,
+    $items,
     static function (int $user) use (&$teachers): bool {
         return in_array($user, $teachers, true);
-    },
-    static function (int $item) use (&$owners): ?int {
-        return $owners[$item] ?? null;
-    },
-    static function (int $user) use (&$owners): array {
-        $ids = array_keys(array_filter($owners, static fn (int $owner): bool => $owner === $user));
-        rsort($ids);
-
-        return $ids;
     }
 );
-Pages::$policy = $policy;
 
-$reads = array('products' => 0, 'students' => 0, 'edited' => 0);
+$reads = array('products' => 0, 'students' => 0);
 $shop  = array(
     10 => array('title' => 'Draft <b>one</b>', 'price' => null, 'currency' => 'EUR', 'live' => false, 'url' => 'https://example.test/p/10', 'image' => ''),
     11 => array('title' => 'Draft two', 'price' => 25000000, 'currency' => 'EUR', 'live' => false, 'url' => 'https://example.test/p/11', 'image' => ''),
@@ -65,7 +59,7 @@ $shop  = array(
 $seats = array(12 => 3);
 $rows  = new CourseRows(
     $policy,
-    $store,
+    $items,
     static function (array $ids) use (&$reads, &$shop): array {
         $reads['products']++;
 
@@ -76,30 +70,26 @@ $rows  = new CourseRows(
 
         return array_intersect_key($seats, array_flip($ids));
     },
-    static function (array $ids) use (&$reads): array {
-        $reads['edited']++;
-
-        return array_fill_keys($ids, '9 Dec');
-    },
+    static fn (string $date): string => $date === '2026-12-09' ? '9 Dec' : $date,
     static fn (int $micros, string $code): string => $code . ' ' . number_format($micros / 1000000, 2)
 );
-Pages::$rows = $rows;
+$pages = new Pages($policy, $rows);
 
-$login = static fn (string $route, int $id = 0): array => Pages::resolve($route, $id, 0);
-$as    = static fn (int $user, string $route, int $id = 0, int $number = 1): array => Pages::resolve($route, $id, $user, $number);
+$login = static fn (string $route, int $id = 0): array => $pages->resolve($route, $id, 0);
+$as    = static fn (int $user, string $route, int $id = 0, int $number = 1): array => $pages->resolve($route, $id, $user, $number);
 
 harness_section('the account menu');
 $GLOBALS['lmsUser'] = TEACHER_A;
-$menu = Routes::menu(array(array('name' => 'Dashboard', 'class' => 'opt_dashboard')));
+$menu = Routes::menu(array(array('name' => 'Dashboard', 'class' => 'opt_dashboard')), $policy);
 pin('a teacher sees both entries after the others', array('opt_dashboard', 'opt_lms_teach', 'opt_lms_teach_courses'), array_column($menu, 'class'));
 pin('and their addresses', array('https://example.test/lms-teach', 'https://example.test/lms-teach-courses'), array_column($menu, 'url'));
 $GLOBALS['lmsUser'] = MEMBER;
-pin('a member sees none', 1, count(Routes::menu(array(array('class' => 'opt_dashboard')))));
+pin('a member sees none', 1, count(Routes::menu(array(array('class' => 'opt_dashboard')), $policy)));
 $GLOBALS['lmsUser'] = 0;
-pin('a signed-out visitor sees none', 1, count(Routes::menu(array(array('class' => 'opt_dashboard')))));
+pin('a signed-out visitor sees none', 1, count(Routes::menu(array(array('class' => 'opt_dashboard')), $policy)));
 $teachers = array(TEACHER_B);
 $GLOBALS['lmsUser'] = TEACHER_A;
-pin('a user whose role is not held (asked, refused or taken away) sees none', 1, count(Routes::menu(array(array('class' => 'opt_dashboard')))));
+pin('a user whose role is not held (asked, refused or taken away) sees none', 1, count(Routes::menu(array(array('class' => 'opt_dashboard')), $policy)));
 $teachers = array(TEACHER_A, TEACHER_B);
 pin('a menu that is not a list is returned as it came', 'x', Routes::menu('x'));
 
@@ -162,19 +152,28 @@ for ($i = 100; $i < 121; $i++) {
     $shop[$i] = array('title' => 'Course ' . $i, 'price' => null, 'currency' => 'EUR', 'live' => false, 'url' => '', 'image' => '');
 }
 $store->reads = array('get' => 0, 'getMany' => 0);
-$reads        = array('products' => 0, 'students' => 0, 'edited' => 0);
+$reads        = array('products' => 0, 'students' => 0);
+$items->calls = array('facts' => 0, 'ids' => 0);
 $page1        = $as(TEACHER_B, Routes::COURSES)['view'];
-$readsMany    = $store->reads['getMany'] + array_sum($reads);
+$readsMany    = $store->reads['getMany'] + array_sum($reads) + array_sum($items->calls);
 pin('21 courses: 20 on the first page, two pages', array(20, 22, 2, ''), array(count($page1['rows']), $page1['total'], $page1['last'], $page1['prev']));
 check('and a link to the next', str_contains($page1['next'], 'iPage=2'), $page1['next']);
 $page2 = $as(TEACHER_B, Routes::COURSES, 0, 2)['view'];
 pin('page 2 holds the rest', array(2, 2), array(count($page2['rows']), $page2['number']));
 pin('a page past the end shows the last', 2, $as(TEACHER_B, Routes::COURSES, 0, 9)['view']['number']);
 $store->reads = array('get' => 0, 'getMany' => 0);
-$reads        = array('products' => 0, 'students' => 0, 'edited' => 0);
+$reads        = array('products' => 0, 'students' => 0);
+$items->calls = array('facts' => 0, 'ids' => 0);
 $as(TEACHER_A, Routes::COURSES);
-$readsFew = $store->reads['getMany'] + array_sum($reads);
+$readsFew = $store->reads['getMany'] + array_sum($reads) + array_sum($items->calls);
 pin('the same number of reads for 4 courses as for 22', $readsFew, $readsMany);
+
+harness_section('a draft put on the shop without the enable hook');
+$items->enabled[11] = true;
+$row11 = array_values(array_filter($as(TEACHER_A, Routes::COURSES)['view']['rows'], static fn (array $r): bool => $r['id'] === 11))[0] ?? array();
+pin('its row is no draft and has no Edit link', array(true, ''), array(($row11['state'] ?? '') !== CourseRows::ROW_DRAFT, $row11['editUrl'] ?? 'x'));
+pin('its details page sends the teacher back to the list', 'redirect', $as(TEACHER_A, Routes::COURSE, 11)['kind']);
+$items->enabled[11] = false;
 
 harness_section('the view files');
 $print = static function (array $view, string $file): string {

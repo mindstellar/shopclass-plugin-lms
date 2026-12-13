@@ -79,7 +79,7 @@ final class CourseList
         echo '<link rel="stylesheet" href="' . osc_esc_html(osc_asset_url_versioned($base . 'assets/admin.css')) . '">';
         if ($builder) {
             osc_enqueue_script('sortablejs');
-            osc_register_script('lms-outline', osc_asset_url_versioned($base . 'assets/admin-outline.js'), array('admin-ui-osc', 'sortablejs'));
+            osc_register_script('lms-outline', osc_asset_url_versioned($base . 'assets/outline.js'), array('admin-ui-osc', 'sortablejs'));
             osc_enqueue_script('lms-outline');
         }
     }
@@ -148,6 +148,20 @@ final class CourseList
         $out = sprintf(_n('%d lesson', '%d lessons', $lessons, 'lms'), $lessons);
 
         return $quizzes > 0 ? $out . ' · ' . sprintf(_n('%d quiz', '%d quizzes', $quizzes, 'lms'), $quizzes) : $out;
+    }
+
+    /**
+     * The tally texts of 0 to $max lessons and quizzes, as JSON for the builder script, so each count keeps its own plural form.
+     */
+    public static function countTexts(int $max): string
+    {
+        $out = array('lesson' => array(), 'quiz' => array());
+        for ($n = 0; $n <= max(0, $max); $n++) {
+            $out['lesson'][] = sprintf(_n('%d lesson', '%d lessons', $n, 'lms'), $n);
+            $out['quiz'][]   = sprintf(_n('%d quiz', '%d quizzes', $n, 'lms'), $n);
+        }
+
+        return (string) json_encode($out, JSON_UNESCAPED_UNICODE | JSON_HEX_AMP | JSON_HEX_TAG | JSON_HEX_QUOT | JSON_HEX_APOS);
     }
 
     /** Video length to the nearest minute: "12 min" or "1 h 05 min". */

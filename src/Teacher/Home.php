@@ -26,12 +26,12 @@ final class Home
     public function build(int $userId): array
     {
         $rows  = $this->rows->page($userId, PHP_INT_MAX, 0)['rows'];
-        $needs = array_values(array_filter($rows, static fn (array $row): bool => $row['state'] === CourseRows::DRAFT));
+        $needs = array_values(array_filter($rows, static fn (array $row): bool => $row['state'] === CourseRows::ROW_DRAFT));
 
         return array(
             'page'     => 'home',
             'first'    => $rows === array(),
-            'live'     => count(array_filter($rows, static fn (array $row): bool => $row['state'] === CourseRows::LIVE)),
+            'live'     => count(array_filter($rows, static fn (array $row): bool => $row['state'] === CourseRows::ROW_ON_SHOP)),
             'students' => array_sum(array_column($rows, 'students')),
             'needs'    => $needs,
             'newUrl'   => Routes::url(Routes::COURSE, array('id' => 0)),

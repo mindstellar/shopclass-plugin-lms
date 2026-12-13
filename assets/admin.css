@@ -21,6 +21,7 @@
 }
 .lms-flag.is-preview { background: var(--osc-bronze-tint); border-color: transparent; color: var(--osc-bronze); }
 .lms-flag.is-drip { background: var(--osc-warning-tint); border-color: transparent; color: var(--osc-warning-deep); }
+.lms-flag.is-empty { border-color: var(--osc-warning-deep); color: var(--osc-warning-deep); }
 
 .lms-course-cell { align-items: center; display: flex; gap: .75rem; }
 .lms-course-thumb { aspect-ratio: 16 / 10; background: var(--osc-bench-sunk); border-radius: 4px; flex: none; inline-size: 64px; overflow: hidden; }

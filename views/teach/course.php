@@ -27,7 +27,7 @@ if (($view['page'] ?? '') === 'closed') {
 if (($view['page'] ?? '') !== 'course') {
     return;
 }
-$f = DetailsActions::form((int) $view['id'], (int) osc_logged_user_id());
+$f = DetailsActions::real()->form((int) $view['id'], (int) osc_logged_user_id());
 if ($f === null) {
     return;
 }
@@ -40,8 +40,8 @@ $err = static function (string $field) use ($e): string {
 };
 $share = (int) $f['share'];
 ?>
-<div class="lms-t lms-t-details" data-teach-course data-share="<?php echo $share; ?>" data-code="<?php echo osc_esc_html($f['currency']); ?>" data-decimals="<?php echo (int) $f['decimals']; ?>" data-max-learn="<?php echo (int) \mindstellar\lms\Course::MAX_LEARN; ?>"
-     data-with="<?php echo $say(__('You get %1$s (%2$d %%) of each sale, before tax.', 'lms')); ?>" data-without="<?php echo $say(__('You get %d %% of each sale, before tax.', 'lms')); ?>"
+<div class="lms-t lms-t-details" data-teach-course data-share="<?php echo $share; ?>" data-code="<?php echo osc_esc_html($f['currency']); ?>" data-decimals="<?php echo (int) $f['decimals']; ?>" data-max-learn="<?php echo (int) \mindstellar\lms\Course::MAX_LEARN; ?>" data-max-learn-line="<?php echo (int) \mindstellar\lms\Course::MAX_LEARN_LINE; ?>"
+     data-with="<?php echo $say(__('Planned share: %1$s (%2$d %%) of each sale, before tax.', 'lms')); ?>" data-without="<?php echo $say(__('Planned share: %d %% of each sale, before tax.', 'lms')); ?>"
      data-add="<?php echo $say(__('Add a line', 'lms')); ?>" data-remove="<?php echo $say(__('Remove', 'lms')); ?>" data-example="<?php echo $say(__('For example: Order food and ask for the bill', 'lms')); ?>">
     <nav class="lms-t-crumb" aria-label="<?php echo $say(__('Breadcrumb', 'lms')); ?>"><a href="<?php echo osc_esc_html($f['list']); ?>"><?php echo $say(__('Courses I teach', 'lms')); ?></a> / <span><?php echo $say($new ? __('New course', 'lms') : __('Edit', 'lms')); ?></span></nav>
     <div class="lms-t-head">
@@ -95,9 +95,9 @@ $share = (int) $f['share'];
                     <?php echo $err('price'); ?>
                     <p class="lms-t-share" data-share-line><?php
                     if ($f['amount'] !== '') {
-                        echo sprintf($say(__('You get %1$s (%2$d %%) of each sale, before tax.', 'lms')), '<b>' . osc_esc_html($f['amount']) . '</b>', $share);
+                        echo sprintf($say(__('Planned share: %1$s (%2$d %%) of each sale, before tax.', 'lms')), '<b>' . osc_esc_html($f['amount']) . '</b>', $share);
                     } else {
-                        echo sprintf($say(__('You get %d %% of each sale, before tax.', 'lms')), $share);
+                        echo sprintf($say(__('Planned share: %d %% of each sale, before tax.', 'lms')), $share);
                     }
                     ?></p>
                     <span class="lms-t-hint"><?php echo $say(__('The site may change the price when it approves the course.', 'lms')); ?></span>
@@ -135,7 +135,7 @@ $share = (int) $f['share'];
             </div>
         </aside>
         <div class="lms-t-foot">
-            <p><?php echo $say($new ? __('Save the draft first, then add the lessons and quizzes.', 'lms') : __('Your changes are kept as a draft until the site puts the course live.', 'lms')); ?></p>
+            <p><?php echo $say($new ? __('Save the draft first, then add the lessons and quizzes.', 'lms') : __('Your changes are kept as a draft. The site owner puts the course live; after that it cannot be edited here.', 'lms')); ?></p>
             <button class="lms-btn" type="submit"><?php echo $say(__('Save draft', 'lms')); ?></button>
         </div>
     </form>

@@ -82,16 +82,17 @@ osc_admin_panel_open(__('Outline', 'lms'), array(
     'id'   => 'sec-outline',
     'hint' => __('Students see lessons in this order. Drag the handles, or focus one and use the arrow keys.', 'lms'),
 ));
+$blank = count(array_filter($entries, static fn (Lesson $l): bool => $l->isEmpty()));
+if ($blank > 0) { ?>
+    <p class="lms-quiet"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> <?php echo osc_esc_html(sprintf(_n('%d lesson or quiz is empty. Students who open it see nothing.', '%d lessons or quizzes are empty. Students who open them see nothing.', $blank, 'lms'), $blank)); ?></p>
+<?php }
 if ($course->sections === array()) { ?>
     <p class="lms-muted lms-quiet"><?php _e('No sections yet. Add a section, then add lessons and quizzes to it.', 'lms'); ?></p>
 <?php } ?>
 <div class="lms-outline" data-sort-root
      data-msg-moved="<?php echo osc_esc_html(__('%1$s moved to position %2$d of %3$d.', 'lms')); ?>"
      data-msg-section="<?php echo osc_esc_html(__('%1$s moved to %2$s, position %3$d of %4$d.', 'lms')); ?>"
-     data-msg-lessons="<?php echo osc_esc_html(__('%d lessons', 'lms')); ?>"
-     data-msg-quizzes="<?php echo osc_esc_html(__('%d quizzes', 'lms')); ?>"
-     data-msg-lesson="<?php echo osc_esc_html(__('%d lesson', 'lms')); ?>"
-     data-msg-quiz="<?php echo osc_esc_html(__('%d quiz', 'lms')); ?>">
+     data-msg-counts="<?php echo osc_esc_html(CourseList::countTexts(count($course->lessonIds()))); ?>">
     <?php foreach ($course->sections as $section) {
         $sid  = (int) $section['id'];
         $name = (string) $section['title']; ?>
@@ -117,6 +118,9 @@ if ($course->sections === array()) { ?>
                         <span class="lms-title" data-title><?php echo $edit === '' ? osc_esc_html($label) : '<a href="' . osc_esc_html($edit) . '">' . osc_esc_html($label) . '</a>'; ?></span>
                         <span class="lms-flags"><?php
                             if ($entry !== null) {
+                                if ($entry->isEmpty()) {
+                                    echo '<span class="lms-flag is-empty"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i>' . osc_esc_html(__('Empty', 'lms')) . '</span>';
+                                }
                                 if ($entry->preview) {
                                     echo '<span class="lms-flag is-preview"><i class="bi bi-eye" aria-hidden="true"></i>' . osc_esc_html(__('Preview', 'lms')) . '</span>';
                                 }

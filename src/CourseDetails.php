@@ -28,6 +28,7 @@ use mindstellar\listing\PhotoStore;
 use mindstellar\lms\Teacher\Role;
 use mindstellar\lms\Teacher\TeacherPolicy;
 use mindstellar\lms\Teacher\TeacherSettings;
+use mindstellar\user\UserStore;
 use mindstellar\utility\Utils;
 
 /**
@@ -60,7 +61,7 @@ final class CourseDetails
     public function create(Editor $by, array $in): EditResult
     {
         $userId = $by->userId();
-        if ($by->isAdmin() || !$this->policy->mayCreate($userId)) {
+        if ($by->isAdmin() || !$this->policy->isTeacher($userId)) {
             return self::notFound();
         }
         $errors = $this->errors($in);
@@ -76,7 +77,7 @@ final class CourseDetails
         }
 
         try {
-            $this->courses->save(new Course($id, !empty($in['certificate']), array(), '', Course::learnFromText((string) ($in['learn'] ?? '')), Course::DRAFT));
+            $this->courses->save(new Course($id, !empty($in['certificate']), array(), self::teacherName($userId), Course::learnFromText((string) ($in['learn'] ?? '')), Course::DRAFT));
         } catch (\Throwable $e) {
             $this->listings()->delete($id, self::secret($id), $actor);
 
@@ -87,7 +88,8 @@ final class CourseDetails
     }
 
     /**
-     * Save the details of an own draft: the product first, then the course facts under the course lock.
+     * Save the details of an own draft. The draft check, the product and the course facts all run under the course lock,
+     * so a course put live meanwhile is left alone.
      *
      * @param array{title:string,description:string,category:int,price:string,learn:string,certificate:bool,photo:?string} $in
      */
@@ -97,27 +99,27 @@ final class CourseDetails
         if (!$this->mayEdit($by, $itemId)) {
             return self::notFound();
         }
-        $errors = $this->errors($in);
+        $errors = $this->errors($in, static fn (): int => self::category($itemId));
         if ($errors !== array()) {
             return self::invalid($errors, $itemId);
         }
         [$photo, $photoError] = self::photo($in['photo'] ?? null);
-        $actor  = self::actor($userId);
-        $before = self::photoIds($itemId);
-        try {
-            $this->update($itemId, $in, $photo, $actor);
-            if ($photo !== null) {
-                $this->replacePhoto($itemId, $in, $photo, $before, $actor);
-            }
-        } catch (\Throwable $e) {
-            return self::refusal($e, $itemId);
-        }
 
         return $this->courses->change(
             $itemId,
-            function (?Course $course) use ($userId, $in, $photoError): EditResult {
+            function (?Course $course) use ($userId, $itemId, $in, $photo, $photoError): EditResult {
                 if ($course === null || !$this->policy->mayEdit($userId, $course)) {
                     return self::notFound();
+                }
+                $actor  = self::actor($userId);
+                $before = self::photoIds($itemId);
+                try {
+                    $this->update($itemId, $in, $photo, $actor);
+                    if ($photo !== null) {
+                        $this->replacePhoto($itemId, $in, $photo, $before, $actor);
+                    }
+                } catch (\Throwable $e) {
+                    return self::refusal($e, $itemId);
                 }
                 $course->certificate = !empty($in['certificate']);
                 $course->learn       = Course::learnFromText((string) ($in['learn'] ?? ''));
@@ -130,9 +132,9 @@ final class CourseDetails
     }
 
     /**
-     * What the details form shows for an own draft, or null for any other course.
+     * What the details form shows for an own draft, or null for any other course. The price is as typed: "35.00" reads 35.
      *
-     * @return array{title:string,description:string,category:int,price:string,currency:string,learn:string,certificate:bool,state:string,photo:string,share:int}|null
+     * @return array{title:string,description:string,category:int,price:string,currency:string,decimals:int,learn:string,certificate:bool,state:string,photo:string,share:int}|null
      */
     public function read(Editor $by, int $itemId): ?array
     {
@@ -149,21 +151,51 @@ final class CourseDetails
             null,
             'fk_c_locale_code'
         );
-        $text  = $texts[self::locale()] ?? (reset($texts) ?: array());
-        $photo = PhotoStore::firstImage($itemId);
+        $text     = $texts[self::locale()] ?? (reset($texts) ?: array());
+        $photo    = PhotoStore::firstImage($itemId);
+        $currency = (string) ($row['fk_c_currency_code'] ?: osc_currency());
+        $decimals = Money::decimals($currency === '' ? null : $currency);
+        $price    = is_numeric($row['i_price']) ? Money::fromMicros((int) $row['i_price'], $decimals) : '';
 
         return array(
             'title'       => (string) ($text['s_title'] ?? ''),
             'description' => (string) ($text['s_description'] ?? ''),
             'category'    => (int) $row['fk_i_category_id'],
-            'price'       => is_numeric($row['i_price']) ? Money::fromMicros((int) $row['i_price'], Money::decimals((string) $row['fk_c_currency_code'] ?: null)) : '',
-            'currency'    => (string) ($row['fk_c_currency_code'] ?: osc_currency()),
+            'price'       => str_contains($price, '.') ? rtrim(rtrim($price, '0'), '.') : $price,
+            'currency'    => $currency,
+            'decimals'    => $decimals,
             'learn'       => implode("\n", $course->learn),
             'certificate' => $course->certificate,
             'state'       => $course->state,
             'photo'       => $photo === null ? '' : (string) osc_get_resource_url($photo, 'preview'),
             'share'       => $this->settings->share(),
         );
+    }
+
+    /**
+     * What the details form of a new course starts with.
+     *
+     * @return array{title:string,description:string,category:int,price:string,currency:string,decimals:int,learn:string,certificate:bool,state:string,photo:string,share:int}
+     */
+    public function blank(): array
+    {
+        $currency = (string) osc_currency();
+
+        return array(
+            'title' => '', 'description' => '', 'category' => 0, 'price' => '', 'currency' => $currency, 'decimals' => Money::decimals($currency === '' ? null : $currency),
+            'learn' => '', 'certificate' => true, 'state' => '', 'photo' => '', 'share' => $this->settings->share(),
+        );
+    }
+
+    /** The teacher's share of a typed price, ready to print, or '' with no usable price. */
+    public function earning(string $price, string $currency): string
+    {
+        $micros = trim($price) === '' ? null : Money::parse($price);
+        if ($micros === null || $micros <= 0) {
+            return '';
+        }
+
+        return Money::format((int) round($micros * $this->settings->share() / 100), $currency, Money::decimals($currency === '' ? null : $currency));
     }
 
     private function mayEdit(Editor $by, int $itemId): bool
@@ -175,10 +207,11 @@ final class CourseDetails
 
     /**
      * The plugin's own checks, before core sees the form: a title, an allowed category and a price core can read.
+     * A draft keeps the category it has ($stored reads it) even when teachers may no longer pick it.
      *
      * @return array<string,string> field => message
      */
-    private function errors(array $in): array
+    private function errors(array $in, ?\Closure $stored = null): array
     {
         $errors = array();
         if (trim((string) ($in['title'] ?? '')) === '') {
@@ -188,7 +221,8 @@ final class CourseDetails
         if ($price !== '' && Money::parse($price) === null) {
             $errors['price'] = _m('Price must be a number.');
         }
-        if (!$this->settings->allows((int) ($in['category'] ?? 0))) {
+        $category = (int) ($in['category'] ?? 0);
+        if (!$this->settings->allows($category) && ($stored === null || !$this->settings->allows($category, $stored()))) {
             $errors['category'] = __('Pick a category.', 'lms');
         }
 
@@ -283,6 +317,17 @@ final class CourseDetails
     private static function actor(int $userId): Actor
     {
         return Actor::user($userId, Utils::getClientIp())->postingAs(Role::ID);
+    }
+
+    /** The name the course page shows as its teacher: the account's name. The admin can change it in the builder. */
+    private static function teacherName(int $userId): string
+    {
+        return Text::line((string) (UserStore::find($userId)['s_name'] ?? ''), Course::MAX_TEACHER);
+    }
+
+    private static function category(int $itemId): int
+    {
+        return (int) (ListingStore::find($itemId, array('fk_i_category_id'))['fk_i_category_id'] ?? 0);
     }
 
     private static function secret(int $itemId): string

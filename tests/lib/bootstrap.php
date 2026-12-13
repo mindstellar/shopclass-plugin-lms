@@ -21,6 +21,7 @@ namespace {
     });
 
     require_once __DIR__ . '/MemoryStore.php';
+    require_once __DIR__ . '/MemoryItems.php';
 
     if (!function_exists('__')) {
         function __($text, $domain = '')

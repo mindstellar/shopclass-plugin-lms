@@ -22,5 +22,5 @@ $lmsClosed = Pages::$view;
 <div class="lms-t">
     <div class="lms-t-head"><h1><?php echo osc_esc_html(__('Teaching', 'lms')); ?></h1></div>
     <p class="lms-t-quiet"><?php echo osc_esc_html(__('You no longer have the teacher role on this site, so this page is closed. Your courses stay live for their students.', 'lms')); ?>
-        <a href="<?php echo osc_esc_html((string) ($lmsClosed['contact'] ?? '')); ?>"><?php echo osc_esc_html(__('Contact us', 'lms')); ?></a> <?php echo osc_esc_html(__('if you think this is a mistake.', 'lms')); ?></p>
+        <?php echo sprintf(osc_esc_html(__('If you think this is a mistake, %s.', 'lms')), '<a href="' . osc_esc_html((string) ($lmsClosed['contact'] ?? '')) . '">' . osc_esc_html(__('contact us', 'lms')) . '</a>'); ?></p>
 </div>

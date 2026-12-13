@@ -78,6 +78,16 @@ final class Lesson
         );
     }
 
+    /** Whether a student would open it to nothing: a quiz with no question, or a lesson with no text, video or file. */
+    public function isEmpty(): bool
+    {
+        if ($this->type === self::QUIZ) {
+            return Quiz::count($this->quiz) === 0;
+        }
+
+        return trim(strip_tags($this->body)) === '' && $this->video === null && $this->files === array();
+    }
+
     /** @return array<string,mixed> */
     public function toArray(): array
     {

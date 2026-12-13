@@ -71,7 +71,7 @@ foreach (array(
 ) as $name => $value) {
     Preference::getInstance()->set($name, $value);
 }
-osc_set_preference('teacher_categories', $cat . ',' . $cooking, Plugin::PAGE);
+osc_set_preference('teacher_category_ids', $cat . ',' . $cooking, Plugin::PAGE);
 scratchdb_forget_cache();
 osc_reset_preferences();
 Plugin::reset();
@@ -139,7 +139,7 @@ $course = $fresh($id);
 pin('the course is a draft with its points and certificate', array(Course::DRAFT, array('Mix a dough', 'Shape a loaf'), true), array($course?->state, $course?->learn, $course?->certificate));
 pin('no admin mail and no approval row', array(0, 0, null, $waiting), array($fired['hook_email_admin_new_item'], $fired['hook_email_item_validation'], ListingApproval::why($id), ListingReviewQuery::waiting()));
 $read = $details->read($as($tess), $id);
-pin('read gives the form back', array('Bread at home', $cat, '25.00', 'USD', "Mix a dough\nShape a loaf", true, Course::DRAFT, 70), array($read['title'] ?? null, $read['category'] ?? null, $read['price'] ?? null, $read['currency'] ?? null, $read['learn'] ?? null, $read['certificate'] ?? null, $read['state'] ?? null, $read['share'] ?? null));
+pin('read gives the form back', array('Bread at home', $cat, '25', 'USD', "Mix a dough\nShape a loaf", true, Course::DRAFT, 70), array($read['title'] ?? null, $read['category'] ?? null, $read['price'] ?? null, $read['currency'] ?? null, $read['learn'] ?? null, $read['certificate'] ?? null, $read['state'] ?? null, $read['share'] ?? null));
 check('with the photo\'s address', str_contains((string) ($read['photo'] ?? ''), '_preview.'), (string) ($read['photo'] ?? ''));
 
 harness_section('who may not make one, and what is refused');
@@ -237,6 +237,38 @@ $course = $fresh($id);
 pin('the product and the facts change', array('Bread and butter', (string) $cooking, (string) (30 * 1000000), array('Bake'), false, Course::DRAFT), array($text($id)['s_title'] ?? '', $row($id)['fk_i_category_id'], $row($id)['i_price'], $course?->learn, $course?->certificate, $course?->state));
 pin('it stays disabled with no held-edit mail', array('0', 0), array($row($id)['b_enabled'], $fired['hook_email_admin_edited_item']));
 pin('an own draft cannot move to a closed category', array('category'), array_keys($details->save($as($tess), $id, $in(array('category' => $closed)))->errors));
+osc_set_preference('teacher_category_ids', (string) $cat, Plugin::PAGE);
+osc_reset_preferences();
+$kept = $details->save($as($tess), $id, $in(array('title' => 'Bread and butter', 'category' => $cooking, 'price' => '30', 'learn' => 'Bake', 'certificate' => false)));
+pin('a draft keeps a category teachers can no longer pick', array(true, (string) $cooking), array($kept->ok, $row($id)['fk_i_category_id']));
+osc_set_preference('teacher_category_ids', $cat . ',' . $cooking, Plugin::PAGE);
+osc_reset_preferences();
+
+// The course goes live after the first check and before the lock: the store flips it on the way into the lock.
+require_once dirname(__DIR__) . '/lib/RacingStore.php';
+$racing = new RacingStore(new KvStore());
+$racingCourses   = new Courses($racing);
+$racing->before  = static function () use ($racingCourses, $id): void {
+    $course        = $racingCourses->find($id);
+    $course->state = Course::LIVE;
+    $racingCourses->save($course);
+};
+$was    = array($text($id), $row($id));
+$raced  = (new CourseDetails($racingCourses, TeacherPolicy::real(), new TeacherSettings()))->save($as($tess), $id, $in(array('title' => 'Raced in', 'price' => '99')));
+pin('a course put live before the lock: not_found', EditResult::NOT_FOUND, $raced->code);
+pin('and the product is unchanged', $was, array($text($id), $row($id)));
+$racing->before = null;
+$back           = $racingCourses->find($id);
+$back->state    = Course::DRAFT;
+$racingCourses->save($back);
+
+$published = $details->create($as($tess), $in(array('title' => 'Paid to publish')))->courseId;
+$admin->query("UPDATE {$p}t_item SET b_enabled = 1 WHERE pk_i_id = $published");
+$was = array($text($published), $row($published));
+pin('a draft put live without enable_item (paid publish): still a draft row', Course::DRAFT, $fresh($published)?->state);
+pin('but the teacher can no longer save it', EditResult::NOT_FOUND, $details->save($as($tess), $published, $in(array('title' => 'Changed after publish')))->code);
+pin('or read it', null, $details->read($as($tess), $published));
+pin('and the product is unchanged', $was, array($text($published), $row($published)));
 
 $taraDraft = $details->create($as($tara), $in(array('title' => 'Knife skills')))->courseId;
 $live      = $details->create($as($tess), $in(array('title' => 'Sourdough')))->courseId;

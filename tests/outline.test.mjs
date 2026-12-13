@@ -76,7 +76,7 @@ function page(window = {}) {
   };
   const r1 = row(1, 'One'); const r2 = row(2, 'Two'); const r3 = row(3, 'Quiz', true);
   const s1 = section(10, 'First', [r1, r2]); const s2 = section(20, 'Second', [r3]);
-  const root = new El({ 'data-sort-root': '', 'data-msg-lesson': '%d lesson', 'data-msg-lessons': '%d lessons', 'data-msg-quiz': '%d quiz', 'data-msg-quizzes': '%d quizzes', 'data-msg-section': '%1$s moved to %2$s, position %3$d of %4$d.', 'data-msg-moved': '%1$s moved to position %2$d of %3$d.' }, [s1.el, s2.el]);
+  const root = new El({ 'data-sort-root': '', 'data-msg-counts': JSON.stringify({ lesson: ['0 lessons', '1 lesson', '2 lessons', '3 lessons'], quiz: ['0 quizzes', '1 quiz', '2 quizzes'] }), 'data-msg-section': '%1$s moved to %2$s, position %3$d of %4$d.', 'data-msg-moved': '%1$s moved to position %2$d of %3$d.' }, [s1.el, s2.el]);
   const field = new El({ 'data-outline-field': '' });
   const status = new El({ 'data-sort-status': '' });
   const form = new El({}, [field, root, status]);

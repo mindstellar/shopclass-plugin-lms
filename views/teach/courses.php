@@ -48,7 +48,7 @@ if (($view['page'] ?? '') !== 'courses') {
                         <?php $lmsLink = $row['editUrl'] !== '' ? $row['editUrl'] : $row['viewUrl']; ?>
                         <h3><?php echo $lmsLink !== '' ? '<a href="' . osc_esc_html($lmsLink) . '">' . osc_esc_html($row['title']) . '</a>' : osc_esc_html($row['title']); ?></h3>
                         <p class="lms-t-facts">
-                            <span><b><?php echo (int) $row['students']; ?></b> <?php echo osc_esc_html(_n('student', 'students', (int) $row['students'], 'lms')); ?></span>
+                            <span><?php echo osc_esc_html(sprintf(_n('%d student', '%d students', (int) $row['students'], 'lms'), (int) $row['students'])); ?></span>
                             <span><b><?php echo osc_esc_html($row['price']); ?></b></span>
                             <?php if ($row['edited'] !== '') { ?><span><?php echo osc_esc_html(sprintf(__('Edited %s', 'lms'), $row['edited'])); ?></span><?php } ?>
                         </p>

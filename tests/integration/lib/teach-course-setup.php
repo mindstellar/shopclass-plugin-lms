@@ -12,7 +12,9 @@
  * as a line starting "LMS_KEPT".
  */
 
+use mindstellar\lms\CourseDetails;
 use mindstellar\lms\Teacher\DetailsActions;
+use mindstellar\lms\Teacher\Routes;
 
 if (is_string($uploads = getenv('LMS_UPLOADS')) && $uploads !== '' && !defined('UPLOADS_PATH')) {
     define('UPLOADS_PATH', $uploads);
@@ -24,8 +26,12 @@ if (!function_exists('osc_base_path')) {
     }
 }
 if (is_string($upload = getenv('LMS_UPLOAD')) && $upload !== '') {
-    $_FILES['photo']          = json_decode($upload, true);
-    DetailsActions::$uploaded = static fn (string $path): bool => is_file($path);
+    $_FILES['photo'] = json_decode($upload, true);
+    // The test's file was not sent by PHP, so the save route runs with an upload check that accepts any file.
+    osc_remove_hook(Routes::COURSE_SAVE, array(DetailsActions::class, 'handle'));
+    osc_add_hook(Routes::COURSE_SAVE, static function (): void {
+        (new DetailsActions(CourseDetails::real(), static fn () => osc_csrf_check(), static fn (string $path): bool => is_file($path)))->respond();
+    });
 }
 if (is_string($kept = getenv('LMS_KEPT')) && $kept !== '') {
     Session::getInstance()->_set('lms_teach_form', json_decode($kept, true));

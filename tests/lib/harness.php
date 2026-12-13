@@ -15,6 +15,14 @@ $GLOBALS['okCount']    = $GLOBALS['okCount'] ?? 0;
 $GLOBALS['failCount']  = $GLOBALS['failCount'] ?? 0;
 $GLOBALS['failLabels'] = $GLOBALS['failLabels'] ?? array();
 
+// A test that dies on an error still prints a FAIL line that says where it stopped.
+register_shutdown_function(static function (): void {
+    $error = error_get_last();
+    if ($error !== null && in_array($error['type'], array(E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR), true)) {
+        echo "FAIL  the test stopped: " . strtok((string) $error['message'], "\n") . ' (' . basename((string) $error['file']) . ':' . $error['line'] . ")\n";
+    }
+});
+
 /**
  * Path of a core class file given its old path under oc-includes/osclass/classes/. Core 7.1 keeps
  * the classes in oc-includes/classes/<feature>/; older cores keep the old folder.

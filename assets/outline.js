@@ -21,13 +21,16 @@
 
     function say(text) { if (status) { status.textContent = text; } }
 
+    var counts = {};
+    try { counts = JSON.parse(root.dataset.msgCounts || '{}'); } catch (e) { counts = {}; }
+    function counted(kind, n) { return (counts[kind] && counts[kind][n]) || String(n); }
+
     function tally(section) {
         var items = itemsOf(section);
         var quizzes = items.filter(function (li) { return li.hasAttribute('data-quiz'); }).length;
         var lessons = items.length - quizzes;
-        var d = root.dataset;
-        var text = fmt(lessons === 1 ? d.msgLesson : d.msgLessons, [lessons]);
-        if (quizzes > 0) { text += ' · ' + fmt(quizzes === 1 ? d.msgQuiz : d.msgQuizzes, [quizzes]); }
+        var text = counted('lesson', lessons);
+        if (quizzes > 0) { text += ' · ' + counted('quiz', quizzes); }
         return text;
     }
 

@@ -21,7 +21,7 @@ use mindstellar\lms\Plugin;
  */
 final class Role
 {
-    public const ID = 'teacher';
+    public const ID = 'lms_teacher';
 
     /** The route of the Teaching home, where a holder starts. */
     public const HOME = 'lms-teach';

@@ -8,9 +8,9 @@
 (function () {
     'use strict';
 
-    // The lines of the learn box: trimmed, empty ones dropped, at most max.
-    function learnLines(text, max) {
-        return String(text || '').split(/\r\n|\r|\n/).map(function (line) { return line.trim(); })
+    // The lines of the learn box: trimmed, cut at width characters, empty ones dropped, at most max. The server decides what is saved.
+    function learnLines(text, max, width) {
+        return String(text || '').split(/\r\n|\r|\n/).map(function (line) { return Array.from(line.trim()).slice(0, width || 140).join('').trim(); })
             .filter(function (line) { return line !== ''; }).slice(0, max);
     }
 
@@ -46,6 +46,7 @@
     if (!root) { return; }
     var data = root.dataset;
     var max = parseInt(data.maxLearn, 10) || 8;
+    var width = parseInt(data.maxLearnLine, 10) || 140;
 
     function el(tag, attrs, text) {
         var node = document.createElement(tag);
@@ -61,12 +62,12 @@
         var add = el('button', { type: 'button', 'class': 'lms-t-add' }, data.add);
         var sync = function () {
             var values = Array.prototype.map.call(box.querySelectorAll('input'), function (i) { return i.value; });
-            learn.value = learnLines(values.join('\n'), max).join('\n');
+            learn.value = learnLines(values.join('\n'), max, width).join('\n');
             add.hidden = box.querySelectorAll('input').length >= max;
         };
         var addRow = function (value) {
             var row = el('div', { 'class': 'lms-t-learn-row' });
-            var input = el('input', { type: 'text', maxlength: '140', placeholder: data.example });
+            var input = el('input', { type: 'text', maxlength: String(width), placeholder: data.example });
             input.value = value;
             var x = el('button', { type: 'button', 'class': 'lms-t-x', 'aria-label': data.remove }, '×');
             input.addEventListener('input', sync);
@@ -77,7 +78,7 @@
             sync();
             return input;
         };
-        var lines = learnLines(learn.value, max);
+        var lines = learnLines(learn.value, max, width);
         (lines.length ? lines : ['']).forEach(addRow);
         add.addEventListener('click', function () { addRow('').focus(); });
         box.appendChild(add);

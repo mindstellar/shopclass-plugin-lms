@@ -32,8 +32,6 @@ if ($view === null) {
     return;
 }
 $base = osc_plugin_url(dirname(__DIR__, 2) . '/index.php') . 'assets/';
-osc_register_style('lms-teach-outline', osc_asset_url_versioned($base . 'teach-outline.css'));
-osc_enqueue_style('lms-teach-outline');
 osc_register_script('lms-teach-outline', osc_asset_url_versioned($base . 'outline.js'));
 osc_enqueue_script('lms-teach-outline');
 $lmsTitle = osc_esc_html($view['title']);
@@ -55,14 +53,12 @@ $lmsTitle = osc_esc_html($view['title']);
         <?php } else { ?>
             <p class="lms-t-quiet lms-t-lead"><?php echo osc_esc_html(__('Use the arrows to change the order, then save it. Students see lessons in this order.', 'lms')); ?></p>
         <?php } ?>
+        <p class="lms-t-quiet"><?php echo osc_esc_html(__('Here you set the sections, titles and order. The site owner adds the lesson text, video and quiz questions before the course goes live.', 'lms')); ?></p>
         <div class="lms-t-outline">
             <div class="lms-t-sections" data-sort-root
                  data-msg-moved="<?php echo osc_esc_html(__('%1$s moved to position %2$d of %3$d.', 'lms')); ?>"
                  data-msg-section="<?php echo osc_esc_html(__('%1$s moved to %2$s, position %3$d of %4$d.', 'lms')); ?>"
-                 data-msg-lessons="<?php echo osc_esc_html(__('%d lessons', 'lms')); ?>"
-                 data-msg-quizzes="<?php echo osc_esc_html(__('%d quizzes', 'lms')); ?>"
-                 data-msg-lesson="<?php echo osc_esc_html(__('%d lesson', 'lms')); ?>"
-                 data-msg-quiz="<?php echo osc_esc_html(__('%d quiz', 'lms')); ?>">
+                 data-msg-counts="<?php echo osc_esc_html($view['counts']); ?>">
                 <?php foreach ($view['sections'] as $section) {
                     $sid = (int) $section['id']; ?>
                     <section class="lms-t-secbox" data-sort-section data-section="<?php echo $sid; ?>">

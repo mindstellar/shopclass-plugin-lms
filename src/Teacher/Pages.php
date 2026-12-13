@@ -14,7 +14,6 @@ declare(strict_types=1);
 namespace mindstellar\lms\Teacher;
 
 use mindstellar\lms\Front\Pages as FrontPages;
-use mindstellar\lms\Plugin;
 
 /**
  * The init hook of the teacher pages. It reads the role and the owner from the database, then redirects,
@@ -27,18 +26,20 @@ final class Pages
     /** What the view files print; null on a page that has none. */
     public static ?array $view = null;
 
-    /** Replaces the policy and the rows in tests. */
-    public static ?TeacherPolicy $policy = null;
-    public static ?CourseRows $rows      = null;
+    public function __construct(private TeacherPolicy $policy, private CourseRows $rows)
+    {
+    }
+
+    public static function real(): self
+    {
+        $policy = TeacherPolicy::real();
+
+        return new self($policy, CourseRows::real($policy));
+    }
 
     public static function register(): void
     {
         osc_add_hook('init', array(self::class, 'prepare'));
-    }
-
-    public static function policy(): TeacherPolicy
-    {
-        return self::$policy ??= TeacherPolicy::real();
     }
 
     /** The init hook: only the teacher pages do anything. */
@@ -50,7 +51,7 @@ final class Pages
         }
         FrontPages::noStore();
         $userId = osc_is_web_user_logged_in() ? (int) osc_logged_user_id() : 0;
-        $out    = self::resolve($route, \Params::getParamInt('id'), $userId, \Params::getParamInt('iPage'));
+        $out    = self::real()->resolve($route, \Params::getParamInt('id'), $userId, \Params::getParamInt('iPage'));
         if ($out['kind'] === 'redirect') {
             if (($out['flash'] ?? '') !== '') {
                 osc_add_flash_info_message($out['flash']);
@@ -63,9 +64,14 @@ final class Pages
             FrontPages::notFound();
         }
         self::$view = $out['view'];
-        $base       = osc_plugin_url(dirname(__DIR__, 2) . '/index.php') . 'assets/';
+        // Styles print in the header, before the view runs, so each page's sheet is queued here.
+        $base = osc_plugin_url(dirname(__DIR__, 2) . '/index.php') . 'assets/';
         osc_register_style('lms-teach', osc_asset_url_versioned($base . 'teach.css'));
         osc_enqueue_style('lms-teach');
+        if ($route === Routes::OUTLINE) {
+            osc_register_style('lms-teach-outline', osc_asset_url_versioned($base . 'teach-outline.css'));
+            osc_enqueue_style('lms-teach-outline');
+        }
     }
 
     /**
@@ -73,52 +79,47 @@ final class Pages
      *
      * @return array{kind:string,to?:string,flash?:string,view?:array<string,mixed>} kind is "show", "redirect" or "not_found"
      */
-    public static function resolve(string $route, int $id, int $userId, int $number = 1): array
+    public function resolve(string $route, int $id, int $userId, int $number = 1): array
     {
         if ($userId < 1) {
             return array('kind' => 'redirect', 'to' => (string) osc_user_login_url(Routes::url($route, in_array($route, array(Routes::COURSE, Routes::OUTLINE), true) ? array('id' => $id) : array())));
         }
-        $policy = self::policy();
-        if ($policy->closed($userId)) {
+        if ($this->policy->closed($userId)) {
             return array('kind' => 'show', 'view' => array('page' => 'closed', 'contact' => (string) osc_contact_url()));
         }
-        if (!$policy->isTeacher($userId)) {
+        if (!$this->policy->isTeacher($userId)) {
             return array('kind' => 'not_found');
         }
-        $rows = self::$rows ?? CourseRows::real($policy);
         switch ($route) {
             case Routes::HOME:
-                return array('kind' => 'show', 'view' => (new Home($rows))->build($userId));
+                return array('kind' => 'show', 'view' => (new Home($this->rows))->build($userId));
             case Routes::COURSES:
-                return array('kind' => 'show', 'view' => self::list($rows, $userId, $number));
+                return array('kind' => 'show', 'view' => $this->list($userId, $number));
             case Routes::COURSE:
             case Routes::OUTLINE:
                 if ($id === 0 && $route === Routes::COURSE) {
                     return array('kind' => 'show', 'view' => array('page' => 'course', 'id' => 0));
                 }
-                $course = $policy->owns($userId, $id) ? Plugin::courses()->find($id) : null;
-                if ($course === null) {
-                    return array('kind' => 'not_found');
-                }
-                if (!$policy->mayEdit($userId, $course)) {
-                    return array('kind' => 'redirect', 'to' => Routes::url(Routes::COURSES), 'flash' => __('This course is live. It cannot be edited here.', 'lms'));
-                }
 
-                return array('kind' => 'show', 'view' => array('page' => $route === Routes::COURSE ? 'course' : 'outline', 'id' => $id));
+                return match ($this->policy->verdict($userId, $id)) {
+                    TeacherPolicy::EDIT   => array('kind' => 'show', 'view' => array('page' => $route === Routes::COURSE ? 'course' : 'outline', 'id' => $id)),
+                    TeacherPolicy::LOCKED => array('kind' => 'redirect', 'to' => Routes::url(Routes::COURSES), 'flash' => __('This course is live. It cannot be edited here.', 'lms')),
+                    default               => array('kind' => 'not_found'),
+                };
         }
 
         return array('kind' => 'not_found');
     }
 
     /** @return array<string,mixed> */
-    private static function list(CourseRows $rows, int $userId, int $number): array
+    private function list(int $userId, int $number): array
     {
         $now  = max(1, $number);
-        $page = $rows->page($userId, self::PER_PAGE, ($now - 1) * self::PER_PAGE);
+        $page = $this->rows->page($userId, self::PER_PAGE, ($now - 1) * self::PER_PAGE);
         $last = max(1, (int) ceil($page['total'] / self::PER_PAGE));
         if ($now > $last) {
             $now  = $last;
-            $page = $rows->page($userId, self::PER_PAGE, ($now - 1) * self::PER_PAGE);
+            $page = $this->rows->page($userId, self::PER_PAGE, ($now - 1) * self::PER_PAGE);
         }
 
         return array(

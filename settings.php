@@ -99,9 +99,9 @@ return array(
             'fields' => array(
                 array(
                     'type'    => 'text',
-                    'name'    => 'teacher_share',
+                    'name'    => 'teacher_share_percent',
                     'label'   => __('Teacher\'s share', 'lms'),
-                    'help'    => __('What a teacher gets from each sale, after discounts and without tax. Changing it never changes past sales.', 'lms'),
+                    'help'    => __('What a teacher will get from each sale, after discounts and without tax. Teachers see it as their planned share; nothing is paid out yet.', 'lms'),
                     'suffix'  => '%',
                     'width'   => 'num',
                     'attrs'   => array('inputmode' => 'numeric'),
@@ -127,7 +127,7 @@ return array(
                 ),
                 array(
                     'type'     => 'hidden',
-                    'name'     => 'teacher_categories',
+                    'name'     => 'teacher_category_ids',
                     'default'  => '',
                     'collect'  => static fn (): string => TeacherSettings::listFrom(
                         \Params::getParamArray('teacher_category_pick'),

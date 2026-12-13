@@ -34,31 +34,32 @@ final class TeacherSettings
     /** The teacher's share in percent. A stored value out of range reads as the default. */
     public function share(): int
     {
-        $stored = trim((string) osc_get_preference('teacher_share', Plugin::PAGE));
+        $stored = trim((string) osc_get_preference('teacher_share_percent', Plugin::PAGE));
 
         return self::shareError($stored) === null && $stored !== '' ? (int) $stored : self::DEFAULT_SHARE;
     }
 
     /**
      * The categories a teacher may pick, id => name, in tree order. A ticked category that is
-     * disabled or gone is left out; nothing ticked offers every enabled one.
+     * disabled or gone is left out; nothing ticked offers every enabled one. $keep is a draft's own
+     * category, offered while it is enabled even when it is no longer ticked.
      *
      * @return array<int,string>
      */
-    public function categories(): array
+    public function categories(int $keep = 0): array
     {
         $all    = $this->everyCategory();
-        $ticked = self::ids((string) osc_get_preference('teacher_categories', Plugin::PAGE));
+        $ticked = self::ticked();
         if ($ticked === array()) {
             return $all;
         }
 
-        return array_intersect_key($all, array_flip($ticked));
+        return array_intersect_key($all, array_flip(array_merge($ticked, array($keep))));
     }
 
-    public function allows(int $categoryId): bool
+    public function allows(int $categoryId, int $keep = 0): bool
     {
-        return isset($this->categories()[$categoryId]);
+        return isset($this->categories($keep)[$categoryId]);
     }
 
     /**
@@ -78,7 +79,7 @@ final class TeacherSettings
      */
     public static function ticked(): array
     {
-        return self::ids((string) osc_get_preference('teacher_categories', Plugin::PAGE));
+        return self::ids((string) osc_get_preference('teacher_category_ids', Plugin::PAGE));
     }
 
     /** The error for a typed share, or null when it is a whole number from 0 to 100 (or empty: the default applies). */
