@@ -100,6 +100,11 @@ final class Course
         return in_array($this->state, [self::CHANGES, self::WAITING_EDIT, self::REFUSED_EDIT], true);
     }
 
+    public function canDiscard(): bool
+    {
+        return $this->hasDraft() && !$this->waiting();
+    }
+
     public function pendingChanges(): bool
     {
         return $this->waiting() || $this->hasDraft();

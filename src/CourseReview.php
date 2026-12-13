@@ -189,7 +189,8 @@ final class CourseReview
     public function withdraw(Editor $by, int $id): EditResult
     {
         return $this->locked($id, function (Course $course) use ($by): EditResult {
-            if (!$this->waiting($course, $by->userId(), $course->submittedAt)) {
+            $teacher = $by->userId();
+            if (($this->submission($course)['teacher'] ?? null) !== $teacher || !$this->policy->isTeacher($teacher)) {
                 return self::missing();
             }
             return $this->returnDraft($course);
@@ -228,7 +229,7 @@ final class CourseReview
     /** When a role is revoked, only the admin can clear an abandoned copy. */
     public function abandoned(Course $course): bool
     {
-        if (!$course->hasDraft() || $course->waiting()) {
+        if (!$course->canDiscard()) {
             return false;
         }
         $row = ListingStore::find($course->itemId, ['fk_i_user_id']);
@@ -240,7 +241,7 @@ final class CourseReview
     {
         return $this->locked($id, function (Course $course) use ($by, $id): EditResult {
             $allowed = $by->isAdmin() ? $this->abandoned($course) : $this->policy->mayEdit($by->userId(), $course);
-            if (!$allowed || !$course->hasDraft() || $course->waiting()) {
+            if (!$allowed || !$course->canDiscard()) {
                 return self::missing();
             }
             $this->drafts->clear($this->drafts->course($course));
@@ -278,9 +279,9 @@ final class CourseReview
         }
 
         return $this->locked($id, function (Course $live) use ($id, $adminId, $at, $note, $price): EditResult {
-            $submission = $this->store->get(self::GROUP, (string) $id);
+            $submission = $this->submission($live);
             $teacher = (int) ($submission['teacher'] ?? 0);
-            if (!$this->waiting($live, $teacher, $at)) {
+            if ($submission === null || $live->submittedAt !== $at || !$this->policy->isTeacher($teacher)) {
                 return self::missing();
             }
             if ($note === null) {
@@ -300,11 +301,18 @@ final class CourseReview
         });
     }
 
-    private function waiting(Course $course, int $teacher, string $at): bool
+    /** Only the queued revision from the current owner may be previewed or decided. */
+    public function submission(Course $course): ?array
     {
-        return $course->waiting() && $at !== '' && $course->submittedAt === $at
-            && $this->policy->isTeacher($teacher) && $this->policy->owns($teacher, $course->itemId)
-            && ($this->store->get(self::GROUP, (string) $course->itemId)['teacher'] ?? null) === $teacher;
+        if (!$course->waiting() || $course->submittedAt === '') {
+            return null;
+        }
+        $row = $this->store->get(self::GROUP, (string) $course->itemId);
+        if (($row['at'] ?? null) !== $course->submittedAt || !$this->policy->owns((int) ($row['teacher'] ?? 0), $course->itemId)) {
+            return null;
+        }
+
+        return $row;
     }
 
     private function release(Course $live, int $adminId, string $price = ''): EditResult

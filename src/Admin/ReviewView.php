@@ -43,14 +43,10 @@ final readonly class ReviewView
         }
         $review = CourseReview::real();
         $course = $review->course($id);
-        if (!$course?->waiting()) {
+        if ($course === null || $review->submission($course) === null) {
             return null;
         }
         $teacher = CourseList::withTeachers(array($course))[$id] ?? array();
-        $row = Plugin::store()->get(CourseReview::GROUP, (string) $id);
-        if (empty($teacher['owner']) || ($row['teacher'] ?? null) !== $teacher['owner'] || ($row['at'] ?? null) !== $course->submittedAt) {
-            return null;
-        }
         $details = $review->details($id);
         if ($details === null) {
             return null;

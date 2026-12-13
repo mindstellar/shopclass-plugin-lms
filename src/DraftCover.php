@@ -18,6 +18,7 @@ use mindstellar\lms\Admin\Screens;
 use mindstellar\lms\Front\Pages;
 use mindstellar\lms\Teacher\Routes;
 use mindstellar\lms\Teacher\TeacherPolicy;
+use mindstellar\utility\FileSystem;
 use mindstellar\storage\UploadMimes;
 
 /** Private photos are stored under random names. Only the preview route sends them to a browser. */
@@ -61,12 +62,9 @@ final class DraftCover
         if (osc_is_web_user_logged_in() && in_array($policy->verdict((int) osc_logged_user_id(), $id), [TeacherPolicy::EDIT, TeacherPolicy::WAITING], true)) {
             return true;
         }
-        if (!Screens::allowed() || !Plugin::courses()->find($id)?->waiting()) {
-            return false;
-        }
-        $submission = Plugin::store()->get(CourseReview::GROUP, (string) $id);
+        $course = Screens::allowed() ? Plugin::courses()->find($id) : null;
 
-        return $policy->owns((int) ($submission['teacher'] ?? 0), $id);
+        return $course !== null && CourseReview::real()->submission($course) !== null;
     }
 
     /** The listing service writes image variants beside its input file and consumes that input. */
@@ -105,9 +103,11 @@ final class DraftCover
         if (is_link(rtrim($dir, '/')) || (!is_dir($dir) && !@mkdir($dir, 0700) && !is_dir($dir))) {
             return null;
         }
-        $rules = "<IfModule mod_authz_core.c>\nRequire all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\nDeny from all\n</IfModule>\n";
-        $access = $dir . '.htaccess';
-        if (is_link($access) || (!is_file($access) && @file_put_contents($access, $rules, LOCK_EX) !== strlen($rules))) {
+        if (is_link($dir . '.htaccess') || is_link($dir . 'index.php')) {
+            return null;
+        }
+        FileSystem::protectFolder($dir);
+        if (!is_file($dir . '.htaccess') || !filesize($dir . '.htaccess')) {
             return null;
         }
         $key = self::DIRECTORY . $id . '-' . bin2hex(random_bytes(16)) . '.image';
@@ -154,7 +154,9 @@ final class DraftCover
                 @unlink($file->getPathname());
             }
         }
-        if (scandir($dir) === ['.', '..', '.htaccess'] && !is_link($dir . '/.htaccess')) {
+        if (scandir($dir) === ['.', '..', '.htaccess', 'index.php']
+            && !is_link($dir . '/.htaccess') && !is_link($dir . '/index.php')) {
+            @unlink($dir . '/index.php');
             @unlink($dir . '/.htaccess');
             @rmdir($dir);
         }
