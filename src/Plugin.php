@@ -86,6 +86,7 @@ final class Plugin
             DbEnrolmentStore::drop();
             MigrationRunner::forPlugin(self::FOLDER)->forget();
         }
+        DraftCover::uninstall();
         foreach (array(Course::GROUP, Lesson::GROUP, DraftStore::GROUP, CourseReview::GROUP, KvStore::META, self::DEMO_GROUP) as $group) {
             self::store()->deleteGroup($group);
         }

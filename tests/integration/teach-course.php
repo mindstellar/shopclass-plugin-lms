@@ -24,16 +24,19 @@ register_shutdown_function(static function () use ($lmsPlugins, $lmsUploads): vo
     exec('rm -rf ' . escapeshellarg($lmsUploads));
 });
 define('PLUGINS_PATH', $lmsPlugins);
+define('UPLOADS_PATH', $lmsUploads . 'uploads/');
 
 require_once __DIR__ . '/lib/boot.php';
 require_once __DIR__ . '/lib/teacher-kit.php';
 require_once __DIR__ . '/lib/route-url.php';
 require_once __DIR__ . '/lib/teach-request.php';
+require_once __DIR__ . '/lib/cover-request.php';
 
 use mindstellar\listing\PhotoStore;
 use mindstellar\lms\Course;
 use mindstellar\lms\CourseReview;
 use mindstellar\lms\Courses;
+use mindstellar\lms\DraftCover;
 use mindstellar\lms\KvStore;
 use mindstellar\lms\Lesson;
 use mindstellar\lms\Plugin;
@@ -42,6 +45,12 @@ use mindstellar\lms\Teacher\Routes;
 $database = 'osc_lms_teach_course_' . getmypid();
 $admin    = lms_boot($database);
 ini_set('display_errors', 'stderr');
+if (!function_exists('osc_base_path')) {
+    function osc_base_path(): string
+    {
+        return ABS_PATH;
+    }
+}
 $p = DB_TABLE_PREFIX;
 
 Plugin::upgrade();
@@ -208,16 +217,63 @@ $r = teachc($tess, 'lms-teach-review', '', 'POST', true, $withdraw);
 pin('the owner takes it back', array(302, Course::DRAFT), array($r['status'], $course($id)?->state));
 
 harness_section('a teacher edits a live course');
-$r = teachc($tess, Routes::COURSE_SAVE, '', 'POST', true, $fields(array('id' => (string) $live, 'title' => 'New title')), $jpeg(), [], $lmsUploads . 'uploads/');
-pin('the shop still shows the approved title', array(302, 'Sourdough'), array($r['status'], $text($live)['s_title']));
+$changed = $fields(['id' => (string) $live, 'title' => 'New title']);
+$cover = $jpeg();
+$digest = hash_file('sha256', $cover['tmp_name']);
+$r = teachc($tess, Routes::COURSE_SAVE, '', 'POST', true, $changed, $cover, [], UPLOADS_PATH);
+pin('the shop still shows the approved title', [302, 'Sourdough'], [$r['status'], $text($live)['s_title']]);
+$draft = static fn (): array => (new KvStore())->get('lms_draft', 'c' . $live) ?? [];
+$key = $draft()['product']['cover'] ?? '';
+check('only a relative cover path is stored', str_starts_with($key, '.lms-covers/') && is_file(UPLOADS_PATH . $key));
+pin('a stored key is restricted to its course', null, DraftCover::path($taraC, $key));
+pin('a stored key cannot point outside the cover folder', null, DraftCover::path($live, '.lms-covers/../' . basename($key)));
+check('the draft holds no image bytes', strlen(json_encode($draft())) < 2048 && (new KvStore())->get('lms_draft', 'p' . $live) === null);
+$image = lms_cover_request($live, $tess);
+pin('the teacher receives the original cover', [200, $digest], [$image['status'], $image['body']]);
+check('the image is never cached', in_array('Cache-Control: private, no-store', $image['sent'], true));
+pin('a guest cannot see the cover', 404, lms_cover_request($live, 0)['status']);
+pin('another teacher cannot see the cover', 404, lms_cover_request($live, $tara)['status']);
+pin('an admin cannot see an unsent cover', 404, lms_cover_request($live, 0, $boss)['status']);
+teachc($tess, Routes::COURSE_SAVE, '', 'POST', true, $changed, [], [], UPLOADS_PATH);
+pin('saving text keeps the cover', $digest, lms_cover_request($live, $tess)['body']);
+teachc($tess, Routes::COURSE_SAVE, '', 'POST', true, $changed, $jpeg(), [], UPLOADS_PATH);
+check('a replacement removes the previous file', $key !== '' && !file_exists(UPLOADS_PATH . $key));
+$key = $draft()['product']['cover'] ?? '';
 $r = teachc($tess, Routes::COURSE, (string) $live);
-check('the cover stays private', $photos($live) === 0 && str_contains($r['body'], 'data:image/jpeg;base64,'));
+check('the cover stays private', $photos($live) === 0 && str_contains($r['body'], 'lms-teach-cover') && !str_contains($r['body'], 'data:image/')
+    && !str_contains($r['body'], $key));
 check('the teacher sees the new title and can discard it', str_contains($r['body'], 'New title') && str_contains($r['body'], 'Discard changes'));
-$r = teachc($tess, 'lms-teach-review', '', 'POST', true, array('id' => (string) $live, 'do' => 'discard'));
+$r = teachc($tess, 'lms-teach-review', '', 'POST', true, array('id' => (string) $live, 'do' => 'discard'), [], [], UPLOADS_PATH);
 pin('discard restores the live course', array(302, Course::LIVE), array($r['status'], $course($live)?->state));
 $r = teachc($tess, Routes::COURSE, (string) $live);
-check('discard removes the pending cover', !str_contains($r['body'], 'data:image/jpeg;base64,'));
+check('discard removes the pending cover', $key !== '' && !file_exists(UPLOADS_PATH . $key) && !str_contains($r['body'], 'lms-teach-cover'));
 check('the new title is gone', str_contains($r['body'], 'Sourdough') && !str_contains($r['body'], 'New title'));
+
+harness_section('review a cover');
+$photoCourse = lms_teacher_draft($tess, $cat, 'Pastry');
+$pastry = Plugin::courses()->find($photoCourse);
+$pastry->state = Course::LIVE;
+$intro = Plugin::lessons()->create($photoCourse, Lesson::LESSON, 'Pastry');
+$intro->body = '<p>Roll out the dough.</p>';
+Plugin::lessons()->save($intro);
+$pastry->sections = [['id' => Plugin::store()->nextId(), 'title' => 'Basics', 'items' => [$intro->id]]];
+Plugin::courses()->save($pastry);
+(new \mindstellar\listing\ListingService())->enable($photoCourse);
+$cover = $jpeg();
+$digest = hash_file('sha256', $cover['tmp_name']);
+$send = $fields(['id' => (string) $photoCourse, 'send' => '1']);
+teachc($tess, Routes::COURSE_SAVE, '', 'POST', true, $send, $cover, [], UPLOADS_PATH);
+$submitted = $course($photoCourse);
+pin('the submission contains a cover', Course::WAITING, $submitted->state);
+$pending = (new KvStore())->get('lms_draft', 'c' . $photoCourse)['product']['cover'] ?? '';
+$mod = api_admin_seed_admin($admin, 'mod', true);
+pin('an admin can preview the submitted cover', $digest, lms_cover_request($photoCourse, 0, $boss)['body']);
+pin('a moderator cannot preview the submitted cover', 404, lms_cover_request($photoCourse, 0, $mod)['status']);
+pin('the owner can preview while waiting', $digest, lms_cover_request($photoCourse, $tess)['body']);
+$result = CourseReview::real()->approve($photoCourse, $boss, $submitted->submittedAt);
+pin('approval applies the cover to the product', [true, 1], [$result->ok, $photos($photoCourse)]);
+check('approval removes the private file', $pending !== '' && !file_exists(UPLOADS_PATH . $pending));
+pin('the preview closes', 404, lms_cover_request($photoCourse, 0, $boss)['status']);
 
 harness_section('a refused draft stays private when the setting changes');
 $entry = Plugin::lessons()->create($live, Lesson::LESSON, 'Rising');
@@ -261,5 +317,15 @@ teachc($tess, Routes::COURSE_SAVE, '', 'POST', true, $stale + ['private_copy' =>
 pin('a stale draft save cannot publish', 'Sourdough for beginners', $text($live)['s_title']);
 teachc($tess, Routes::COURSE_SAVE, '', 'POST', true, $fields(['id' => (string) $live, 'title' => 'Unexpected files']), ['dg_files' => ['error' => [UPLOAD_ERR_OK]]]);
 pin('only a cover photo may accompany the form', 'Sourdough for beginners', $text($live)['s_title']);
+
+harness_section('removing cover files');
+$source = $jpeg()['tmp_name'];
+$cover = DraftCover::store($live, $source);
+$other = UPLOADS_PATH . '.lms-covers/' . $live . '-' . bin2hex(random_bytes(16)) . '.image';
+symlink($source, $other);
+pin('a stored symlink is never read', null, DraftCover::path($live, '.lms-covers/' . basename($other)));
+Plugin::uninstall();
+check('uninstall removes pending covers only', $cover !== null && !file_exists(UPLOADS_PATH . $cover) && is_link($other) && is_file($source));
+unlink($other);
 
 exit(harness_result());

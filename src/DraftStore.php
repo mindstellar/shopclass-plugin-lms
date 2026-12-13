@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace mindstellar\lms;
 
 use mindstellar\currency\Money;
+use mindstellar\database\Db;
 
 /**
  * One private outline and product change per course. Lessons use the live row until the teacher changes them.
@@ -53,10 +54,21 @@ final class DraftStore
 
     public function save(Course $course): void
     {
-        $this->store->set(self::GROUP, 'c' . $course->itemId, [
-            'course' => $course->toArray(),
-            'product' => $this->pendingProduct ?? $this->store->get(self::GROUP, 'c' . $course->itemId)['product'] ?? null,
-        ]);
+        $id = $course->itemId;
+        $old = $this->store->get(self::GROUP, 'c' . $id)['product'] ?? null;
+        $product = $this->pendingProduct ?? $old;
+        if (isset($old['cover'])) {
+            $product['cover'] ??= $old['cover'];
+        }
+        $this->store->set(self::GROUP, 'c' . $id, ['course' => $course->toArray(), 'product' => $product]);
+        if (isset($old['cover']) && $old['cover'] !== $product['cover']) {
+            Db::afterCommit(static fn () => DraftCover::remove($id, $old['cover']));
+        }
+    }
+
+    public function cover(int $id): string
+    {
+        return (string) ($this->store->get(self::GROUP, 'c' . $id)['product']['cover'] ?? '');
     }
 
     public function product(int $itemId): ?array
@@ -67,18 +79,11 @@ final class DraftStore
         }
         $product['price'] = CourseDetails::priceInput($product['priceMicros'] ?? null, Money::decimals());
         unset($product['priceMicros']);
-        $image = $this->store->get(self::GROUP, 'p' . $itemId);
-        if (is_string($image)) {
-            $product['photo'] = $image;
+        if (isset($product['cover'])) {
+            $product['photo'] = DraftCover::url($itemId);
         }
 
         return $product;
-    }
-
-    /** Lesson and outline edits should never have to load the cover. */
-    public function saveCover(int $itemId, string $image): void
-    {
-        $this->store->set(self::GROUP, 'p' . $itemId, $image);
     }
 
     public function lesson(int $id): ?Lesson
@@ -116,7 +121,10 @@ final class DraftStore
         foreach ($this->changed($draft) as $lesson) {
             $this->removeLesson($lesson->id);
         }
-        $this->store->delete(self::GROUP, 'p' . $draft->itemId);
+        $cover = $this->cover($draft->itemId);
+        if ($cover !== '') {
+            Db::afterCommit(static fn () => DraftCover::remove($draft->itemId, $cover));
+        }
         $this->store->delete(self::GROUP, 'c' . $draft->itemId);
     }
 }

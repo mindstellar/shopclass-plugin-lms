@@ -16,6 +16,7 @@ namespace mindstellar\lms\Teacher;
 use mindstellar\lms\Course;
 use mindstellar\lms\CourseDetails;
 use mindstellar\lms\CourseReview;
+use mindstellar\lms\DraftCover;
 use mindstellar\lms\Editor;
 use mindstellar\lms\EditResult;
 use mindstellar\lms\Front\Pages as FrontPages;
@@ -232,10 +233,8 @@ final class DetailsActions
         }
         $path = is_string($file['tmp_name'] ?? null) ? $file['tmp_name'] : '';
         $ok   = $error === UPLOAD_ERR_OK && $path !== '' && ($this->uploaded)($path);
-        // Core reads the type from the file's name, and PHP's temporary name has none, so the photo is copied under the typed one.
-        $ext  = strtolower((string) preg_replace('/[^A-Za-z0-9]/', '', pathinfo((string) ($file['name'] ?? ''), PATHINFO_EXTENSION)));
-        $copy = $ok ? sys_get_temp_dir() . '/lms-photo-' . bin2hex(random_bytes(8)) . ($ext !== '' ? '.' . substr($ext, 0, 5) : '') : '';
-        if ($ok && @copy($path, $copy)) {
+        $copy = $ok ? DraftCover::workingCopy($path) : null;
+        if ($copy !== null) {
             return array($copy, '');
         }
 
