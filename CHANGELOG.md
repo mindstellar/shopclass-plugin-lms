@@ -3,6 +3,9 @@
 ## 1.0.0-beta3
 
 ### New
+- Teachers can edit lessons and quizzes and send courses for approval.
+- Admins can preview submissions, set the final price and return a course with a note.
+- Changes to live courses wait for approval by default. Admins can allow immediate edits.
 - Teachers make their own courses in My account: the Teacher role, Teaching, Courses I teach, course details, and the order of sections, lessons and quizzes.
 - Settings, Teachers: the teacher's share and the categories teachers can post in.
 - A teacher's course description keeps bold, lists and links.
