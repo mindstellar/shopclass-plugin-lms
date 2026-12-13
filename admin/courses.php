@@ -30,10 +30,12 @@ $listUrl = osc_route_admin_url(Screens::COURSES);
 $tab     = Params::getParamEnum('tab', CourseList::TABS, 'all');
 $find    = trim(Params::getParamString('q'));
 $adding  = Params::getParamInt('add') === 1;
-$courses = CourseList::catalogue();
+$waiting = $tab === 'waiting';
+$courses = $waiting ? CourseList::waiting() : CourseList::catalogue();
 $facts   = CourseList::withTeachers($courses);
 $view    = CourseList::view($courses, $facts, $tab, $find, Params::getParamInt('iPage', 1));
-$adding  = $adding || $courses === array();
+$empty   = !$waiting && $courses === array();
+$adding  = $adding || $empty;
 
 if (!osc_is_shop_mode()) {
     osc_admin_callout('warning', __('Courses are products of a shop. Switch this site to shop mode to use them.', 'lms'));
@@ -77,7 +79,7 @@ if ($adding) {
     <?php }
     osc_admin_panel_close();
 }
-if ($courses === array()) { ?>
+if ($empty) { ?>
     <p class="lms-muted lms-quiet"><?php _e('No courses yet. A course shows here once you add it from a product.', 'lms'); ?></p>
     <?php
     return;
@@ -87,7 +89,7 @@ $base = static fn (array $args): string => $args === array() ? $listUrl : $listU
 $chip = static function (string $key, string $label) use ($tab, $find, $view, $base): array {
     return array(
         'label'  => $label,
-        'count'  => $view['counts'][$key],
+        'count'  => $tab === 'waiting' && $key !== $tab ? null : $view['counts'][$key],
         'active' => $tab === $key,
         'url'    => $base(array_filter(array('tab' => $key === 'all' ? '' : $key, 'q' => $find), static fn ($v) => $v !== '')),
     );
@@ -116,7 +118,6 @@ osc_admin_filter_chips(array(
 <?php
 osc_admin_toolbar_close();
 
-$waiting  = $tab === 'waiting';
 $shown    = array_map(static fn (array $row): int => $row['course']->itemId, $view['rows']);
 $students = $waiting ? array() : Students::countsByCourse($shown);
 $images   = CourseList::images($shown);

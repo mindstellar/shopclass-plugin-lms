@@ -90,7 +90,10 @@ $sections = array(array('id' => 1, 'title' => 'First steps', 'items' => array($l
 $course = new Course($id, sections: $sections, state: Course::WAITING, submittedAt: $at);
 Plugin::courses()->save($course);
 Plugin::store()->set('lms_review', (string) $id, array('teacher' => $user, 'at' => $at, 'what' => 'new'));
+$unlisted = seed_item($admin, $cat, $user, 'Outside the queue', 20.0);
+Plugin::courses()->save(new Course($unlisted, state: Course::WAITING, submittedAt: $at));
 $html = lms_admin_screen($database, $boss, 'courses.php', array('tab' => 'waiting', 'q' => 'Margaret'));
+check('a waiting state without a submission stays out', !str_contains($html, 'Outside the queue'));
 check('find by teacher', str_contains($html, 'Reading charts') && str_contains($html, 'Margaret'));
 check('review and preview links', str_contains($html, 'lms-review') && str_contains($html, 'lms-preview'));
 $query = array('course' => $id);
@@ -161,6 +164,8 @@ $course->editedAt = $at;
 Plugin::courses()->save($course);
 $html = lms_admin_screen($database, $boss, 'preview.php', $query);
 check('the preview closes when the review ends', str_contains($html, 'This preview is unavailable.'));
+$html = lms_admin_screen($database, $boss, 'courses.php', ['tab' => 'waiting']);
+check('the empty queue still shows its filters', str_contains($html, 'No courses waiting for review') && str_contains($html, 'Published') && !str_contains($html, 'Reading charts'));
 $html = lms_admin_screen($database, $boss, 'courses.php', array());
 check('a live edit has a date and an unpublish action', str_contains($html, 'Edited 2026-11-15') && str_contains($html, 'value="unpublish"'));
 
