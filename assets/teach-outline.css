@@ -1,0 +1,41 @@
+/* The teacher's outline page. Colours come from the variables teach.css sets on .lms-t; Campus overrides these rules. */
+.lms-t-hidden { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.lms-t-crumb { display: flex; gap: .4rem; align-items: center; margin: 0 0 .4rem; color: var(--lms-muted); font-size: .875rem; }
+.lms-t-crumb a { color: inherit; }
+.lms-t-tabs { display: flex; gap: 1.25rem; margin-block: 0 1.25rem; border-block-end: 1px solid var(--lms-line); }
+.lms-t-tabs a { padding-block: .5rem; border-block-end: 2px solid transparent; color: var(--lms-muted); font-weight: 600; text-decoration: none; }
+.lms-t-tabs a[aria-current="page"] { border-block-end-color: var(--lms-accent); color: var(--lms-fg); }
+.lms-t-lead { margin-block-end: .9rem; }
+.lms-t-outline, .lms-t-sections { display: grid; gap: .9rem; }
+.lms-t-outline > .lms-t-add { justify-self: start; }
+.lms-t-secbox { border: 1px solid var(--lms-line); border-radius: .75rem; background: var(--lms-surface); overflow: hidden; }
+.lms-t-sechead { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .6rem; align-items: center; padding: .6rem .75rem; border-block-end: 1px solid var(--lms-line); background: color-mix(in srgb, var(--lms-line) 25%, transparent); }
+.lms-t-sechead input { inline-size: 100%; padding: .4rem .5rem; border: 1px solid transparent; border-radius: .4rem; background: transparent; color: inherit; font: inherit; font-weight: 700; }
+.lms-t-sechead input:hover, .lms-t-sechead input:focus { border-color: var(--lms-line); background: var(--lms-surface); }
+.lms-t-tools { display: flex; gap: .25rem; align-items: center; justify-content: flex-end; }
+.lms-t-tools small { margin-inline-end: .35rem; color: var(--lms-muted); white-space: nowrap; }
+.lms-t-items { margin: 0; padding: 0; list-style: none; }
+.lms-t-item { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: .6rem; align-items: center; padding: .5rem .75rem; }
+.lms-t-item + .lms-t-item { border-block-start: 1px solid var(--lms-line); }
+.lms-t-item.is-moved { background: color-mix(in srgb, var(--lms-accent) 10%, transparent); }
+.lms-t-type { padding-block: .1rem; padding-inline: .5rem; border-radius: .4rem; background: color-mix(in srgb, var(--lms-accent) 14%, transparent); color: var(--lms-accent); font-size: .8125rem; font-weight: 700; }
+.lms-t-type.is-quiz { background: color-mix(in srgb, var(--lms-warn) 14%, transparent); color: var(--lms-warn); }
+.lms-t-name { min-inline-size: 0; overflow-wrap: anywhere; font-weight: 600; }
+.lms-t-meta { margin-inline-start: .4rem; color: var(--lms-muted); font-size: .8125rem; font-weight: 400; }
+.lms-t-grip, .lms-t-icon { display: grid; place-items: center; inline-size: 2.25rem; block-size: 2.25rem; border: 0; border-radius: .5rem; background: none; color: var(--lms-muted); font: inherit; cursor: pointer; }
+.lms-t-icon:hover, .lms-t-grip:hover { background: color-mix(in srgb, var(--lms-line) 40%, transparent); color: var(--lms-fg); }
+.lms-t-del:hover { color: var(--lms-warn); }
+.lms-t-icon[disabled] { opacity: .35; cursor: default; }
+.lms-t-grip:focus-visible, .lms-t-icon:focus-visible, .lms-t-add:focus-visible, .lms-t-sechead input:focus-visible, .lms-t-secfoot input:focus-visible { outline: 2px solid var(--lms-accent); outline-offset: 2px; }
+.lms-t-secfoot { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; padding: .6rem .75rem; border-block-start: 1px solid var(--lms-line); }
+.lms-t-secfoot input { flex: 1 1 12rem; min-inline-size: 0; padding: .45rem .6rem; border: 1px solid var(--lms-line); border-radius: .4rem; background: var(--lms-surface); color: inherit; font: inherit; }
+.lms-t-add { display: inline-flex; gap: .4rem; align-items: center; padding-block: .5rem; padding-inline: .8rem; border: 1px dashed var(--lms-line); border-radius: .5rem; background: none; color: var(--lms-accent); font: inherit; font-weight: 700; cursor: pointer; }
+.lms-t-add:hover { border-color: var(--lms-accent); background: color-mix(in srgb, var(--lms-accent) 8%, transparent); }
+.lms-t-foot { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin-block-start: 1.5rem; padding-block-start: 1rem; border-block-start: 1px solid var(--lms-line); }
+.lms-t-foot p { margin: 0 auto 0 0; color: var(--lms-muted); font-size: .875rem; }
+@media (max-width: 40rem) {
+    .lms-t-grip { display: none; }
+    .lms-t-item { grid-template-columns: auto minmax(0, 1fr); }
+    .lms-t-item .lms-t-tools { grid-column: 1 / -1; padding-block-start: .25rem; border-block-start: 1px dashed var(--lms-line); }
+    .lms-t-foot p { flex-basis: 100%; }
+}

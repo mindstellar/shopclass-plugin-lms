@@ -56,6 +56,7 @@ final class Routes
         osc_add_filter('user_menu_filter', array(self::class, 'menu'));
         Pages::register();
         DetailsActions::register();
+        OutlineActions::register();
     }
 
     /**
