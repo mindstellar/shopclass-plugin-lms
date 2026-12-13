@@ -123,15 +123,15 @@ final class CourseDetails
                 if (mb_strlen(trim(strip_tags($product['description']))) < 3) {
                     return self::invalid(['description' => __('Add a course description.', 'lms')], $itemId);
                 }
-                $image = $draft->product($itemId)['photo'] ?? '';
                 if ($photo !== null) {
+                    if (filesize($photo) > 10 * 1024 * 1024) {
+                        return self::invalid(['photo' => __('Choose a photo under 10 MB.', 'lms')], $itemId);
+                    }
                     $image = self::draftPhoto($photo);
                     if ($image === '') {
                         return self::invalid(['photo' => __('Choose a valid course photo.', 'lms')], $itemId);
                     }
-                }
-                if ($image !== '') {
-                    $product['photo'] = $image;
+                    $draft->saveCover($itemId, $image);
                 }
                 $draft->stageProduct($product);
             } else {
@@ -214,12 +214,25 @@ final class CourseDetails
      */
     public function read(Editor $by, int $itemId): ?array
     {
-        if ($by->isAdmin() || (!$this->mayEdit($by, $itemId) && !($this->policy->isWaiting($itemId)
-            && $this->policy->isTeacher($by->userId()) && $this->policy->owns($by->userId(), $itemId)))) {
+        if ($by->isAdmin() || !in_array($this->policy->verdict($by->userId(), $itemId), [TeacherPolicy::EDIT, TeacherPolicy::WAITING], true)) {
             return null;
         }
 
         return (new CourseReview($this->courses->store(), $this->policy))->details($itemId);
+    }
+
+    /** ListingInput parses the separators of the person sending the form. */
+    public static function priceInput(?int $micros, int $decimals): string
+    {
+        if ($micros === null) {
+            return '';
+        }
+        $value = Money::fromMicros($micros, $decimals);
+        if ($decimals > 0) {
+            $value = rtrim(rtrim($value, '0'), '.');
+        }
+
+        return str_replace('.', (string) osc_locale_dec_point(), $value);
     }
 
     /** Current product values for a review comparison. */
@@ -239,13 +252,13 @@ final class CourseDetails
         $photo    = PhotoStore::firstImage($itemId);
         $currency = (string) ($row['fk_c_currency_code'] ?: osc_currency());
         $decimals = Money::decimals($currency === '' ? null : $currency);
-        $price    = is_numeric($row['i_price']) ? Money::fromMicros((int) $row['i_price'], $decimals) : '';
+        $price    = is_numeric($row['i_price']) ? (int) $row['i_price'] : null;
 
         return array(
             'title'       => (string) ($text['s_title'] ?? ''),
             'description' => (string) ($text['s_description'] ?? ''),
             'category'    => (int) $row['fk_i_category_id'],
-            'price'       => str_contains($price, '.') ? rtrim(rtrim($price, '0'), '.') : $price,
+            'price'       => self::priceInput($price, $decimals),
             'currency'    => $currency,
             'decimals'    => $decimals,
             'learn'       => implode("\n", $course->learn),

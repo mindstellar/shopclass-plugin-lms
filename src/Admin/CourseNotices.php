@@ -103,21 +103,25 @@ final class CourseNotices
             if (empty($row['s_email'])) {
                 return;
             }
-            $subject = $approved ? __('Your course was approved', 'lms') : __('Your course needs changes', 'lms');
-            $line = $approved
-                ? sprintf(__('Your course “%s” is now live.', 'lms'), self::title($id))
-                : sprintf(__('Please update “%s” and send it for review again.', 'lms'), self::title($id));
-            $body = '<p>' . osc_esc_html($line) . '</p>';
-            if (!$approved) {
-                $body .= '<blockquote>' . nl2br(osc_esc_html($note)) . '</blockquote>';
-            }
-            $url = Routes::url(Routes::COURSE, array('id' => $id));
-            Mailer::send(array(
-                'from'    => CoreEmails::fromAddress(),
-                'to'      => $row['s_email'],
-                'subject' => $subject,
-                'body'    => $body . '<p><a href="' . osc_esc_html($url) . '">' . osc_esc_html(__('Open course', 'lms')) . '</a></p>',
-            ));
+            $locale = (string) osc_language();
+            \Translation::inLocale($locale, static function () use ($id, $row, $note, $approved, $locale): void {
+                $subject = $approved ? __('Your course was approved', 'lms') : __('Your course needs changes', 'lms');
+                $line = $approved
+                    ? sprintf(__('Your course “%s” is now live.', 'lms'), self::title($id))
+                    : sprintf(__('Please update “%s” and send it for review again.', 'lms'), self::title($id));
+                $body = '<p>' . osc_esc_html($line) . '</p>';
+                if (!$approved) {
+                    $body .= '<blockquote>' . nl2br(osc_esc_html($note)) . '</blockquote>';
+                }
+                $url = Routes::url(Routes::COURSE, array('id' => $id));
+                Mailer::send(array(
+                    'from'    => CoreEmails::fromAddress(),
+                    'to'      => $row['s_email'],
+                    'subject' => $subject,
+                    'locale'  => $locale,
+                    'body'    => $body . '<p><a href="' . osc_esc_html($url) . '">' . osc_esc_html(__('Open course', 'lms')) . '</a></p>',
+                ));
+            });
         } catch (\Throwable $e) {
             error_log('LMS course decision mail: ' . $e->getMessage());
         }

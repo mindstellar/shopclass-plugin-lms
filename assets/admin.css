@@ -258,3 +258,13 @@
   .lms-review-list small { flex-basis: 100%; }
   .lms-preview nav { border-block-end: 1px solid var(--osc-rule); border-inline-end: 0; max-block-size: 14rem; }
 }
+
+.lms-review-approve, .lms-approval-price {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin: 0;
+}
+
+.lms-approval-price input { inline-size: 7rem; }

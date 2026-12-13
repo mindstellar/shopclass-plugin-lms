@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace mindstellar\lms;
 
+use mindstellar\currency\Money;
+
 /**
  * One private outline and product change per course. Lessons use the live row until the teacher changes them.
  */
@@ -44,6 +46,8 @@ final class DraftStore
 
     public function stageProduct(array $product): void
     {
+        $product['priceMicros'] = Money::parse($product['price'], Money::decimals());
+        unset($product['price']);
         $this->pendingProduct = $product;
     }
 
@@ -51,13 +55,30 @@ final class DraftStore
     {
         $this->store->set(self::GROUP, 'c' . $course->itemId, [
             'course' => $course->toArray(),
-            'product' => $this->pendingProduct ?? $this->product($course->itemId),
+            'product' => $this->pendingProduct ?? $this->store->get(self::GROUP, 'c' . $course->itemId)['product'] ?? null,
         ]);
     }
 
     public function product(int $itemId): ?array
     {
-        return $this->store->get(self::GROUP, 'c' . $itemId)['product'] ?? null;
+        $product = $this->store->get(self::GROUP, 'c' . $itemId)['product'] ?? null;
+        if ($product === null) {
+            return null;
+        }
+        $product['price'] = CourseDetails::priceInput($product['priceMicros'] ?? null, Money::decimals());
+        unset($product['priceMicros']);
+        $image = $this->store->get(self::GROUP, 'p' . $itemId);
+        if (is_string($image)) {
+            $product['photo'] = $image;
+        }
+
+        return $product;
+    }
+
+    /** Lesson and outline edits should never have to load the cover. */
+    public function saveCover(int $itemId, string $image): void
+    {
+        $this->store->set(self::GROUP, 'p' . $itemId, $image);
     }
 
     public function lesson(int $id): ?Lesson
@@ -95,6 +116,7 @@ final class DraftStore
         foreach ($this->changed($draft) as $lesson) {
             $this->removeLesson($lesson->id);
         }
+        $this->store->delete(self::GROUP, 'p' . $draft->itemId);
         $this->store->delete(self::GROUP, 'c' . $draft->itemId);
     }
 }

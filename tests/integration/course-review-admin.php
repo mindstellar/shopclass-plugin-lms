@@ -22,6 +22,7 @@ register_shutdown_function(static function () use ($lmsPlugins): void {
 define('PLUGINS_PATH', $lmsPlugins);
 
 require_once __DIR__ . '/lib/boot.php';
+require_once __DIR__ . '/lib/teacher-kit.php';
 require_once __DIR__ . '/lib/builder-kit.php';
 
 use mindstellar\admin\review\ReviewQueue;
@@ -37,31 +38,23 @@ $database = 'osc_lms_review_admin_' . getmypid();
 $admin    = lms_boot($database);
 ini_set('display_errors', 'stderr');
 Plugin::upgrade();
-require_once $lmsCore . '/tests/lib/mail-recorder.php';
 require_once $lmsCore . '/oc-includes/osclass/helpers/hAdminNotices.php';
-$locale = seed_locale($admin);
-seed_currency($admin);
-$cat  = seed_category($admin, 'Courses', null, $locale);
+$cat = lms_teacher_site($admin);
 $user = seed_user($admin, 'Margaret', 'teacher@example.test');
 $id   = seed_item($admin, $cat, $user, 'Reading charts', 25.0);
+$admin->query('UPDATE ' . DB_TABLE_PREFIX . "t_item SET b_enabled = 0 WHERE pk_i_id = $id");
 $boss = api_admin_seed_admin($admin, 'boss');
+lms_teacher_give($user, $boss);
 $mod  = api_admin_seed_admin($admin, 'mod', true);
 scratchdb_forget_cache();
-if (!function_exists('osc_themes_path')) {
-    function osc_themes_path(): string
-    {
-        return PLUGINS_PATH . 'themes/';
-    }
-}
-test_record_mail();
-osc_set_preference('mailserver_mail_from', 'site@example.test', 'osclass', 'STRING');
-osc_set_preference('mailserver_name_from', 'Site', 'osclass', 'STRING');
-osc_set_preference('admin_review_mail', 'each', 'osclass', 'STRING');
-osc_set_preference('notify_review_courses', '1', Plugin::PAGE, 'BOOLEAN');
+require_once __DIR__ . '/lib/review-mail.php';
+osc_set_preference('currency', 'USD');
+osc_set_preference('enableField#f_price@items', '1');
+osc_set_preference('language', 'en_US');
+osc_set_preference('description_character_length', '5000');
 osc_reset_preferences();
 
 harness_section('the review count');
-CourseNotices::register();
 $queue = ReviewQueue::getInstance();
 $kind  = $queue->kind('lms.course');
 check('only full admins see pending courses', $kind?->adminsOnly === true);
@@ -102,6 +95,7 @@ check('find by teacher', str_contains($html, 'Reading charts') && str_contains($
 check('review and preview links', str_contains($html, 'lms-review') && str_contains($html, 'lms-preview'));
 $query = array('course' => $id);
 $html = lms_admin_screen($database, $boss, 'review.php', $query);
+check('the reviewer may change the price', str_contains($html, 'name="approval_price"'));
 check('the review has an outline and the submission date', str_contains($html, $at) && str_contains($html, $lesson->title));
 $html = lms_admin_screen($database, $boss, 'preview.php', $query);
 check('the preview includes private content', str_contains($html, 'Lesson under review'));
@@ -110,8 +104,16 @@ check('a moderator cannot read it', str_contains($html, 'This preview is unavail
 $fields = $query + array('lms_do' => 'approve', 'submitted_at' => $at);
 foreach (array(array($boss, false), array($mod, true)) as [$actor, $token]) {
     $response = lms_post($database, $actor, Screens::REVIEW, $fields, $query, $token);
+    $error = $token ? 'Only an administrator can manage courses and students.' : 'Probable invalid request.';
+    pin('the access check stopped the action', $error, $response['flash'][0][1] ?? '');
+    pin('the request still waits', Course::WAITING, Plugin::courses()->find($id)->state);
     pin('only a full admin with a valid token can approve', 'error', $response['flash'][0][0] ?? '');
 }
+
+$response = lms_post($database, $boss, Screens::REVIEW, $fields + ['approval_price' => '31.50'], $query, true);
+pin('approval via the review form', 'ok', $response['flash'][0][0] ?? '');
+pin('the admin price reaches the product', 31500000, (int) $admin->query('SELECT i_price FROM ' . DB_TABLE_PREFIX . 't_item WHERE pk_i_id = ' . $id)->fetch_row()[0]);
+Plugin::store()->set('lms_review', (string) $id, ['teacher' => $user, 'at' => $at, 'what' => 'edit']);
 
 harness_section('changes to a live course');
 $removed = Plugin::lessons()->create($id, Lesson::LESSON, 'Old material');
@@ -132,7 +134,7 @@ $quiz['questions'][] = array('id' => 1, 'type' => Quiz::SINGLE, 'text' => 'Which
 ));
 $drafts->saveLesson(new Lesson(302, $id, Lesson::QUIZ, 'Check your chart', quiz: $quiz));
 $html = lms_admin_screen($database, $boss, 'review.php', $query + array('refuse' => 1));
-check('the review shows both prices', str_contains($html, '25.00') && str_contains($html, '41.00'));
+check('the review shows both prices', str_contains($html, '31.50') && str_contains($html, '41.00'));
 check('the refusal form includes the note and exact date', str_contains($html, 'name="note"') && str_contains($html, $at));
 check('the changes identify additions, edits and removals', str_contains($html, 'Added') && str_contains($html, 'Edited') && str_contains($html, 'Removed') && str_contains($html, 'Old material'));
 $html = lms_admin_screen($database, $boss, 'preview.php', $query);
@@ -143,6 +145,9 @@ $html = lms_admin_screen($database, $mod, 'preview.php', $query + array('lesson'
 check('a moderator cannot see the answer key', str_contains($html, 'This preview is unavailable.') && !str_contains($html, 'Column'));
 $html = lms_admin_screen($database, $boss, 'preview.php', $query + array('lesson' => $removed->id));
 check('a lesson outside the submission stays out', str_contains($html, 'This preview is unavailable.'));
+lms_teacher_take($user, $boss);
+$html = lms_admin_screen($database, $boss, 'review.php', $query);
+check('role removal offers return without approval', str_contains($html, 'value="cancel"') && !str_contains($html, 'value="approve"'));
 $course->state = Course::LIVE;
 $course->editedAt = $at;
 Plugin::courses()->save($course);

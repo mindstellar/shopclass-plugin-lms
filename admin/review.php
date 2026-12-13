@@ -14,6 +14,8 @@ declare(strict_types=1);
 use mindstellar\lms\Admin\CourseList;
 use mindstellar\lms\Admin\ReviewView;
 use mindstellar\lms\Admin\Screens;
+use mindstellar\lms\CourseReview;
+use mindstellar\lms\Plugin;
 use mindstellar\lms\DbEnrolmentStore;
 use mindstellar\lms\Teacher\TeacherSettings;
 use mindstellar\utility\Sanitize;
@@ -22,6 +24,18 @@ if (!defined('ABS_PATH') || !defined('OC_ADMIN') || !OC_ADMIN) {
     exit('Direct access is not allowed.');
 }
 $id = Params::getParamInt('course');
+$pending = Screens::allowed() ? Plugin::courses()->find($id) : null;
+if ($pending && CourseReview::real()->orphaned($pending)) {
+    osc_admin_callout('warning', __('The teacher no longer has access. Return this course to drafts without publishing it.', 'lms'));
+    ?>
+    <form method="post" action="<?php echo osc_esc_html(osc_route_admin_url(Screens::REVIEW, ['course' => $id])); ?>">
+        <input type="hidden" name="course" value="<?php echo $id; ?>">
+        <input type="hidden" name="submitted_at" value="<?php echo osc_esc_html($pending->submittedAt); ?>">
+        <button class="btn btn-sm btn-dim" name="lms_do" value="cancel"><?php _e('Return to drafts', 'lms'); ?></button>
+    </form>
+    <?php
+    return;
+}
 $review = ReviewView::load($id);
 if ($review === null) {
     osc_admin_empty(array('icon' => 'bi-shield-lock', 'title' => __('This submission is unavailable.', 'lms')));

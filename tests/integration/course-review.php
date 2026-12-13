@@ -10,6 +10,7 @@
  */
 
 declare(strict_types=1);
+
 // Core finds plugin migrations under PLUGINS_PATH/<folder>/, so the checkout is linked in as "lms".
 $lmsPlugins = sys_get_temp_dir() . '/lms-plugins-' . getmypid() . '/';
 @mkdir($lmsPlugins, 0700, true);
@@ -21,6 +22,7 @@ register_shutdown_function(static function () use ($lmsPlugins): void {
 define('PLUGINS_PATH', $lmsPlugins);
 
 require_once __DIR__ . '/lib/boot.php';
+require_once __DIR__ . '/lib/route-url.php';
 require_once __DIR__ . '/lib/teacher-kit.php';
 use mindstellar\lms\Course;
 use mindstellar\lms\CourseDetails;
@@ -36,6 +38,7 @@ $admin = lms_boot('osc_lms_review_' . getmypid());
 require_once $lmsCore . '/oc-includes/osclass/helpers/hAdminNotices.php';
 Plugin::upgrade();
 $cat = lms_teacher_site($admin);
+require_once __DIR__ . '/lib/review-mail.php';
 $boss = api_admin_seed_admin($admin, 'boss');
 $teacher = seed_user($admin, 'tess', 'tess@example.test');
 $other = seed_user($admin, 'tom', 'tom@example.test');
@@ -73,7 +76,9 @@ foreach (['wait', 'live'] as $setting) {
     check('an empty lesson cannot go to review', !$review->submit($by, $id)->ok);
     check('save a lesson', $lessons->save($by, $lesson, Lesson::LESSON, $body('Proof'))->ok);
     check('another teacher cannot submit', !$review->submit($foreign, $id)->ok);
+    test_record_mail();
     check('submit', $review->submit($by, $id)->ok);
+    check('submission sends the course to the admin', str_contains(TestMailer::$sent[0]['body'] ?? '', 'Bread ' . $setting));
     check('no double submission', !$review->submit($by, $id)->ok && $count() === 1);
     $at = $review->course($id)->submittedAt;
     check('a waiting course is locked', !$lessons->save($by, $lesson, Lesson::LESSON, $body('Changed'))->ok);
@@ -82,10 +87,16 @@ foreach (['wait', 'live'] as $setting) {
     check('withdraw', $review->withdraw($by, $id)->ok && $count() === 0);
     $review->submit($by, $id);
     check('an old approval cannot apply to a resubmission', !$review->approve($id, $boss, $at)->ok);
-    check('approve new', $review->approve($id, $boss, $review->course($id)->submittedAt)->ok);
+    test_record_mail();
+    check('a bad price cannot publish', !$review->approve($id, $boss, $review->course($id)->submittedAt, 'oops')->ok);
+    check('approve new', $review->approve($id, $boss, $review->course($id)->submittedAt, '28.25')->ok);
+    pin('the approved price is used', '28.25', $details->live($id)['price']);
+    pin('the teacher gets the decision', 'tess@example.test', TestMailer::$sent[0]['to'] ?? null);
     check('live after approval', $enabled($id) && $count() === 0 && $review->course($id)->published);
     if ($setting === 'live') {
+        test_record_mail();
         check('immediate edits save', $details->save($by, $id, $fields('Today', '32'))->ok);
+        check('the admin gets the edit mail', str_contains(TestMailer::$sent[0]['body'] ?? '', 'Course edited'));
         pin('students see immediate edits', 'Today', $details->live($id)['title']);
         check('edited flag, no bell', $review->course($id)->editedAt !== '' && $count() === 0 && $enabled($id));
         check('no submit on a published course with no draft', !$review->submit($by, $id)->ok);
@@ -99,6 +110,7 @@ foreach (['wait', 'live'] as $setting) {
         continue;
     }
     check('the teacher can privately edit a live lesson', $lessons->save($by, $lesson, Lesson::LESSON, $body('Rest'))->ok);
+    check('admin cannot change the outline under a pending draft', !$courses->addSection(Editor::admin(), $id, [])->ok);
     check('store new details', $details->save($by, $id, $fields('Later', '37'))->ok);
     pin('the live title stays put', 'Bread wait', $details->live($id)['title']);
     pin('teacher sees the pending title', 'Later', $review->details($id)['title']);
@@ -122,12 +134,27 @@ foreach (['wait', 'live'] as $setting) {
     check('removed in draft only', !$review->lesson($lesson) && Plugin::lessons()->find($lesson));
     check('discard restores the outline', $review->discard($by, $id)->ok && $review->lesson($lesson));
     $lessons->delete($by, $lesson, $id);
+    $original = osc_get_locales();
+    $comma = $original;
+    $comma[0]['s_thousands_sep'] = '.';
+    $comma[0]['s_dec_point'] = ',';
+    View::getInstance()->_exportVariableToView('locales', $comma);
+    check('save a decimal comma', $details->save($by, $id, $fields('Approved edit', '12,50'))->ok);
+    View::getInstance()->_exportVariableToView('locales', $original);
+    pin('review in a different locale', '12.5', $review->details($id)['price']);
     $review->submit($by, $id);
     check('approve removal', $review->approve($id, $boss, $review->course($id)->submittedAt)->ok && Plugin::lessons()->find($lesson) === null);
+    pin('approval applies the title and price', ['Approved edit', '12.5'], [$details->live($id)['title'], $details->live($id)['price']]);
     pin('no stale draft data', [], Plugin::store()->page('lms_draft', 100));
     $lessons->save($by, $added, Lesson::LESSON, $body('Changed'));
     $review->submit($by, $id);
     pin('a pending edit is counted', 1, $count());
+    $at = $review->course($id)->submittedAt;
+    lms_teacher_take($teacher, $boss);
+    check('cannot publish after role removal', !$review->approve($id, $boss, $at)->ok);
+    check('the admin can close the obsolete review', $review->cancel($id, $boss, $at)->ok && !$count());
+    lms_teacher_give($teacher, $boss);
+    check('resubmit after the role returns', $review->submit($by, $id)->ok && $count() === 1);
     Plugin::onItemDeleted($id);
     pin('deletion clears the review queue', 0, $count());
     pin('deletion clears private edits', [], Plugin::store()->page('lms_draft', 100));

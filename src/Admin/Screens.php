@@ -139,7 +139,8 @@ final class Screens
         $at = Params::getParamString('submitted_at');
         $review = CourseReview::real();
         $result = match ($do) {
-            'approve' => $review->approve($id, $admin, $at),
+            'approve' => $review->approve($id, $admin, $at, Params::getParamString('approval_price')),
+            'cancel' => $review->cancel($id, $admin, $at),
             'refuse' => $review->refuse($id, $admin, Params::getParamString('note', false, false, false), $at),
             'unpublish' => $review->unpublish($id, $admin),
             default => null,

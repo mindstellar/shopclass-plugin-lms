@@ -96,7 +96,7 @@ final readonly class ReviewView
         if ($details['price'] === '') {
             return '—';
         }
-        $micros = Money::toMicros($details['price']);
+        $micros = Money::parse($details['price']);
 
         return $micros === 0 ? __('Free', 'lms') : osc_admin_money($micros, $details['currency']);
     }

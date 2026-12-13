@@ -48,5 +48,11 @@ if (isset($argv[5])) {
     \mindstellar\lms\Admin\Screens::$retry = array('post' => (array) json_decode($argv[5], true), 'errors' => array('Refused.'));
 }
 
+if ($file === 'review.php') {
+    require_once __DIR__ . '/teacher-kit.php';
+    lms_load_plugin();
+    lms_teacher_roles();
+}
+
 echo "LMS_SCREEN\n";
 require dirname(__DIR__, 3) . '/admin/' . basename($file);

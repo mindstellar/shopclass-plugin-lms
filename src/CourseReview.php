@@ -13,9 +13,9 @@ declare(strict_types=1);
 
 namespace mindstellar\lms;
 
+use mindstellar\currency\Money;
 use mindstellar\database\Db;
 use mindstellar\listing\ListingService;
-use mindstellar\listing\ListingStore;
 use mindstellar\lms\Admin\CourseNotices;
 use mindstellar\lms\Teacher\TeacherPolicy;
 use mindstellar\lms\Teacher\TeacherSettings;
@@ -107,7 +107,13 @@ final class CourseReview
             if (!$by->isAdmin() && !$this->policy->mayEdit($by->userId(), $live)) {
                 return self::missing();
             }
+            if ($by->isAdmin() && ($live->state === Course::WAITING || ($live->published && $live->state !== Course::LIVE))) {
+                return EditResult::fail(EditResult::BUSY, __('Finish the teacher’s pending changes before editing this course.', 'lms'), $id);
+            }
             $draft = !$by->isAdmin() && $this->targetFor($live) === 'draft' ? new DraftStore($this->store) : null;
+            if ($by->privateCopy && $live->published && !$draft) {
+                return EditResult::fail(EditResult::INVALID, __('Edits now go live immediately. Review your changes before saving again.', 'lms'), $id);
+            }
             $course = $draft?->course($live) ?? $live;
             $result = $write($course, $draft);
             if (!$result->ok) {
@@ -175,18 +181,42 @@ final class CourseReview
 
     public function withdraw(Editor $by, int $id): EditResult
     {
-        return $this->locked($id, function (Course $course) use ($by, $id): EditResult {
+        return $this->locked($id, function (Course $course) use ($by): EditResult {
             if (!$this->waiting($course, $by->userId(), $course->submittedAt)) {
                 return self::missing();
             }
-            $course->state = $course->published ? Course::CHANGES : Course::DRAFT;
-            $course->submittedAt = '';
-            $this->courses->save($course);
-            $this->store->delete(self::GROUP, (string) $id);
-            Db::afterCommit(static fn () => CourseNotices::changed());
-
-            return EditResult::ok(EditResult::SAVED, __('The course is back with you to edit.', 'lms'), $id);
+            return $this->returnDraft($course);
         });
+    }
+
+    /** Only an admin can close a submission whose teacher no longer has access. */
+    public function cancel(int $id, int $adminId, string $at): EditResult
+    {
+        if (!self::admin($adminId)) {
+            return self::missing();
+        }
+
+        return $this->locked($id, function (Course $course) use ($at): EditResult {
+            return $course->submittedAt === $at && $this->orphaned($course) ? $this->returnDraft($course) : self::missing();
+        });
+    }
+
+    public function orphaned(Course $course): bool
+    {
+        $teacher = (int) ($this->store->get(self::GROUP, (string) $course->itemId)['teacher'] ?? 0);
+
+        return $course->state === Course::WAITING && (!$this->policy->isTeacher($teacher) || !$this->policy->owns($teacher, $course->itemId));
+    }
+
+    private function returnDraft(Course $course): EditResult
+    {
+        $course->state = $course->published ? Course::CHANGES : Course::DRAFT;
+        $course->submittedAt = '';
+        $this->courses->save($course);
+        $this->store->delete(self::GROUP, (string) $course->itemId);
+        Db::afterCommit(static fn () => CourseNotices::changed());
+
+        return EditResult::ok(EditResult::SAVED, __('The course is back in drafts.', 'lms'), $course->itemId);
     }
 
     public function discard(Editor $by, int $id): EditResult
@@ -204,9 +234,9 @@ final class CourseReview
         });
     }
 
-    public function approve(int $id, int $adminId, string $submittedAt): EditResult
+    public function approve(int $id, int $adminId, string $submittedAt, string $price = ''): EditResult
     {
-        return $this->decide($id, $adminId, $submittedAt, null);
+        return $this->decide($id, $adminId, $submittedAt, null, trim($price));
     }
 
     public function refuse(int $id, int $adminId, string $note, string $submittedAt): EditResult
@@ -219,19 +249,19 @@ final class CourseReview
         return $this->decide($id, $adminId, $submittedAt, $note);
     }
 
-    private function decide(int $id, int $adminId, string $at, ?string $note): EditResult
+    private function decide(int $id, int $adminId, string $at, ?string $note, string $price = ''): EditResult
     {
         if (!self::admin($adminId)) {
             return self::missing();
         }
 
-        return $this->locked($id, function (Course $live) use ($id, $adminId, $at, $note): EditResult {
+        return $this->locked($id, function (Course $live) use ($id, $adminId, $at, $note, $price): EditResult {
             $teacher = (int) ($this->store->get(self::GROUP, (string) $id)['teacher'] ?? 0);
             if (!$this->waiting($live, $teacher, $at)) {
                 return self::missing();
             }
             if ($note === null) {
-                $result = $this->release($live, $adminId, $teacher);
+                $result = $this->release($live, $adminId, $teacher, $price);
                 if (!$result->ok) {
                     return $result;
                 }
@@ -269,21 +299,32 @@ final class CourseReview
         });
     }
 
-    private function release(Course $live, int $adminId, int $teacher): EditResult
+    private function release(Course $live, int $adminId, int $teacher, string $price = ''): EditResult
     {
         $id = $live->itemId;
         $next = $live->published ? $this->drafts->course($live) : clone $live;
         if ($error = $this->incomplete($next)) {
             return $error;
         }
-        if ($live->published) {
-            $product = $this->drafts->product($id);
-            if ($product !== null) {
-                $result = CourseDetails::real()->applyProduct($id, $product, $teacher, $adminId);
-                if (!$result->ok) {
-                    return $result;
-                }
+        $product = $live->published ? $this->drafts->product($id) : null;
+        if ($price !== '') {
+            $amount = Money::parse($price);
+            if ($amount === null || $amount < 0) {
+                return EditResult::fail(EditResult::INVALID, __('Enter a valid course price.', 'lms'), $id);
             }
+            if ($product === null) {
+                $product = CourseDetails::real()->live($id);
+                unset($product['photo']);
+            }
+            $product['price'] = $price;
+        }
+        if ($product !== null) {
+            $result = CourseDetails::real()->applyProduct($id, $product, $teacher, $adminId);
+            if (!$result->ok) {
+                return $result;
+            }
+        }
+        if ($live->published) {
             foreach ($this->drafts->changed($next) as $lesson) {
                 $this->lessons->save($lesson);
             }
