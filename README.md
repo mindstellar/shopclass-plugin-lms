@@ -160,7 +160,6 @@ Tests: `./tests/run.sh` (unit; needs core and Digital Goods beside the plugin, o
 - **Markup:** every teacher page sits in `.lms-t`. Themes can rely on `lms-t-card`, `lms-t-head`, `lms-t-status` (with `lms-t-draft`, `lms-t-live` or `lms-t-off`), `lms-t-tabs`, `lms-t-field`, `lms-t-link` and `lms-t-hint`. Other `lms-t-*` classes are layout details and may change. The plugin ships a plain look in `assets/teach*.css`.
 - LMS stores `teacher_share_percent`, `teacher_category_ids` and `teacher_live_edits` (`wait` or `live`) in section `lms`.
 - New courses use `draft`, `waiting` and `refused`. Published courses use `live`, `changes`, `waiting-edit` and `refused-edit`. The private copy uses `lms_draft`.
-- Draft covers are served through `lms-teach-cover`. Block direct web access to `uploads/.lms-covers/` if your server ignores `.htaccess`.
 - Decision emails use the language the teacher submitted in. When unavailable, LMS uses the site language.
 - Review kind `lms.course` counts one `lms_review` entry per submission. Its mail preference is `notify_review_courses`.
 
