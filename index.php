@@ -23,6 +23,7 @@ Modes: shop
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+use mindstellar\listing\event\ListingEnabling;
 use mindstellar\lms\Admin\CourseNotices;
 use mindstellar\lms\Admin\Screens;
 use mindstellar\lms\Api;
@@ -60,8 +61,8 @@ spl_autoload_register(static function (string $class): void {
 osc_register_plugin(osc_plugin_path(__FILE__), array(Plugin::class, 'install'));
 osc_add_hook(osc_plugin_path(__FILE__) . '_uninstall', array(Plugin::class, 'uninstall'));
 
-// Core 7.1 still loads an active plugin whose files were replaced by hand, so on a core without user roles it only says so.
-if (!function_exists('osc_register_user_role')) {
+// A manual plugin update can arrive before the core update that protects teacher drafts.
+if (!function_exists('osc_register_user_role') || !class_exists(ListingEnabling::class)) {
     osc_add_hook('admin_page_header', static function (): void {
         echo '<div class="flashmessage flashmessage-warning" role="status">'
             . osc_esc_html(__('LMS needs Shopclass 7.2 or later with shop mode and is switched off. Update Shopclass to use it.', 'lms'))
