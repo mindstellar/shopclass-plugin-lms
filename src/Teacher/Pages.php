@@ -68,6 +68,17 @@ final class Pages
         $base = osc_plugin_url(dirname(__DIR__, 2) . '/index.php') . 'assets/';
         osc_register_style('lms-teach', osc_asset_url_versioned($base . 'teach.css'));
         osc_enqueue_style('lms-teach');
+        if ($route === Routes::LESSON || $route === Routes::QUIZ) {
+            foreach (array('teach-details', 'teach-content') as $name) {
+                osc_register_style('lms-' . $name, osc_asset_url_versioned($base . $name . '.css'));
+                osc_enqueue_style('lms-' . $name);
+            }
+            $scripts = $route === Routes::QUIZ ? array('admin-quiz') : array('teach-course', 'admin-lesson');
+            foreach ($scripts as $name) {
+                osc_register_script('lms-' . $name, osc_asset_url_versioned($base . $name . '.js'));
+                osc_enqueue_script('lms-' . $name);
+            }
+        }
         if ($route === Routes::OUTLINE) {
             osc_register_style('lms-teach-outline', osc_asset_url_versioned($base . 'teach-outline.css'));
             osc_enqueue_style('lms-teach-outline');
@@ -82,7 +93,9 @@ final class Pages
     public function resolve(string $route, int $id, int $userId, int $number = 1): array
     {
         if ($userId < 1) {
-            return array('kind' => 'redirect', 'to' => (string) osc_user_login_url(Routes::url($route, in_array($route, array(Routes::COURSE, Routes::OUTLINE), true) ? array('id' => $id) : array())));
+            $args = in_array($route, array(Routes::HOME, Routes::COURSES), true) ? array() : array('id' => $id);
+
+            return array('kind' => 'redirect', 'to' => (string) osc_user_login_url(Routes::url($route, $args)));
         }
         if ($this->policy->closed($userId)) {
             return array('kind' => 'show', 'view' => array('page' => 'closed', 'contact' => (string) osc_contact_url()));
@@ -95,17 +108,30 @@ final class Pages
                 return array('kind' => 'show', 'view' => (new Home($this->rows))->build($userId));
             case Routes::COURSES:
                 return array('kind' => 'show', 'view' => $this->list($userId, $number));
+            case Routes::LESSON:
+            case Routes::QUIZ:
+                $view = ContentActions::form($route, $id, $userId, $this->policy);
+
+                return $view === null ? array('kind' => 'not_found') : array('kind' => 'show', 'view' => $view);
             case Routes::COURSE:
             case Routes::OUTLINE:
                 if ($id === 0 && $route === Routes::COURSE) {
                     return array('kind' => 'show', 'view' => array('page' => 'course', 'id' => 0));
                 }
 
-                return match ($this->policy->verdict($userId, $id)) {
-                    TeacherPolicy::EDIT   => array('kind' => 'show', 'view' => array('page' => $route === Routes::COURSE ? 'course' : 'outline', 'id' => $id)),
-                    TeacherPolicy::LOCKED => array('kind' => 'redirect', 'to' => Routes::url(Routes::COURSES), 'flash' => __('This course is live. It cannot be edited here.', 'lms')),
-                    default               => array('kind' => 'not_found'),
-                };
+                $verdict = $this->policy->verdict($userId, $id);
+                $waiting = $verdict === TeacherPolicy::LOCKED && $this->policy->isWaiting($id);
+                if ($verdict === TeacherPolicy::EDIT || $waiting) {
+                    $view = array('page' => $route === Routes::COURSE ? 'course' : 'outline', 'id' => $id);
+                    if ($waiting) {
+                        $view['waiting'] = true;
+                    }
+
+                    return array('kind' => 'show', 'view' => $view);
+                }
+                if ($verdict === TeacherPolicy::LOCKED) {
+                    return array('kind' => 'redirect', 'to' => Routes::url(Routes::COURSES), 'flash' => __('This course cannot be edited here.', 'lms'));
+                }
         }
 
         return array('kind' => 'not_found');

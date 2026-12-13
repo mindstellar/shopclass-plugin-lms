@@ -35,6 +35,86 @@ final class LessonForm
     /** The post fields of the quiz editor. */
     public const QUIZ_FIELDS = array('title', 'intro', 'pass', 'attempts', 'shuffle', 'reveal', 'questions');
 
+    /** @return array<string,mixed> The editor starts with a refused post or the saved lesson. */
+    public static function values(Lesson $lesson, ?array $retry): array
+    {
+        if ($retry !== null) {
+            return self::shown($retry);
+        }
+        if ($lesson->type === Lesson::QUIZ) {
+            $stored = $lesson->quiz ?? Quiz::blank();
+
+            return array(
+                'title'    => $lesson->title,
+                'intro'    => (string) ($stored['intro'] ?? ''),
+                'pass'     => (string) ($stored['pass'] ?? Quiz::DEFAULT_PASS),
+                'attempts' => (string) ($stored['attempts'] ?? 0),
+                'shuffle'  => !empty($stored['shuffle']) ? '1' : '',
+                'reveal'   => !empty($stored['reveal']) ? '1' : '',
+            );
+        }
+
+        return array(
+            'title'   => $lesson->title,
+            'body'    => $lesson->body,
+            'video'   => $lesson->video === null ? '' : ($lesson->video['provider'] === 'vimeo'
+                ? 'https://vimeo.com/' . $lesson->video['id']
+                : 'https://www.youtube.com/watch?v=' . $lesson->video['id']),
+            'length'  => self::showSeconds($lesson->seconds),
+            'drip'    => (string) $lesson->drip,
+            'preview' => $lesson->preview ? '1' : '',
+            'files'   => $lesson->files,
+        );
+    }
+
+    /** @return array<string,mixed> */
+    public static function quizConfig(Lesson $lesson, ?array $retry): array
+    {
+        $stored = $lesson->quiz ?? Quiz::blank();
+        // What the question builder starts from: the refused post, or the stored questions as a person types them.
+        $questions = array();
+        $posted    = self::questionRows($retry['questions'] ?? '');
+        $typed     = static fn (mixed $text): string => is_array($posted) ? (is_string($text) ? $text : '') : Text::typed((string) $text);
+        foreach (is_array($posted) ? $posted : ($stored['questions'] ?? array()) as $q) {
+            $options = array();
+            foreach (is_array($q['options'] ?? null) ? $q['options'] : array() as $o) {
+                $options[] = array(
+                    'id'    => (int) ($o['id'] ?? 0),
+                    'text'  => $typed($o['text'] ?? ''),
+                    'right' => !empty($o['right']),
+                );
+            }
+            $questions[] = array(
+                'id'      => (int) ($q['id'] ?? 0),
+                'type'    => self::str($q['type'] ?? Quiz::SINGLE),
+                'text'    => $typed($q['text'] ?? ''),
+                'options' => $options,
+            );
+        }
+        $labels = array(
+            'question'     => __('Question %d', 'lms'),
+            'questionText' => __('Question', 'lms'),
+            'type'         => __('Answer type', 'lms'),
+            'single'       => __('One right answer', 'lms'),
+            'multi'        => __('Several right answers', 'lms'),
+            'bool'         => __('True or false', 'lms'),
+            'hintSingle'   => __('Tick the right answer', 'lms'),
+            'hintMulti'    => __('Tick every right answer', 'lms'),
+            'right'        => __('Right', 'lms'),
+            'answer'       => __('Answer %d', 'lms'),
+            'removeAnswer' => __('Remove answer %d', 'lms'),
+            'addAnswer'    => __('Add answer', 'lms'),
+            'removeQ'      => __('Remove question', 'lms'),
+            'confirmQ'     => __('Remove this question?', 'lms'),
+            'true'         => __('True', 'lms'),
+            'false'        => __('False', 'lms'),
+            'count'        => __('%d questions', 'lms'),
+            'moved'        => __('Question removed.', 'lms'),
+        );
+
+        return array('questions' => $questions, 'labels' => $labels, 'maxQuestions' => Quiz::MAX_QUESTIONS, 'maxOptions' => Quiz::MAX_OPTIONS, 'minOptions' => Quiz::MIN_OPTIONS);
+    }
+
     /**
      * @param array<string,mixed>      $post   the editor's fields
      * @param callable():int           $nextId issues an id for a new question or answer
@@ -89,6 +169,26 @@ final class LessonForm
         return $errors === array() ? array('lesson' => $out, 'errors' => array()) : array('lesson' => null, 'errors' => $errors);
     }
 
+    /** Only the builder's explicit empty list may clear a quiz. A missing script sends an empty string. */
+    private static function questionRows(mixed $raw): ?array
+    {
+        if (!is_string($raw) || strlen($raw) > 400000 || !str_starts_with(ltrim($raw), '[')) {
+            return null;
+        }
+        $rows = json_decode($raw, true, 8);
+
+        if (!is_array($rows) || count($rows) > Quiz::MAX_QUESTIONS) {
+            return null;
+        }
+        foreach ($rows as $row) {
+            if (!is_array($row) || !is_array($row['options'] ?? null) || count($row['options']) > Quiz::MAX_OPTIONS) {
+                return null;
+            }
+        }
+
+        return $rows;
+    }
+
     /**
      * @param array<string,mixed> $post
      * @param string[]            $errors
@@ -97,9 +197,8 @@ final class LessonForm
      */
     private static function quiz(array $post, Lesson $lesson, callable $nextId, array &$errors): ?array
     {
-        $raw       = self::str($post['questions'] ?? '');
-        $questions = $raw === '' ? array() : json_decode($raw, true);
-        if (!is_array($questions) || strlen($raw) > 400000) {
+        $questions = self::questionRows($post['questions'] ?? '');
+        if ($questions === null) {
             $errors[] = __('The questions could not be read. Reload the page and try again.', 'lms');
 
             return null;
