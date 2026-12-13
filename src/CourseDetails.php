@@ -214,14 +214,17 @@ final class CourseDetails
      */
     public function read(Editor $by, int $itemId): ?array
     {
-        if (!$by->isAdmin()) {
-            if (!$this->mayEdit($by, $itemId) && !($this->policy->isWaiting($itemId)
-                && $this->policy->isTeacher($by->userId()) && $this->policy->owns($by->userId(), $itemId))) {
-                return null;
-            }
-
-            return (new CourseReview($this->courses->store(), $this->policy))->details($itemId);
+        if ($by->isAdmin() || (!$this->mayEdit($by, $itemId) && !($this->policy->isWaiting($itemId)
+            && $this->policy->isTeacher($by->userId()) && $this->policy->owns($by->userId(), $itemId)))) {
+            return null;
         }
+
+        return (new CourseReview($this->courses->store(), $this->policy))->details($itemId);
+    }
+
+    /** Current product values for a review comparison. */
+    public function live(int $itemId): ?array
+    {
         $course = $this->courses->find($itemId);
         $row    = ListingStore::find($itemId, array('fk_i_category_id', 'i_price', 'fk_c_currency_code'));
         if ($course === null || $row === null) {

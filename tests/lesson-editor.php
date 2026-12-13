@@ -118,8 +118,10 @@ Files::$finder = static fn (int $itemId): array => array(
     array('pk_i_id' => $itemId * 10 + 1, 'fk_i_item_id' => $itemId, 's_name' => 'a.pdf', 'i_size' => 1, 's_token' => str_repeat('a', 32)),
     array('pk_i_id' => $itemId * 10 + 2, 'fk_i_item_id' => $itemId, 's_name' => 'b.pdf', 'i_size' => 1, 's_token' => str_repeat('b', 32)),
 );
-$ed->save($tess, $l10, Lesson::LESSON, lessonPost('Mixing', array('files' => array('102', '201', '101'))));
+$ed->save($admin, $l10, Lesson::LESSON, lessonPost('Mixing', array('files' => array('102', '201', '101'))));
 pin('only files of the course\'s product are ticked', array(102, 101), $lessons->find($l10)->files);
+$ed->save($tess, $l10, Lesson::LESSON, lessonPost('Mixing', array('files' => array('101'))));
+pin('a teacher cannot change file ticks', array(102, 101), $lessons->find($l10)->files);
 Files::$on = false;
 $ed->save($tess, $l10, Lesson::LESSON, lessonPost('Mixing', array('files' => array())));
 pin('without Digital Goods the ticks stay', array(102, 101), $lessons->find($l10)->files);

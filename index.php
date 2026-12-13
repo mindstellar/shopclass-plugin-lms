@@ -23,6 +23,7 @@ Modes: shop
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+use mindstellar\lms\Admin\CourseNotices;
 use mindstellar\lms\Admin\Screens;
 use mindstellar\lms\Api;
 use mindstellar\lms\Files;
@@ -36,6 +37,7 @@ use mindstellar\lms\Privacy;
 use mindstellar\lms\Shop\Cart;
 use mindstellar\lms\Shop\Orders;
 use mindstellar\lms\Shop\Receipt;
+use mindstellar\lms\Teacher\ReviewActions;
 use mindstellar\lms\Teacher\Role;
 use mindstellar\lms\Teacher\Routes as TeacherRoutes;
 
@@ -80,6 +82,7 @@ osc_add_hook('init_admin', array(Plugin::class, 'upgrade'));
 osc_add_hook('delete_item', array(Plugin::class, 'onItemDeleted'), 10);
 
 // The teacher role; a teacher's draft goes live when its product is put live.
+CourseNotices::register();
 osc_add_hook('register_user_roles', array(Role::class, 'register'));
 osc_add_hook('enable_item', array(Role::class, 'onItemEnabled'));
 
@@ -92,6 +95,8 @@ foreach (array(
     Screens::COURSE   => 'admin/course.php',
     Screens::LESSON   => 'admin/lesson.php',
     Screens::QUIZ     => 'admin/quiz.php',
+    Screens::REVIEW   => 'admin/review.php',
+    Screens::PREVIEW  => 'admin/preview.php',
     Screens::STUDENTS => 'admin/students.php',
 ) as $lmsRoute => $lmsFile) {
     osc_add_route($lmsRoute, str_replace('-', '/', $lmsRoute), str_replace('-', '/', $lmsRoute), osc_plugin_folder(__FILE__) . $lmsFile);
@@ -116,6 +121,7 @@ Actions::register();
 
 // The teacher pages under teach/ and the menu entries of a teacher.
 TeacherRoutes::register(osc_plugin_folder(__FILE__));
+ReviewActions::register();
 
 if (!function_exists('lms_course_outline')) {
     /**

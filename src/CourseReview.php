@@ -61,7 +61,7 @@ final class CourseReview
 
     public function details(int $itemId): ?array
     {
-        $values = CourseDetails::real()->read(Editor::admin(), $itemId);
+        $values = CourseDetails::real()->live($itemId);
         $course = $this->course($itemId);
         if ($course === null || $values === null) {
             return null;

@@ -86,7 +86,7 @@ foreach (['wait', 'live'] as $setting) {
     check('live after approval', $enabled($id) && $count() === 0 && $review->course($id)->published);
     if ($setting === 'live') {
         check('immediate edits save', $details->save($by, $id, $fields('Today', '32'))->ok);
-        pin('students see immediate edits', 'Today', $details->read(Editor::admin(), $id)['title']);
+        pin('students see immediate edits', 'Today', $details->live($id)['title']);
         check('edited flag, no bell', $review->course($id)->editedAt !== '' && $count() === 0 && $enabled($id));
         check('no submit on a published course with no draft', !$review->submit($by, $id)->ok);
         $seat = Plugin::enrolmentStore()->insert($other, $id, null, time());
@@ -100,7 +100,7 @@ foreach (['wait', 'live'] as $setting) {
     }
     check('the teacher can privately edit a live lesson', $lessons->save($by, $lesson, Lesson::LESSON, $body('Rest'))->ok);
     check('store new details', $details->save($by, $id, $fields('Later', '37'))->ok);
-    pin('the live title stays put', 'Bread wait', $details->read(Editor::admin(), $id)['title']);
+    pin('the live title stays put', 'Bread wait', $details->live($id)['title']);
     pin('teacher sees the pending title', 'Later', $review->details($id)['title']);
     pin('live lesson is unchanged', 'Proof', Plugin::lessons()->find($lesson)->title);
     $added = $courses->addEntry($by, $id, $section, Lesson::LESSON, [], 'New')->lessonId;
@@ -116,7 +116,7 @@ foreach (['wait', 'live'] as $setting) {
     check('the refused draft did not go live', Plugin::lessons()->find($added) === null && $count() === 0);
     check('explicit publish after switch', $review->publish($by, $id)->ok && Plugin::lessons()->find($added) !== null);
     pin('published lesson', 'Rest', Plugin::lessons()->find($lesson)->title);
-    pin('published price', '37', $details->read(Editor::admin(), $id)['price']);
+    pin('published price', '37', $details->live($id)['price']);
     $mode('wait');
     $lessons->delete($by, $lesson, $id);
     check('removed in draft only', !$review->lesson($lesson) && Plugin::lessons()->find($lesson));
