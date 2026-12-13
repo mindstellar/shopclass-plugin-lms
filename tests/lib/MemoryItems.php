@@ -18,9 +18,6 @@ final class MemoryItems implements ItemStore
     /** @var array<int,bool> product id => on the shop */
     public array $enabled = array();
 
-    /** @var array<int,string> product id => last edit */
-    public array $edited = array();
-
     /** @var array{facts:int,ids:int} */
     public array $calls = array('facts' => 0, 'ids' => 0);
 
@@ -30,7 +27,7 @@ final class MemoryItems implements ItemStore
         $out = array();
         foreach ($ids as $id) {
             if (array_key_exists($id, $this->owners)) {
-                $out[$id] = array('owner' => (int) $this->owners[$id], 'enabled' => (bool) ($this->enabled[$id] ?? false), 'edited' => $this->edited[$id] ?? '');
+                $out[$id] = array('owner' => (int) $this->owners[$id], 'enabled' => (bool) ($this->enabled[$id] ?? false));
             }
         }
 

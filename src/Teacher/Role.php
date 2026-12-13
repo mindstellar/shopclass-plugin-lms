@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace mindstellar\lms\Teacher;
 
 use mindstellar\listing\event\ListingEnabling;
+use mindstellar\lms\Course;
 use mindstellar\lms\Plugin;
 
 /**
@@ -46,7 +47,11 @@ final class Role
     {
         $course = Plugin::courses()->find($event->itemId());
         if ($course !== null && $course->state !== '' && !$course->published()) {
-            $event->veto(__('Approve the course in LMS → Courses → Waiting before enabling this product.', 'lms'));
+            $event->veto(match ($course->state) {
+                Course::WAITING => __('Approve the course in LMS → Courses → Waiting before enabling this product.', 'lms'),
+                Course::REFUSED => __('The teacher must resubmit this course for approval before you can enable it.', 'lms'),
+                default         => __('The teacher must submit this draft for approval before you can enable it.', 'lms'),
+            });
         }
     }
 }

@@ -153,6 +153,7 @@ foreach (array(Routes::HOME, Routes::COURSES) as $route) {
 
 harness_section('the home');
 $r = teach($tess, Routes::HOME);
+check('the drafts on the dashboard have no edit date', !str_contains($r['body'], 'Edited '));
 pin('numbers: two live courses (one the admin gave), three active students (a revoked seat is not counted)', array(2, 3), array(teach_stat($r['body'], 'Live courses'), teach_stat($r['body'], 'Students')));
 check('the drafts need you, with Edit', str_contains($r['body'], 'Bread at home') && substr_count($r['body'], '>Edit<') === 2 && !str_contains($r['body'], 'Knife skills'), substr($r['body'], 0, 600));
 $r = teach($tara, Routes::HOME);
@@ -171,10 +172,28 @@ check('a title with markup is escaped', !str_contains($html, '<script>alert(1)')
 pin('chips: two drafts, a live course and the admin\'s course, one off the shop', array(2, 2, 1), array(substr_count($html, 'lms-t-draft'), substr_count($html, 'lms-t-live'), substr_count($html, 'lms-t-off')));
 check('a draft with no price says so', str_contains($html, 'No price yet'));
 check('Edit for the two drafts and the live course', substr_count($html, '>Edit<') === 3, (string) substr_count($html, '>Edit<'));
-check('the last edit is dated', preg_match('~Edited \S+~', $html) === 1, (string) preg_match('~lms-t-facts.{0,300}~s', $html, $mm) . ($mm[0] ?? ''));
+check('a new approval and a listing update do not mark a course edited', !str_contains($html, 'Edited '));
+$edited = Plugin::courses()->find($live);
+$edited->editedAt = '2026-12-09 12:00:00';
+Plugin::courses()->save($edited);
+pin('only the live edit is marked', 1, substr_count(teach($tess, Routes::COURSES)['body'], 'Edited '));
 check('students of the live course', str_contains($html, '3 students'), $html);
 $r = teach($tara, Routes::COURSES);
 check('the other teacher sees only theirs', str_contains($r['body'], 'Knife skills') && !str_contains($r['body'], 'Bread at home'));
+
+$newCourse = Plugin::courses()->find($taraC);
+$newCourse->sendForReview('2026-12-09 12:00:00');
+Plugin::courses()->save($newCourse);
+$html = teach($tara, Routes::COURSES)['body'];
+check('a waiting new course has no edit date', str_contains($html, 'Waiting for review') && !str_contains($html, 'Edited '));
+$newCourse->returnToTeacher('Add a lesson');
+Plugin::courses()->save($newCourse);
+foreach ([Routes::HOME, Routes::COURSES] as $route) {
+    $html = teach($tara, $route)['body'];
+    check($route . ': a refused new course has no edit date', str_contains($html, 'Refused') && !str_contains($html, 'Edited '));
+}
+$newCourse->returnToTeacher();
+Plugin::courses()->save($newCourse);
 
 harness_section('twenty-one courses');
 for ($i = 1; $i <= 21; $i++) {

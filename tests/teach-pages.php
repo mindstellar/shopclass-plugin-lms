@@ -39,7 +39,9 @@ $teachers   = array(TEACHER_A, TEACHER_B);
 $items         = new MemoryItems();
 $items->owners = &$owners;
 $items->enabled[12] = true;
-$items->edited = array_fill_keys(array(10, 11, 12, 20, 30, 40, 50), '2026-12-09');
+$edited = Plugin::courses()->find(12);
+$edited->editedAt = '2026-12-09';
+Plugin::courses()->save($edited);
 $policy        = new TeacherPolicy(
     $store,
     $items,
@@ -148,6 +150,7 @@ pin('a priced course shows the price', 'EUR 39.00', $byId[12]['price']);
 pin('a free course says Free', 'Free', $byId[30]['price']);
 pin('Edit on teacher drafts and live courses', array(true, true, false), array($byId[10]['editUrl'] !== '', $byId[12]['editUrl'] !== '', $byId[30]['editUrl'] !== ''));
 pin('View only on live courses that are on the shop', array(false, true, false), array($byId[10]['viewUrl'] !== '', $byId[12]['viewUrl'] !== '', $byId[30]['viewUrl'] !== ''));
+pin('the draft has no edit date', '', $byId[10]['edited']);
 pin('students and date', array(3, '9 Dec'), array($byId[12]['students'], $byId[12]['edited']));
 
 harness_section('pages and queries');
