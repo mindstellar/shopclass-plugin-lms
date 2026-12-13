@@ -3,6 +3,7 @@
 ## 1.0.0-beta3
 
 ### New
+- New courses need approval before the shop can enable them. Refused edits stay private until approval or discard.
 - Teachers can edit lessons and quizzes and send courses for approval.
 - Admins can preview submissions, set the final price and return a course with a note.
 - Changes to live courses wait for approval by default. Admins can allow immediate edits.
@@ -12,6 +13,7 @@
 - The admin course builder marks lessons and quizzes with no content as Empty.
 
 ### Changed
+- Six old teacher editor messages were retired from the translation catalogue.
 - Needs Shopclass 7.2 or later.
 - Account menu: My courses has an icon, and the teacher entries sit under a Teaching group.
 - A course needs an account at checkout: a guest's cart with a course is refused (Shopclass 7.2 and later).
