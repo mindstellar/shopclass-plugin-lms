@@ -43,7 +43,7 @@ $lmsTitle = osc_esc_html($view['title']);
         <a href="<?php echo osc_esc_html($view['detailsUrl']); ?>"><?php echo osc_esc_html(__('Details', 'lms')); ?></a>
         <a href="#" aria-current="page"><?php echo osc_esc_html(__('Lessons and quizzes', 'lms')); ?></a>
     </nav>
-    <form method="post" action="<?php echo osc_esc_html($view['saveUrl']); ?>">
+    <form class="nocsrf" method="post" action="<?php echo osc_esc_html($view['saveUrl']); ?>">
         <?php echo osc_csrf_token_form(); ?>
         <input type="hidden" name="course" value="<?php echo (int) $view['id']; ?>">
         <input type="hidden" name="outline" value="<?php echo osc_esc_html($view['field']); ?>" data-outline-field>

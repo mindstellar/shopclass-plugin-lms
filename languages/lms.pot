@@ -320,7 +320,7 @@ msgid "Browse the courses"
 msgstr ""
 
 #: settings.php:115
-#: settings.php:120
+#: settings.php:121
 msgid "Categories teachers can post in"
 msgstr ""
 
@@ -650,7 +650,7 @@ msgstr ""
 msgid "Enrolled %s"
 msgstr ""
 
-#: src/Teacher/TeacherSettings.php:93
+#: src/Teacher/TeacherSettings.php:114
 msgid "Enter a number from 0 to 100."
 msgstr ""
 
@@ -870,7 +870,7 @@ msgstr ""
 msgid "Marking"
 msgstr ""
 
-#: settings.php:154
+#: settings.php:155
 msgid "Menu label"
 msgstr ""
 
@@ -908,7 +908,7 @@ msgstr ""
 msgid "Move section up"
 msgstr ""
 
-#: settings.php:157
+#: settings.php:158
 #: src/Front/Routes.php:110
 #: views/certificate.php:45
 #: views/course.php:83
@@ -1629,7 +1629,7 @@ msgstr ""
 msgid "Student"
 msgstr ""
 
-#: settings.php:149
+#: settings.php:150
 msgid "Student account"
 msgstr ""
 
@@ -1782,7 +1782,7 @@ msgstr ""
 msgid "The lesson is saved."
 msgstr ""
 
-#: settings.php:155
+#: settings.php:156
 msgid "The link to a student's courses in their account menu."
 msgstr ""
 
@@ -2010,11 +2010,11 @@ msgstr ""
 msgid "Use the arrows to change the order, then save it. Students see lessons in this order."
 msgstr ""
 
-#: settings.php:143
+#: settings.php:144
 msgid "Users with the Teacher role. Choose how people get it in %s."
 msgstr ""
 
-#: settings.php:142
+#: settings.php:143
 msgid "Users → Settings → Roles"
 msgstr ""
 
@@ -2071,7 +2071,7 @@ msgid "What a certificate says, how often one address may check codes, what a co
 msgstr ""
 
 #: settings.php:104
-msgid "What a teacher gets from each sale, after discounts and without tax. Changing it never changes past sales."
+msgid "What a teacher will get from each sale, after discounts and without tax. Teachers see it as their planned share; nothing is paid out yet."
 msgstr ""
 
 #: admin/lesson.php:71
@@ -2099,7 +2099,7 @@ msgstr ""
 msgid "Who can open it"
 msgstr ""
 
-#: settings.php:140
+#: settings.php:141
 msgid "Who can teach"
 msgstr ""
 
@@ -2124,7 +2124,7 @@ msgid "You can take this quiz from %s."
 msgstr ""
 
 #: views/teach/home.php:36
-msgid "You can teach on this site."
+msgid "You can teach on %s."
 msgstr ""
 
 #: views/quiz-result.php:27

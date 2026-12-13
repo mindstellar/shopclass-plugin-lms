@@ -30,10 +30,10 @@ if (($view['page'] ?? '') !== 'home') {
 <div class="lms-t">
     <div class="lms-t-head">
         <h1><?php echo osc_esc_html(__('Teaching', 'lms')); ?></h1>
-        <a class="lms-btn" href="<?php echo osc_esc_html($view['newUrl']); ?>"><?php echo osc_esc_html(__('New course', 'lms')); ?></a>
+        <a class="lms-btn" href="<?php echo osc_esc_html($view['newUrl']); ?>"><svg class="lms-t-ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><?php echo osc_esc_html(__('New course', 'lms')); ?></a>
     </div>
     <?php if ($view['first']) { ?>
-        <p class="lms-t-bar"><b><?php echo osc_esc_html(__('You can teach on this site.', 'lms')); ?></b> <?php echo osc_esc_html(__('Make your first course: add the details, then the lessons and quizzes.', 'lms')); ?></p>
+        <div class="lms-t-bar ok"><svg class="lms-t-ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><p><b><?php echo osc_esc_html(sprintf(__('You can teach on %s.', 'lms'), osc_page_title())); ?></b> <?php echo osc_esc_html(__('Make your first course: add the details, then the lessons and quizzes.', 'lms')); ?></p></div>
     <?php } ?>
     <dl class="lms-t-stats">
         <div class="lms-t-stat"><dt><?php echo osc_esc_html(__('Live courses', 'lms')); ?></dt><dd><?php echo (int) $view['live']; ?></dd></div>
@@ -49,7 +49,7 @@ if (($view['page'] ?? '') !== 'home') {
                     <li>
                         <b><?php echo osc_esc_html($row['title']); ?></b>
                         <p class="lms-t-sub"><?php echo osc_esc_html(__('Draft', 'lms')); ?><?php echo $row['edited'] !== '' ? ' · ' . osc_esc_html(sprintf(__('Edited %s', 'lms'), $row['edited'])) : ''; ?></p>
-                        <div class="lms-t-act"><a class="lms-btn" href="<?php echo osc_esc_html($row['editUrl']); ?>"><?php echo osc_esc_html(__('Edit', 'lms')); ?></a></div>
+                        <div class="lms-t-act"><a class="lms-btn lms-btn-2" href="<?php echo osc_esc_html($row['editUrl']); ?>"><?php echo osc_esc_html(__('Edit', 'lms')); ?></a></div>
                     </li>
                 <?php } ?>
             </ul>

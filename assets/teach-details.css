@@ -19,7 +19,9 @@
 .lms-t-hide { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
 .lms-t-card { display: grid; gap: .5rem; padding: 1rem; border: 1px solid var(--lms-line); border-radius: .75rem; background: var(--lms-surface); }
 .lms-t-card h2 { margin: 0; font-size: 1.0625rem; }
+.lms-t-side > * { min-inline-size: 0; }
 .lms-t-price { display: flex; gap: .5rem; align-items: center; }
+.lms-t-price input { flex: 1; min-inline-size: 0; }
 .lms-t-cur { color: var(--lms-muted); font-weight: 600; white-space: nowrap; }
 .lms-t-share { margin: 0; }
 .lms-t-photo { display: grid; gap: .6rem; }

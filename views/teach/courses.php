@@ -30,7 +30,7 @@ if (($view['page'] ?? '') !== 'courses') {
 <div class="lms-t">
     <div class="lms-t-head">
         <h1><?php echo osc_esc_html(__('Courses I teach', 'lms')); ?></h1>
-        <a class="lms-btn" href="<?php echo osc_esc_html($view['newUrl']); ?>"><?php echo osc_esc_html(__('New course', 'lms')); ?></a>
+        <a class="lms-btn" href="<?php echo osc_esc_html($view['newUrl']); ?>"><svg class="lms-t-ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><?php echo osc_esc_html(__('New course', 'lms')); ?></a>
     </div>
     <?php if ($view['rows'] === array()) { ?>
         <p class="lms-t-quiet"><?php echo osc_esc_html(__('You have no courses yet.', 'lms')); ?> <a href="<?php echo osc_esc_html($view['newUrl']); ?>"><?php echo osc_esc_html(__('Make your first course', 'lms')); ?></a></p>
@@ -54,7 +54,7 @@ if (($view['page'] ?? '') !== 'courses') {
                         </p>
                     </div>
                     <div class="lms-t-acts">
-                        <?php if ($row['editUrl'] !== '') { ?><a class="lms-t-link" href="<?php echo osc_esc_html($row['editUrl']); ?>"><?php echo osc_esc_html(__('Edit', 'lms')); ?></a><?php } ?>
+                        <?php if ($row['editUrl'] !== '') { ?><a class="lms-btn lms-btn-2" href="<?php echo osc_esc_html($row['editUrl']); ?>"><?php echo osc_esc_html(__('Edit', 'lms')); ?></a><?php } ?>
                         <?php if ($row['viewUrl'] !== '') { ?><a class="lms-t-link" href="<?php echo osc_esc_html($row['viewUrl']); ?>"><?php echo osc_esc_html(__('View', 'lms')); ?></a><?php } ?>
                     </div>
                 </article>
