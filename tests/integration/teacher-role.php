@@ -175,6 +175,15 @@ pin('an ordinary enable still fires its hook once', [$noOwner], $enabled);
 pin('and its course is unchanged', $before, $courses->find($noOwner)->toArray());
 pin('a draft whose product is still off stays a draft', Course::DRAFT, $draft($tessDraft)->state);
 
+harness_section('a draft enabled by hand before course review existed');
+$admin->query("UPDATE {$p}t_item SET b_enabled = 1 WHERE pk_i_id = {$tessLive}");
+scratchdb_forget_cache();
+$reason = null;
+$changed = (new ListingService())->enable($tessLive, $reason);
+pin('an already enabled product is left alone', [false, null, [$noOwner]], [$changed, $reason, $enabled]);
+pin('the upgrade preserves the product flag', '1', (string) $admin->query("SELECT b_enabled FROM {$p}t_item WHERE pk_i_id = {$tessLive}")->fetch_row()[0]);
+pin('an old product flag does not grant course approval', Course::DRAFT, $draft($tessLive)->state);
+
 harness_section('the closed area');
 pin('a holder is not closed', false, $policy->closed($tess));
 pin('a user whose role was taken and who owns a course is', true, $policy->closed($tim));
