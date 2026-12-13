@@ -8,15 +8,15 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "Language: \n"
 
-#: admin/course.php:238
+#: admin/course.php:242
 msgid "\"%s\" is deleted for every student and cannot be brought back. Changes to the outline that are not saved are lost."
 msgstr ""
 
-#: admin/course.php:191
+#: admin/course.php:195
 msgid "%1$d enrolled · %2$d completed"
 msgstr ""
 
-#: src/Admin/CourseList.php:158
+#: src/Admin/CourseList.php:172
 msgid "%1$d h %2$02d min"
 msgstr ""
 
@@ -41,11 +41,13 @@ msgstr ""
 msgid "%1$s in %2$s"
 msgstr ""
 
-#: admin/course.php:90
+#: admin/course.php:94
+#: views/teach/outline.php:60
 msgid "%1$s moved to %2$s, position %3$d of %4$d."
 msgstr ""
 
-#: admin/course.php:89
+#: admin/course.php:93
+#: views/teach/outline.php:59
 msgid "%1$s moved to position %2$d of %3$d."
 msgstr ""
 
@@ -65,21 +67,13 @@ msgstr ""
 msgid "%d h"
 msgstr ""
 
-#: admin/course.php:91
-msgid "%d lessons"
-msgstr ""
-
-#: src/Admin/CourseList.php:158
+#: src/Admin/CourseList.php:172
 #: src/Syllabus.php:95
 msgid "%d min"
 msgstr ""
 
 #: admin/quiz.php:89
 msgid "%d questions"
-msgstr ""
-
-#: admin/course.php:92
-msgid "%d quizzes"
 msgstr ""
 
 #: views/quiz.php:65
@@ -94,7 +88,7 @@ msgstr ""
 msgid "%s has withdrawn this certificate."
 msgstr ""
 
-#: admin/course.php:186
+#: admin/course.php:190
 msgid "%s of video"
 msgstr ""
 
@@ -102,9 +96,9 @@ msgstr ""
 msgid "%s of video and reading"
 msgstr ""
 
-#: admin/course.php:134
+#: admin/course.php:138
 #: src/Front/PageData.php:204
-#: src/Teacher/OutlineView.php:81
+#: src/Teacher/OutlineView.php:82
 #: views/box.php:142
 msgid "%s read"
 msgstr ""
@@ -125,11 +119,11 @@ msgstr ""
 msgid "0 means no limit. Wrong codes count; a real certificate does not. Behind a proxy or CDN that hides visitors' addresses all visitors share one count, so set 0 there."
 msgstr ""
 
-#: src/CourseEditor.php:130
+#: src/CourseEditor.php:147
 msgid "A course has at most %d lessons and quizzes."
 msgstr ""
 
-#: src/CourseEditor.php:116
+#: src/CourseEditor.php:133
 msgid "A course holds lessons and quizzes only."
 msgstr ""
 
@@ -149,7 +143,7 @@ msgstr ""
 msgid "A pass counts the quiz as done."
 msgstr ""
 
-#: admin/course.php:202
+#: admin/course.php:206
 msgid "A product price of 0 makes the course free: signed-in visitors enrol with one click. Unpublishing the product also closes the course for enrolled students."
 msgstr ""
 
@@ -157,7 +151,7 @@ msgstr ""
 msgid "A quiz holds at most %d questions."
 msgstr ""
 
-#: admin/course.php:202
+#: admin/course.php:206
 msgid "Access"
 msgstr ""
 
@@ -172,11 +166,19 @@ msgstr ""
 msgid "Add a course"
 msgstr ""
 
+#: views/teach/course.php:45
+msgid "Add a line"
+msgstr ""
+
 #: admin/courses.php:60
 msgid "Add a product"
 msgstr ""
 
-#: src/CourseDetails.php:185
+#: views/teach/outline.php:99
+msgid "Add a section"
+msgstr ""
+
+#: src/CourseDetails.php:218
 msgid "Add a title."
 msgstr ""
 
@@ -189,7 +191,7 @@ msgstr ""
 msgid "Add course"
 msgstr ""
 
-#: admin/course.php:148
+#: admin/course.php:152
 msgid "Add lesson"
 msgstr ""
 
@@ -197,11 +199,11 @@ msgstr ""
 msgid "Add question"
 msgstr ""
 
-#: admin/course.php:149
+#: admin/course.php:153
 msgid "Add quiz"
 msgstr ""
 
-#: admin/course.php:155
+#: admin/course.php:159
 msgid "Add section"
 msgstr ""
 
@@ -284,10 +286,14 @@ msgid "Back"
 msgstr ""
 
 #: admin/course.php:42
-#: admin/course.php:227
+#: admin/course.php:231
 #: admin/lesson.php:33
 #: admin/quiz.php:33
 msgid "Back to courses"
+msgstr ""
+
+#: views/teach/outline.php:104
+msgid "Back to details"
 msgstr ""
 
 #: admin/lesson.php:63
@@ -305,6 +311,10 @@ msgstr ""
 msgid "Best %1$d of %2$d · %3$d%%"
 msgstr ""
 
+#: views/teach/course.php:46
+msgid "Breadcrumb"
+msgstr ""
+
 #: views/courses.php:26
 msgid "Browse the courses"
 msgstr ""
@@ -314,7 +324,12 @@ msgstr ""
 msgid "Categories teachers can post in"
 msgstr ""
 
-#: admin/course.php:206
+#: views/teach/course.php:107
+#: views/teach/course.php:109
+msgid "Category"
+msgstr ""
+
+#: admin/course.php:210
 #: admin/courses.php:132
 #: admin/courses.php:175
 #: settings.php:28
@@ -322,6 +337,7 @@ msgstr ""
 #: views/cards.php:54
 #: views/certificate-check.php:48
 #: views/course.php:54
+#: views/teach/course.php:134
 msgid "Certificate"
 msgstr ""
 
@@ -338,7 +354,7 @@ msgstr ""
 msgid "Certificate of completion"
 msgstr ""
 
-#: admin/course.php:207
+#: admin/course.php:211
 msgid "Certificate settings"
 msgstr ""
 
@@ -350,7 +366,7 @@ msgstr ""
 msgid "Certificate · %s"
 msgstr ""
 
-#: admin/course.php:183
+#: admin/course.php:187
 msgid "Change on the product"
 msgstr ""
 
@@ -398,7 +414,7 @@ msgstr ""
 msgid "Contact the academy"
 msgstr ""
 
-#: admin/course.php:186
+#: admin/course.php:190
 msgid "Content"
 msgstr ""
 
@@ -419,7 +435,7 @@ msgid "Counts students who have access now. A course with no student shows no nu
 msgstr ""
 
 #: admin/course.php:37
-#: admin/course.php:196
+#: admin/course.php:200
 #: admin/courses.php:127
 #: admin/courses.php:148
 #: admin/lesson.php:137
@@ -429,11 +445,13 @@ msgstr ""
 #: views/box.php:62
 #: views/certificate-check.php:33
 #: views/quiz-result.php:68
+#: views/teach/course.php:51
+#: views/teach/outline.php:42
 msgid "Course"
 msgstr ""
 
 #: src/Admin/ContentActions.php:129
-#: src/Teacher/CourseRows.php:107
+#: src/Teacher/CourseRows.php:99
 #: src/Teacher/OutlineView.php:60
 msgid "Course %d"
 msgstr ""
@@ -473,6 +491,10 @@ msgstr ""
 
 #: src/Teacher/Routes.php:51
 #: src/Teacher/Routes.php:99
+#: views/teach/course.php:46
+#: views/teach/courses.php:32
+#: views/teach/home.php:59
+#: views/teach/outline.php:40
 msgid "Courses I teach"
 msgstr ""
 
@@ -481,16 +503,16 @@ msgstr ""
 msgid "Courses are products of a shop. Switch this site to shop mode to use them."
 msgstr ""
 
-#: admin/course.php:124
+#: admin/course.php:128
 #: views/box.php:139
 msgid "Day %d"
 msgstr ""
 
-#: admin/course.php:237
+#: admin/course.php:241
 msgid "Delete"
 msgstr ""
 
-#: admin/course.php:139
+#: admin/course.php:143
 msgid "Delete %s"
 msgstr ""
 
@@ -502,11 +524,11 @@ msgstr ""
 msgid "Delete quiz"
 msgstr ""
 
-#: admin/course.php:104
+#: admin/course.php:105
 msgid "Delete section %s"
 msgstr ""
 
-#: admin/course.php:235
+#: admin/course.php:239
 msgid "Delete this lesson or quiz?"
 msgstr ""
 
@@ -516,6 +538,15 @@ msgstr ""
 
 #: admin/quiz.php:137
 msgid "Delete this quiz? This cannot be undone."
+msgstr ""
+
+#: views/teach/course.php:79
+msgid "Description"
+msgstr ""
+
+#: views/teach/course.php:52
+#: views/teach/outline.php:43
+msgid "Details"
 msgstr ""
 
 #: admin/students.php:111
@@ -533,11 +564,14 @@ msgstr ""
 msgid "Download"
 msgstr ""
 
-#: src/Teacher/CourseRows.php:109
+#: src/Teacher/CourseRows.php:101
+#: views/teach/course.php:49
+#: views/teach/home.php:51
+#: views/teach/outline.php:103
 msgid "Draft"
 msgstr ""
 
-#: admin/course.php:219
+#: admin/course.php:223
 msgid "Drip"
 msgstr ""
 
@@ -545,7 +579,13 @@ msgstr ""
 msgid "E-mail of their account"
 msgstr ""
 
-#: admin/course.php:138
+#: views/teach/course.php:46
+#: views/teach/courses.php:57
+#: views/teach/home.php:52
+msgid "Edit"
+msgstr ""
+
+#: admin/course.php:142
 msgid "Edit %s"
 msgstr ""
 
@@ -566,6 +606,15 @@ msgstr ""
 #: admin/quiz.php:95
 #: src/Admin/Screens.php:75
 msgid "Edit quiz"
+msgstr ""
+
+#: views/teach/courses.php:53
+#: views/teach/home.php:51
+msgid "Edited %s"
+msgstr ""
+
+#: admin/course.php:122
+msgid "Empty"
 msgstr ""
 
 #: admin/students.php:81
@@ -601,7 +650,7 @@ msgstr ""
 msgid "Enrolled %s"
 msgstr ""
 
-#: src/Teacher/TeacherSettings.php:92
+#: src/Teacher/TeacherSettings.php:93
 msgid "Enter a number from 0 to 100."
 msgstr ""
 
@@ -656,10 +705,14 @@ msgstr ""
 msgid "Find a student"
 msgstr ""
 
-#: admin/course.php:182
+#: views/teach/course.php:45
+msgid "For example: Order food and ask for the bill"
+msgstr ""
+
+#: admin/course.php:186
 #: admin/courses.php:100
 #: admin/courses.php:169
-#: src/Teacher/CourseRows.php:111
+#: src/Teacher/CourseRows.php:103
 msgid "Free"
 msgstr ""
 
@@ -692,10 +745,18 @@ msgstr ""
 msgid "Go to the next open lesson"
 msgstr ""
 
-#: admin/course.php:197
+#: views/teach/outline.php:56
+msgid "Here you set the sections, titles and order. The site owner adds the lesson text, video and quiz questions before the course goes live."
+msgstr ""
+
+#: admin/course.php:201
 #: admin/courses.php:99
 #: admin/courses.php:176
 msgid "Hidden"
+msgstr ""
+
+#: views/teach/closed.php:25
+msgid "If you think this is a mistake, %s."
 msgstr ""
 
 #: admin/students.php:162
@@ -712,8 +773,12 @@ msgstr ""
 msgid "It may have been removed. Pick a course from the list."
 msgstr ""
 
-#: admin/course.php:245
+#: admin/course.php:249
 msgid "Its sections, lessons and quizzes are deleted. The product stays in the shop. Students keep access, but their progress and certificates are cleared."
+msgstr ""
+
+#: views/teach/course.php:130
+msgid "JPG or PNG, at least 1280 × 720."
 msgstr ""
 
 #: settings.php:23
@@ -729,10 +794,12 @@ msgstr ""
 msgid "Last studied %s"
 msgstr ""
 
-#: admin/course.php:116
+#: admin/course.php:117
 #: admin/lesson.php:71
 #: admin/lesson.php:135
 #: src/Admin/Screens.php:74
+#: views/teach/outline.php:80
+#: views/teach/outline.php:93
 msgid "Lesson"
 msgstr ""
 
@@ -748,6 +815,9 @@ msgid "Lessons"
 msgstr ""
 
 #: src/Teacher/Routes.php:53
+#: views/teach/course.php:54
+#: views/teach/course.php:56
+#: views/teach/outline.php:44
 msgid "Lessons and quizzes"
 msgstr ""
 
@@ -763,8 +833,12 @@ msgstr ""
 msgid "Link copied"
 msgstr ""
 
-#: src/Teacher/CourseRows.php:109
+#: src/Teacher/CourseRows.php:101
 msgid "Live"
+msgstr ""
+
+#: views/teach/home.php:39
+msgid "Live courses"
 msgstr ""
 
 #: src/Front/ProgressBar.php:25
@@ -777,6 +851,14 @@ msgstr ""
 
 #: src/Teacher/Role.php:34
 msgid "Make and sell your own courses."
+msgstr ""
+
+#: views/teach/courses.php:36
+msgid "Make your first course"
+msgstr ""
+
+#: views/teach/home.php:36
+msgid "Make your first course: add the details, then the lessons and quizzes."
 msgstr ""
 
 #: views/lesson.php:36
@@ -796,16 +878,34 @@ msgstr ""
 msgid "Minutes and seconds. Adds up to the course's total video time."
 msgstr ""
 
-#: admin/course.php:109
+#: admin/course.php:110
 msgid "Missing lesson %d"
 msgstr ""
 
-#: admin/course.php:115
+#: admin/course.php:116
+#: views/teach/outline.php:79
 msgid "Move %s"
 msgstr ""
 
-#: admin/course.php:100
+#: views/teach/outline.php:84
+msgid "Move %s down"
+msgstr ""
+
+#: views/teach/outline.php:83
+msgid "Move %s up"
+msgstr ""
+
+#: admin/course.php:101
+#: views/teach/outline.php:70
 msgid "Move section %s"
+msgstr ""
+
+#: views/teach/outline.php:72
+msgid "Move section down"
+msgstr ""
+
+#: views/teach/outline.php:71
+msgid "Move section up"
 msgstr ""
 
 #: settings.php:157
@@ -822,7 +922,18 @@ msgstr ""
 msgid "Name or e-mail"
 msgstr ""
 
-#: src/CourseEditor.php:134
+#: views/teach/home.php:43
+msgid "Needs you"
+msgstr ""
+
+#: views/teach/course.php:46
+#: views/teach/course.php:48
+#: views/teach/courses.php:33
+#: views/teach/home.php:33
+msgid "New course"
+msgstr ""
+
+#: src/CourseEditor.php:151
 msgid "New lesson"
 msgstr ""
 
@@ -830,11 +941,12 @@ msgstr ""
 msgid "New lessons open over time after you enrol"
 msgstr ""
 
-#: src/CourseEditor.php:134
+#: src/CourseEditor.php:151
 msgid "New quiz"
 msgstr ""
 
 #: views/lesson-nav.php:27
+#: views/teach/courses.php:67
 msgid "Next"
 msgstr ""
 
@@ -890,7 +1002,11 @@ msgstr ""
 msgid "No order needed; they get access at once"
 msgstr ""
 
-#: src/Teacher/CourseRows.php:111
+#: views/teach/course.php:126
+msgid "No photo yet"
+msgstr ""
+
+#: src/Teacher/CourseRows.php:103
 msgid "No price yet"
 msgstr ""
 
@@ -898,11 +1014,15 @@ msgstr ""
 msgid "No product matches that title."
 msgstr ""
 
-#: admin/course.php:142
+#: admin/course.php:146
 msgid "No questions yet. Students cannot take it, and nobody can complete the course until it has questions or is removed."
 msgstr ""
 
-#: admin/course.php:86
+#: views/teach/outline.php:52
+msgid "No sections yet. A section holds lessons and quizzes, like \"Week 1\" or \"The past tenses\"."
+msgstr ""
+
+#: admin/course.php:90
 msgid "No sections yet. Add a section, then add lessons and quizzes to it."
 msgstr ""
 
@@ -910,7 +1030,7 @@ msgstr ""
 msgid "No student matches"
 msgstr ""
 
-#: admin/course.php:190
+#: admin/course.php:194
 msgid "No students yet"
 msgstr ""
 
@@ -961,6 +1081,10 @@ msgstr ""
 msgid "Note before the questions"
 msgstr ""
 
+#: views/teach/home.php:45
+msgid "Nothing needs you."
+msgstr ""
+
 #: src/Admin/StudentActions.php:102
 msgid "Nothing was changed. They passed this quiz or have not used a try."
 msgstr ""
@@ -969,7 +1093,7 @@ msgstr ""
 msgid "Off"
 msgstr ""
 
-#: src/Teacher/CourseRows.php:109
+#: src/Teacher/CourseRows.php:101
 msgid "Off the shop"
 msgstr ""
 
@@ -977,11 +1101,15 @@ msgstr ""
 msgid "On"
 msgstr ""
 
-#: admin/course.php:161
+#: admin/course.php:165
 msgid "On the course page"
 msgstr ""
 
-#: admin/course.php:171
+#: views/teach/course.php:85
+msgid "One line each. Shown as a list on the course page."
+msgstr ""
+
+#: admin/course.php:175
 msgid "One point per line, up to %1$d lines of %2$d characters each. They show in the course box on the product page."
 msgstr ""
 
@@ -989,7 +1117,7 @@ msgstr ""
 msgid "One right answer"
 msgstr ""
 
-#: src/CourseEditor.php:217
+#: src/CourseEditor.php:234
 msgid "Only an administrator can add or remove a course."
 msgstr ""
 
@@ -1008,8 +1136,16 @@ msgstr ""
 msgid "Only an administrator can manage students."
 msgstr ""
 
-#: admin/course.php:104
+#: admin/course.php:105
 msgid "Only an empty section can be deleted"
+msgstr ""
+
+#: views/teach/outline.php:73
+msgid "Only an empty section can be removed"
+msgstr ""
+
+#: views/teach/course.php:117
+msgid "Only the categories the site opens to teachers."
 msgstr ""
 
 #: admin/courses.php:74
@@ -1043,6 +1179,14 @@ msgstr ""
 msgid "Outline"
 msgstr ""
 
+#: views/teach/courses.php:66
+msgid "Page %1$d of %2$d"
+msgstr ""
+
+#: views/teach/courses.php:64
+msgid "Pages"
+msgstr ""
+
 #: views/quiz-result.php:60
 msgid "Pass %d%%"
 msgstr ""
@@ -1071,8 +1215,26 @@ msgstr ""
 msgid "Paste the address from your browser. The video stays on YouTube or Vimeo; set it to Unlisted there so only students find it."
 msgstr ""
 
-#: src/CourseDetails.php:192
+#: views/teach/course.php:121
+msgid "Photo"
+msgstr ""
+
+#: views/teach/course.php:111
+msgid "Pick a category"
+msgstr ""
+
+#: src/CourseDetails.php:226
 msgid "Pick a category."
+msgstr ""
+
+#: views/teach/course.php:44
+#: views/teach/course.php:98
+msgid "Planned share: %1$s (%2$d %%) of each sale, before tax."
+msgstr ""
+
+#: views/teach/course.php:44
+#: views/teach/course.php:100
+msgid "Planned share: %d %% of each sale, before tax."
 msgstr ""
 
 #: views/lesson.php:122
@@ -1083,7 +1245,7 @@ msgstr ""
 msgid "Play video: %s"
 msgstr ""
 
-#: admin/course.php:121
+#: admin/course.php:125
 #: views/box.php:138
 msgid "Preview"
 msgstr ""
@@ -1094,6 +1256,7 @@ msgid "Preview as student"
 msgstr ""
 
 #: views/lesson-nav.php:24
+#: views/teach/courses.php:65
 msgid "Previous"
 msgstr ""
 
@@ -1101,9 +1264,11 @@ msgstr ""
 msgid "Previous lesson"
 msgstr ""
 
-#: admin/course.php:181
+#: admin/course.php:185
 #: admin/courses.php:131
 #: admin/courses.php:167
+#: views/teach/course.php:91
+#: views/teach/course.php:93
 msgid "Price"
 msgstr ""
 
@@ -1119,7 +1284,7 @@ msgstr ""
 msgid "Prints on one A4 page, landscape. In the print window choose \"Save as PDF\" to keep a copy."
 msgstr ""
 
-#: admin/course.php:179
+#: admin/course.php:183
 #: admin/courses.php:65
 msgid "Product"
 msgstr ""
@@ -1127,7 +1292,7 @@ msgstr ""
 #: admin/course.php:50
 #: admin/courses.php:152
 #: admin/students.php:53
-#: src/Admin/CourseList.php:191
+#: src/Admin/CourseList.php:205
 #: src/Products.php:68
 msgid "Product %d"
 msgstr ""
@@ -1142,7 +1307,7 @@ msgstr ""
 msgid "Progress of %s"
 msgstr ""
 
-#: admin/course.php:197
+#: admin/course.php:201
 #: admin/courses.php:98
 #: admin/courses.php:176
 msgid "Published"
@@ -1196,21 +1361,35 @@ msgstr ""
 msgid "Questions are marked by the server; students never see which answers are right."
 msgstr ""
 
-#: admin/course.php:116
+#: admin/course.php:117
 #: admin/quiz.php:108
 #: admin/quiz.php:130
 #: admin/students.php:117
 #: src/Admin/Screens.php:75
 #: src/Front/PageData.php:184
+#: views/teach/outline.php:80
+#: views/teach/outline.php:94
 msgid "Quiz"
+msgstr ""
+
+#: views/teach/course.php:45
+msgid "Remove"
+msgstr ""
+
+#: views/teach/outline.php:85
+msgid "Remove \"%s\"? It is deleted for good. Order changes that are not saved are lost."
+msgstr ""
+
+#: views/teach/outline.php:85
+msgid "Remove %s"
 msgstr ""
 
 #: admin/quiz.php:83
 msgid "Remove answer %d"
 msgstr ""
 
-#: admin/course.php:199
-#: admin/course.php:246
+#: admin/course.php:203
+#: admin/course.php:250
 msgid "Remove course"
 msgstr ""
 
@@ -1218,7 +1397,11 @@ msgstr ""
 msgid "Remove question"
 msgstr ""
 
-#: admin/course.php:244
+#: views/teach/outline.php:73
+msgid "Remove section %s"
+msgstr ""
+
+#: admin/course.php:248
 msgid "Remove the course \"%s\"?"
 msgstr ""
 
@@ -1266,16 +1449,32 @@ msgstr ""
 msgid "Sample. A student sees their own name, date and code."
 msgstr ""
 
+#: views/teach/course.php:139
+msgid "Save draft"
+msgstr ""
+
 #: admin/lesson.php:160
 msgid "Save lesson"
 msgstr ""
 
-#: admin/course.php:226
+#: views/teach/outline.php:105
+msgid "Save order"
+msgstr ""
+
+#: admin/course.php:230
 msgid "Save outline"
 msgstr ""
 
 #: admin/quiz.php:158
 msgid "Save quiz"
+msgstr ""
+
+#: views/teach/course.php:138
+msgid "Save the draft first, then add the lessons and quizzes."
+msgstr ""
+
+#: views/teach/course.php:80
+msgid "Say who the course is for and what they will be able to do."
 msgstr ""
 
 #: views/certificate-check.php:34
@@ -1307,7 +1506,7 @@ msgstr ""
 msgid "Section %1$d · Lesson %2$d of %3$d"
 msgstr ""
 
-#: src/CourseEditor.php:100
+#: src/CourseEditor.php:117
 #: views/box.php:113
 #: views/course.php:63
 #: views/lesson.php:76
@@ -1318,12 +1517,14 @@ msgstr ""
 msgid "Section %d · Quiz"
 msgstr ""
 
-#: admin/course.php:101
 #: admin/course.php:102
+#: admin/course.php:103
+#: views/teach/outline.php:66
+#: views/teach/outline.php:67
 msgid "Section name"
 msgstr ""
 
-#: admin/course.php:207
+#: admin/course.php:211
 msgid "See a sample"
 msgstr ""
 
@@ -1341,11 +1542,11 @@ msgstr ""
 msgid "See your certificate"
 msgstr ""
 
-#: admin/course.php:221
+#: admin/course.php:225
 msgid "Set on each lesson as days after enrolment. Every lesson opens at once until you set one."
 msgstr ""
 
-#: admin/course.php:222
+#: admin/course.php:226
 msgid "Set on each lesson as days after enrolment. This course opens %s."
 msgstr ""
 
@@ -1436,12 +1637,13 @@ msgstr ""
 msgid "Student name"
 msgstr ""
 
-#: admin/course.php:188
+#: admin/course.php:192
 #: admin/courses.php:129
 #: admin/courses.php:156
 #: admin/courses.php:165
 #: src/Admin/Screens.php:54
 #: src/Admin/Screens.php:77
+#: views/teach/home.php:40
 msgid "Students"
 msgstr ""
 
@@ -1449,12 +1651,16 @@ msgstr ""
 msgid "Students get a ticked file once this lesson opens for them. A file ticked on no lesson is open to every student."
 msgstr ""
 
-#: admin/course.php:207
+#: admin/course.php:211
 msgid "Students get one when every lesson is done and every quiz is passed."
 msgstr ""
 
 #: admin/course.php:83
 msgid "Students see lessons in this order. Drag the handles, or focus one and use the arrow keys."
+msgstr ""
+
+#: views/teach/course.php:134
+msgid "Students who finish get one."
 msgstr ""
 
 #: views/quiz.php:94
@@ -1465,7 +1671,7 @@ msgstr ""
 msgid "Taught by %s"
 msgstr ""
 
-#: admin/course.php:163
+#: admin/course.php:167
 #: src/Teacher/Role.php:33
 msgid "Teacher"
 msgstr ""
@@ -1484,10 +1690,12 @@ msgstr ""
 
 #: src/Teacher/Routes.php:50
 #: src/Teacher/Routes.php:98
+#: views/teach/closed.php:23
+#: views/teach/home.php:32
 msgid "Teaching"
 msgstr ""
 
-#: src/Teacher/OutlineView.php:77
+#: src/Teacher/OutlineView.php:78
 msgid "Text"
 msgstr ""
 
@@ -1496,8 +1704,8 @@ msgid "That course does not exist"
 msgstr ""
 
 #: src/Admin/StudentActions.php:66
-#: src/CourseDetails.php:346
-#: src/CourseEditor.php:212
+#: src/CourseDetails.php:391
+#: src/CourseEditor.php:229
 msgid "That course does not exist."
 msgstr ""
 
@@ -1521,7 +1729,7 @@ msgstr ""
 msgid "That quiz is not in this course. Nothing was changed."
 msgstr ""
 
-#: src/CourseEditor.php:127
+#: src/CourseEditor.php:144
 msgid "That section does not exist. Nothing was added."
 msgstr ""
 
@@ -1533,11 +1741,11 @@ msgstr ""
 msgid "The course and its lessons are removed. The product stays, and its students keep access with their progress and certificates cleared."
 msgstr ""
 
-#: src/CourseDetails.php:83
+#: src/CourseDetails.php:84
 msgid "The course could not be saved. Try again."
 msgstr ""
 
-#: src/CourseEditor.php:98
+#: src/CourseEditor.php:115
 msgid "The course has the most sections it can hold."
 msgstr ""
 
@@ -1553,16 +1761,16 @@ msgstr ""
 msgid "The details above are what the certificate said. If you think this is a mistake, contact the academy."
 msgstr ""
 
-#: src/CourseDetails.php:86
-#: src/CourseDetails.php:126
+#: src/CourseDetails.php:87
+#: src/CourseDetails.php:128
 msgid "The draft is saved."
 msgstr ""
 
-#: src/Teacher/OutlineActions.php:111
-msgid "The lesson is added."
+#: src/Teacher/OutlineActions.php:121
+msgid "The lesson is added. The site owner adds its text and video."
 msgstr ""
 
-#: src/CourseEditor.php:140
+#: src/CourseEditor.php:157
 msgid "The lesson is added. Write it."
 msgstr ""
 
@@ -1582,11 +1790,11 @@ msgstr ""
 msgid "The name written in the signature line."
 msgstr ""
 
-#: src/CourseEditor.php:161
+#: src/CourseEditor.php:178
 msgid "The outline could not be read, or it is too long (at most %1$d sections and %2$d lessons and quizzes). Nothing was saved."
 msgstr ""
 
-#: src/CourseEditor.php:85
+#: src/CourseEditor.php:102
 msgid "The outline is saved."
 msgstr ""
 
@@ -1594,7 +1802,7 @@ msgstr ""
 msgid "The pass mark is a number from 1 to 100."
 msgstr ""
 
-#: src/Teacher/DetailsActions.php:249
+#: src/Teacher/DetailsActions.php:232
 msgid "The photo could not be uploaded. Try again."
 msgstr ""
 
@@ -1610,11 +1818,11 @@ msgstr ""
 msgid "The questions could not be read. Reload the page and try again."
 msgstr ""
 
-#: src/Teacher/OutlineActions.php:112
-msgid "The quiz is added."
+#: src/Teacher/OutlineActions.php:122
+msgid "The quiz is added. The site owner adds its questions."
 msgstr ""
 
-#: src/CourseEditor.php:140
+#: src/CourseEditor.php:157
 msgid "The quiz is added. Write its questions."
 msgstr ""
 
@@ -1630,8 +1838,16 @@ msgstr ""
 msgid "The right answers are never shown. With no attempt limit, a student can still find them by trying again."
 msgstr ""
 
-#: src/CourseEditor.php:103
+#: src/CourseEditor.php:120
 msgid "The section is added."
+msgstr ""
+
+#: views/teach/course.php:103
+msgid "The site may change the price when it approves the course."
+msgstr ""
+
+#: views/teach/home.php:56
+msgid "The site owner puts a draft live. Until then, only you can see it."
 msgstr ""
 
 #: src/Admin/StudentActions.php:128
@@ -1642,7 +1858,7 @@ msgstr ""
 msgid "The student's name, course title, date and check code are always shown."
 msgstr ""
 
-#: admin/course.php:165
+#: admin/course.php:169
 msgid "The teacher's name. The Campus theme adds the photo and text from its Teacher row when the name is the same."
 msgstr ""
 
@@ -1693,7 +1909,7 @@ msgstr ""
 msgid "This course includes"
 msgstr ""
 
-#: src/Teacher/Pages.php:104
+#: src/Teacher/Pages.php:106
 msgid "This course is live. It cannot be edited here."
 msgstr ""
 
@@ -1739,7 +1955,13 @@ msgstr ""
 
 #: admin/lesson.php:73
 #: admin/quiz.php:110
+#: views/teach/course.php:74
 msgid "Title"
+msgstr ""
+
+#: views/teach/outline.php:91
+#: views/teach/outline.php:92
+msgid "Title of a new lesson or quiz"
 msgstr ""
 
 #: views/certificate-check.php:26
@@ -1784,6 +2006,10 @@ msgstr ""
 msgid "Use a link to a YouTube or Vimeo video, like https://youtu.be/… or https://vimeo.com/…"
 msgstr ""
 
+#: views/teach/outline.php:54
+msgid "Use the arrows to change the order, then save it. Students see lessons in this order."
+msgstr ""
+
 #: settings.php:143
 msgid "Users with the Teacher role. Choose how people get it in %s."
 msgstr ""
@@ -1797,7 +2023,7 @@ msgid "Valid certificate"
 msgstr ""
 
 #: admin/lesson.php:83
-#: src/Teacher/OutlineView.php:77
+#: src/Teacher/OutlineView.php:78
 msgid "Video"
 msgstr ""
 
@@ -1822,11 +2048,12 @@ msgstr ""
 msgid "Video on YouTube · loads when you press play"
 msgstr ""
 
-#: src/Teacher/OutlineView.php:81
+#: src/Teacher/OutlineView.php:82
 msgid "Video · %s"
 msgstr ""
 
 #: admin/courses.php:158
+#: views/teach/courses.php:58
 msgid "View"
 msgstr ""
 
@@ -1851,11 +2078,11 @@ msgstr ""
 msgid "What students read and watch"
 msgstr ""
 
-#: admin/course.php:168
+#: admin/course.php:172
 msgid "What students will learn"
 msgstr ""
 
-#: admin/course.php:161
+#: admin/course.php:165
 msgid "What visitors read before they enrol"
 msgstr ""
 
@@ -1864,6 +2091,7 @@ msgid "What you teach and for how long."
 msgstr ""
 
 #: views/box.php:95
+#: views/teach/course.php:84
 msgid "What you will learn"
 msgstr ""
 
@@ -1895,6 +2123,10 @@ msgstr ""
 msgid "You can take this quiz from %s."
 msgstr ""
 
+#: views/teach/home.php:36
+msgid "You can teach on this site."
+msgstr ""
+
 #: views/quiz-result.php:27
 #: views/quiz-result.php:32
 msgid "You got %1$d of %2$d right (%3$d%%). The pass mark is %4$d%%."
@@ -1913,8 +2145,16 @@ msgstr ""
 msgid "You have no course whose access has ended."
 msgstr ""
 
+#: views/teach/courses.php:36
+msgid "You have no courses yet."
+msgstr ""
+
 #: src/Front/ContinueLearning.php:123
 msgid "You have not completed a course yet."
+msgstr ""
+
+#: views/teach/closed.php:24
+msgid "You no longer have the teacher role on this site, so this page is closed. Your courses stay live for their students."
 msgstr ""
 
 #: views/cards.php:38
@@ -1929,8 +2169,16 @@ msgstr ""
 msgid "Your best score is %1$d of %2$d (%3$d%%), and the pass mark is %4$d%%. To finish the course you need a pass, so ask the academy for another try."
 msgstr ""
 
+#: views/teach/course.php:138
+msgid "Your changes are kept as a draft. The site owner puts the course live; after that it cannot be edited here."
+msgstr ""
+
 #: views/certificate.php:31
 msgid "completed on %s"
+msgstr ""
+
+#: views/teach/closed.php:25
+msgid "contact us"
 msgstr ""
 
 #: admin/lesson.php:150
@@ -1953,7 +2201,7 @@ msgstr ""
 msgid "name@example.com"
 msgstr ""
 
-#: admin/course.php:216
+#: admin/course.php:220
 msgid "section %1$d on day %2$d"
 msgstr ""
 
@@ -1963,7 +2211,7 @@ msgid_plural "%d attempts allowed"
 msgstr[0] ""
 msgstr[1] ""
 
-#: admin/course.php:127
+#: admin/course.php:131
 msgid "%d file"
 msgid_plural "%d files"
 msgstr[0] ""
@@ -1976,32 +2224,38 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: src/Admin/CourseList.php:148
+#: src/Admin/CourseList.php:160
 #: views/box.php:32
 #: views/box.php:53
 #: views/box.php:117
 #: views/certificate.php:26
 #: views/course.php:38
 #: views/locked.php:37
-#: admin/course.php:93
 msgid "%d lesson"
 msgid_plural "%d lessons"
 msgstr[0] ""
 msgstr[1] ""
 
-#: admin/course.php:131
+#: admin/course.php:87
+msgid "%d lesson or quiz is empty. Students who open it see nothing."
+msgid_plural "%d lessons or quizzes are empty. Students who open them see nothing."
+msgstr[0] ""
+msgstr[1] ""
+
+#: admin/course.php:135
 #: src/Front/PageData.php:186
-#: src/Teacher/OutlineView.php:74
+#: src/Teacher/OutlineView.php:75
 msgid "%d question"
 msgid_plural "%d questions"
 msgstr[0] ""
 msgstr[1] ""
 
 #: src/Admin/CourseList.php:150
+#: src/Admin/CourseList.php:161
 #: views/box.php:56
 #: views/box.php:120
 #: views/certificate.php:28
 #: views/course.php:40
-#: admin/course.php:94
 msgid "%d quiz"
 msgid_plural "%d quizzes"
 msgstr[0] ""
@@ -2021,8 +2275,15 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: views/box.php:67
+#: views/teach/courses.php:51
 msgid "%d student"
 msgid_plural "%d students"
+msgstr[0] ""
+msgstr[1] ""
+
+#: views/teach/course.php:61
+msgid "%d thing to fix"
+msgid_plural "%d things to fix"
 msgstr[0] ""
 msgstr[1] ""
 

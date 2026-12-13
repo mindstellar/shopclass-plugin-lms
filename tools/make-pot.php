@@ -12,15 +12,11 @@
 
 $root  = dirname(__DIR__);
 $files = array('index.php', 'settings.php');
-foreach (array('admin', 'views') as $dir) {
-    foreach (glob($root . '/' . $dir . '/*.php') ?: array() as $dirFile) {
-        $files[] = $dir . '/' . basename($dirFile);
-    }
-}
-$it    = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root . '/src', FilesystemIterator::SKIP_DOTS));
-foreach ($it as $file) {
-    if ($file->getExtension() === 'php') {
-        $files[] = substr($file->getPathname(), strlen($root) + 1);
+foreach (array('admin', 'views', 'src') as $dir) {
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root . '/' . $dir, FilesystemIterator::SKIP_DOTS)) as $file) {
+        if ($file->getExtension() === 'php') {
+            $files[] = substr($file->getPathname(), strlen($root) + 1);
+        }
     }
 }
 sort($files);
