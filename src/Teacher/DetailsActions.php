@@ -189,6 +189,7 @@ final class DetailsActions
             'price'       => (string) $values['price'],
             'learn'       => (string) $values['learn'],
             'certificate' => (bool) $values['certificate'],
+            'showPhoto'   => osc_images_enabled_at_items(),
             'photo'       => (string) $stored['photo'],
             'currency'    => (string) $stored['currency'],
             'decimals'    => (int) $stored['decimals'],

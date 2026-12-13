@@ -179,6 +179,9 @@ final class CourseReview
         } elseif (!$course->lessonIds()) {
             $message = __('Add a lesson or quiz before sending the course.', 'lms');
         } else {
+            if (!$course->published() && ($error = $this->courseDetails()->photoError($course->itemId)) !== '') {
+                return EditResult::fail(EditResult::INVALID, $error, $course->itemId);
+            }
             $lessons = $this->lessons($course);
             foreach ($course->lessonIds() as $id) {
                 if (!isset($lessons[$id]) || $lessons[$id]->isEmpty()) {

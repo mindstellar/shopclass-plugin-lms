@@ -247,10 +247,39 @@ try {
 } finally {
     rename($privateFile . '.bak', $privateFile);
 }
+osc_set_preference('item_photos_min', '2');
+osc_reset_preferences();
+$result = $review->approve($id, $boss, $course($id)->submittedAt);
+check('approval respects a raised photo minimum without a price change', !$result->ok && !$photos($id));
+osc_set_preference('item_photos_min', '1');
+osc_reset_preferences();
 $result = $review->approve($id, $boss, $course($id)->submittedAt, '29');
 pin('first approval publishes exactly one photo', [true, 1, 1], [$result->ok, $photos($id), (int) $row($id)['b_enabled']]);
 check('first approval closes the private preview and removes the file', $pendingKey !== ''
     && !file_exists(osc_plugin_data_path('lms') . $pendingKey) && lms_cover_request($id, $tess)['status'] === 404);
+
+osc_set_preference('item_photos_min', '0');
+osc_reset_preferences();
+
+harness_section('the shop turns photos off during review');
+$plain = lms_teacher_draft($tess, $cat, 'Bread without a photo');
+$plainDraft = $course($plain);
+$intro = Plugin::lessons()->create($plain, Lesson::LESSON, 'Starter');
+$intro->body = '<p>Mix the ingredients.</p>';
+Plugin::lessons()->save($intro);
+$plainDraft->sections = [['id' => Plugin::store()->nextId(), 'title' => 'Basics', 'items' => [$intro->id]]];
+Plugin::courses()->save($plainDraft);
+teachc($tess, Routes::COURSE_SAVE, '', 'POST', true, $fields(['id' => (string) $plain, 'send' => '1']), $jpeg(), [], UPLOADS_PATH);
+$plainKey = (new \mindstellar\lms\DraftStore(Plugin::store()))->cover($plain);
+check('the new submission has a private photo', DraftCover::path($plain, $plainKey) !== null);
+osc_set_preference('enableField#images@items', '0');
+osc_reset_preferences();
+$r = teachc($tess, Routes::COURSE, '0');
+check('the new course form hides photo upload when off', $r['status'] === 200 && !str_contains($r['body'], 'name="photo"'));
+$result = $review->approve($plain, $boss, $course($plain)->submittedAt);
+pin('approval drops the private cover when photos are off', [true, 0, null], [$result->ok, $photos($plain), DraftCover::path($plain, $plainKey)]);
+osc_set_preference('enableField#images@items', '1');
+osc_reset_preferences();
 
 harness_section('a teacher edits a live course');
 $changed = $fields(['id' => (string) $live, 'title' => 'New title']);

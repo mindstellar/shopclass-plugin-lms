@@ -130,6 +130,7 @@ $share = (int) $f['share'];
                     <span class="lms-t-hint"><?php echo $say(__('Only the categories the site opens to teachers.', 'lms')); ?></span>
                 </div>
             </div>
+            <?php if ($f['showPhoto']) { ?>
             <div class="lms-t-card">
                 <h2><?php echo $say(__('Photo', 'lms')); ?></h2>
                 <div class="lms-t-photo<?php echo $bad('photo'); ?>">
@@ -145,6 +146,7 @@ $share = (int) $f['share'];
                     <?php } ?>
                 </div>
             </div>
+            <?php } ?>
             <div class="lms-t-card">
                 <label class="lms-t-switch" for="lms-t-f-certificate"><span><?php echo $say(__('Certificate', 'lms')); ?><small><?php echo $say(__('Students who finish get one.', 'lms')); ?></small></span><input id="lms-t-f-certificate" type="checkbox" name="certificate" value="1"<?php echo $f['certificate'] ? ' checked' : ''; ?>></label>
             </div>

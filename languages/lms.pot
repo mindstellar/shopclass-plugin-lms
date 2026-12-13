@@ -175,7 +175,7 @@ msgstr ""
 msgid "Add a course"
 msgstr ""
 
-#: src/CourseDetails.php:202
+#: src/CourseDetails.php:224
 msgid "Add a course description."
 msgstr ""
 
@@ -203,7 +203,7 @@ msgstr ""
 msgid "Add a title, description, category and price before sending the course."
 msgstr ""
 
-#: src/CourseDetails.php:368
+#: src/CourseDetails.php:379
 msgid "Add a title."
 msgstr ""
 
@@ -400,7 +400,7 @@ msgstr ""
 #: views/cards.php:54
 #: views/certificate-check.php:48
 #: views/course.php:54
-#: views/teach/course.php:149
+#: views/teach/course.php:151
 msgid "Certificate"
 msgstr ""
 
@@ -438,7 +438,7 @@ msgstr ""
 msgid "Changes"
 msgstr ""
 
-#: src/CourseReview.php:257
+#: src/CourseReview.php:260
 msgid "Changes discarded. The published course is unchanged."
 msgstr ""
 
@@ -462,7 +462,7 @@ msgstr ""
 msgid "Check this certificate at"
 msgstr ""
 
-#: src/CourseDetails.php:206
+#: src/CourseDetails.php:500
 msgid "Choose a photo under 10 MB."
 msgstr ""
 
@@ -599,7 +599,7 @@ msgstr ""
 msgid "Course progress"
 msgstr ""
 
-#: src/CourseReview.php:300
+#: src/CourseReview.php:303
 msgid "Course returned to the teacher."
 msgstr ""
 
@@ -607,7 +607,7 @@ msgstr ""
 msgid "Course sent for review."
 msgstr ""
 
-#: src/CourseReview.php:391
+#: src/CourseReview.php:394
 msgid "Course unpublished."
 msgstr ""
 
@@ -688,12 +688,12 @@ msgstr ""
 msgid "Details"
 msgstr ""
 
-#: views/teach/course.php:163
+#: views/teach/course.php:165
 msgid "Discard all changes"
 msgstr ""
 
 #: admin/course.php:86
-#: views/teach/course.php:161
+#: views/teach/course.php:163
 msgid "Discard changes"
 msgstr ""
 
@@ -776,7 +776,7 @@ msgstr ""
 msgid "Empty"
 msgstr ""
 
-#: src/CourseReview.php:327
+#: src/CourseReview.php:330
 msgid "Enable the product before approving these changes."
 msgstr ""
 
@@ -817,7 +817,7 @@ msgstr ""
 msgid "Enter a number from 0 to 100."
 msgstr ""
 
-#: src/CourseReview.php:337
+#: src/CourseReview.php:340
 msgid "Enter a valid course price."
 msgstr ""
 
@@ -872,7 +872,7 @@ msgstr ""
 msgid "Find a student"
 msgstr ""
 
-#: src/CourseReview.php:185
+#: src/CourseReview.php:188
 msgid "Finish each lesson and quiz before sending the course."
 msgstr ""
 
@@ -905,7 +905,7 @@ msgstr ""
 msgid "Give it a title."
 msgstr ""
 
-#: src/CourseReview.php:274
+#: src/CourseReview.php:277
 msgid "Give the teacher a reason of up to 500 characters."
 msgstr ""
 
@@ -958,7 +958,7 @@ msgstr ""
 msgid "Its sections, lessons and quizzes are deleted. The product stays in the shop. Students keep access, but their progress and certificates are cleared."
 msgstr ""
 
-#: views/teach/course.php:144
+#: views/teach/course.php:145
 msgid "JPG or PNG, at least 1280 × 720."
 msgstr ""
 
@@ -1216,7 +1216,7 @@ msgstr ""
 msgid "No order needed; they get access at once"
 msgstr ""
 
-#: views/teach/course.php:139
+#: views/teach/course.php:140
 msgid "No photo yet"
 msgstr ""
 
@@ -1474,7 +1474,7 @@ msgid "Permanently discard unpublished changes"
 msgstr ""
 
 #: admin/review.php:89
-#: views/teach/course.php:134
+#: views/teach/course.php:135
 msgid "Photo"
 msgstr ""
 
@@ -1482,7 +1482,7 @@ msgstr ""
 msgid "Pick a category"
 msgstr ""
 
-#: src/CourseDetails.php:376
+#: src/CourseDetails.php:387
 msgid "Pick a category."
 msgstr ""
 
@@ -1672,7 +1672,7 @@ msgstr ""
 msgid "Remove %s"
 msgstr ""
 
-#: views/teach/course.php:162
+#: views/teach/course.php:164
 msgid "Remove all edits since approval, including lesson changes?"
 msgstr ""
 
@@ -1776,13 +1776,13 @@ msgstr ""
 msgid "Sample. A student sees their own name, date and code."
 msgstr ""
 
-#: views/teach/course.php:167
 #: views/teach/course.php:169
+#: views/teach/course.php:171
 msgid "Save"
 msgstr ""
 
-#: views/teach/course.php:167
 #: views/teach/course.php:169
+#: views/teach/course.php:171
 msgid "Save draft"
 msgstr ""
 
@@ -1804,7 +1804,7 @@ msgstr ""
 msgid "Save quiz"
 msgstr ""
 
-#: views/teach/course.php:157
+#: views/teach/course.php:159
 msgid "Save the draft first, then add the lessons and quizzes."
 msgstr ""
 
@@ -1881,7 +1881,7 @@ msgstr ""
 msgid "See your certificate"
 msgstr ""
 
-#: views/teach/course.php:170
+#: views/teach/course.php:172
 msgid "Send for review"
 msgstr ""
 
@@ -2043,7 +2043,7 @@ msgstr ""
 msgid "Students still see the approved version."
 msgstr ""
 
-#: views/teach/course.php:149
+#: views/teach/course.php:151
 msgid "Students who finish get one."
 msgstr ""
 
@@ -2108,9 +2108,9 @@ msgid "That course does not exist"
 msgstr ""
 
 #: src/Admin/StudentActions.php:66
-#: src/CourseDetails.php:547
+#: src/CourseDetails.php:585
 #: src/CourseEditor.php:215
-#: src/CourseReview.php:437
+#: src/CourseReview.php:440
 msgid "That course does not exist."
 msgstr ""
 
@@ -2146,7 +2146,7 @@ msgstr ""
 msgid "The course and its lessons are removed. The product stays, and its students keep access with their progress and certificates cleared."
 msgstr ""
 
-#: src/CourseDetails.php:116
+#: src/CourseDetails.php:118
 msgid "The course could not be saved. Try again."
 msgstr ""
 
@@ -2158,15 +2158,15 @@ msgstr ""
 msgid "The course is added. Build its outline."
 msgstr ""
 
-#: src/CourseReview.php:231
+#: src/CourseReview.php:234
 msgid "The course is back in drafts."
 msgstr ""
 
-#: src/CourseReview.php:371
+#: src/CourseReview.php:374
 msgid "The course is live."
 msgstr ""
 
-#: src/CourseDetails.php:159
+#: src/CourseDetails.php:161
 msgid "The course is updated."
 msgstr ""
 
@@ -2178,8 +2178,8 @@ msgstr ""
 msgid "The details above are what the certificate said. If you think this is a mistake, contact the academy."
 msgstr ""
 
-#: src/CourseDetails.php:119
-#: src/CourseDetails.php:159
+#: src/CourseDetails.php:121
+#: src/CourseDetails.php:161
 msgid "The draft is saved."
 msgstr ""
 
@@ -2219,14 +2219,14 @@ msgstr ""
 msgid "The pass mark is a number from 1 to 100."
 msgstr ""
 
-#: src/CourseDetails.php:167
-#: src/CourseDetails.php:182
-#: src/CourseDetails.php:210
-#: src/CourseDetails.php:231
+#: src/CourseDetails.php:169
+#: src/CourseDetails.php:187
+#: src/CourseDetails.php:208
+#: src/CourseDetails.php:229
 msgid "The photo could not be saved."
 msgstr ""
 
-#: src/Teacher/DetailsActions.php:241
+#: src/Teacher/DetailsActions.php:242
 msgid "The photo could not be uploaded. Try again."
 msgstr ""
 
@@ -2266,7 +2266,7 @@ msgstr ""
 msgid "The section is added."
 msgstr ""
 
-#: src/CourseReview.php:366
+#: src/CourseReview.php:369
 msgid "The shop could not enable this course."
 msgstr ""
 

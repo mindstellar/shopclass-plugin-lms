@@ -309,6 +309,34 @@ $after = $privateCover();
 check('with a limit of one photo it is still replaced', $after !== '' && $after !== $full && !file_exists($private . $full));
 $fake = $details->save($as($tess), $id, $in(array('title' => 'Fake photo', 'category' => $cooking, 'photo' => $fakeJpeg())));
 pin('a PHP file named .jpg is refused with core\'s message and the draft is saved', array(true, 'The file you tried to upload does not have a valid extension', 'Fake photo', $after), array($fake->ok, $fake->errors['photo'] ?? '', $text($id)['s_title'] ?? '', $privateCover()));
+Preference::getInstance()->set('maxSizeKb', '16384');
+scratchdb_forget_cache();
+osc_reset_preferences();
+$large = $jpeg();
+$handle = fopen($large, 'r+');
+ftruncate($handle, 10 * 1024 * 1024 + 1);
+fclose($handle);
+$largeDraft = $details->create($as($tess), $in(['photo' => $large]));
+pin('the course size limit also applies to new photos', 'Choose a photo under 10 MB.', $largeDraft->errors['photo'] ?? '');
+
+harness_section('a required photo');
+$without = $details->create($as($tess), $in());
+osc_set_preference('item_photos_min', '1');
+osc_reset_preferences();
+pin('the shop requires one photo', 1, osc_item_photos_min());
+$missing = $details->create($as($tess), $in());
+check('a missing photo still fails validation', !$missing->ok && isset($missing->errors['photo']));
+$attached = $details->save($as($tess), $without->courseId, $in(['photo' => $jpeg()]));
+check('an existing draft can add its first required cover', $attached->ok && !$photos($without->courseId));
+$required = $details->create($as($tess), $in(['photo' => $jpeg()]));
+check('a private cover counts towards the minimum', $required->ok && !$photos($required->courseId));
+check('a saved cover counts on later edits', $required->ok && $details->save($as($tess), $required->courseId, $in())->ok);
+osc_set_preference('item_photos_min', '2');
+osc_reset_preferences();
+check('a replacement counts only once', $required->ok && !$details->save($as($tess), $required->courseId, $in(['photo' => $jpeg()]))->ok);
+osc_set_preference('item_photos_min', '0');
+osc_reset_preferences();
+
 Preference::getInstance()->set('maxSizeKb', '1');
 scratchdb_forget_cache();
 osc_reset_preferences();
@@ -316,6 +344,8 @@ $big = $details->save($as($tess), $id, $in(array('title' => 'Big photo', 'catego
 pin('an oversize file is refused with core\'s message and the draft is saved', array(true, 'One of the files you tried to upload exceeds the maximum size', 'Big photo', $after), array($big->ok, $big->errors['photo'] ?? '', $text($id)['s_title'] ?? '', $privateCover()));
 $newBig = $details->create($as($tess), $in(array('title' => 'New with a big photo', 'photo' => $jpeg())));
 pin('a new draft with an oversize photo is still made, with no photo', array(true, true, array()), array($newBig->ok, isset($newBig->errors['photo']), $photos($newBig->courseId)));
+
+pin('an oversize photo leaves no private file', '', (new \mindstellar\lms\DraftStore(Plugin::store()))->cover($newBig->courseId));
 
 \mindstellar\lms\CourseReview::real()->remove($id);
 check('deleting a never-approved course clears its private photo', $privateCover() === '' && !file_exists($private . $after));

@@ -24,6 +24,7 @@ use mindstellar\listing\form\ListingForm;
 use mindstellar\listing\ListingInput;
 use mindstellar\listing\ListingService;
 use mindstellar\listing\ListingStore;
+use mindstellar\listing\ListingValidator;
 use mindstellar\listing\PhotoService;
 use mindstellar\listing\PhotoStore;
 use mindstellar\lms\Teacher\Role;
@@ -100,7 +101,8 @@ final class CourseDetails
         [$photo, $photoError] = self::photo($in['photo'] ?? null);
         $actor = self::actor($userId);
         try {
-            $id = $this->listings()->create(ListingInput::fromArray($this->form($in, null), $actor, true), $actor)->id();
+            $data = ListingInput::fromArray($this->form($in, null), $actor, true);
+            $id = $this->listings()->create($this->countCover($data, 0, $photo !== null), $actor)->id();
         } catch (\Throwable $e) {
             return self::refusal($e);
         }
@@ -148,7 +150,7 @@ final class CourseDetails
                 }
                 $target->setProduct($product);
             } else {
-                $result = $this->writeProduct($itemId, $in, $course->published() ? $photo : null, self::actor($userId));
+                $result = $this->writeProduct($itemId, $in, $photo, self::actor($userId), privateCover: !$course->published());
                 if (!$result->ok) {
                     return $result;
                 }
@@ -174,12 +176,16 @@ final class CourseDetails
         if ($key === '') {
             return;
         }
-        $source = DraftCover::path($id, $key);
-        $path = $source === null ? null : DraftCover::workingCopy($source);
+        [$path, $errors] = self::reviewPhoto($id, $key);
+        if ($errors) {
+            throw new ConflictException($errors['photo']);
+        }
         try {
-            $actor = Actor::admin($adminId, Utils::getClientIp());
-            if ($path === null || !(new PhotoService())->add($id, self::photoFiles($path), $actor)) {
-                throw new ConflictException(__('The photo could not be saved.', 'lms'));
+            if ($path !== null) {
+                $actor = Actor::admin($adminId, Utils::getClientIp());
+                if (!(new PhotoService())->add($id, self::photoFiles($path), $actor)) {
+                    throw new ConflictException(__('The photo could not be saved.', 'lms'));
+                }
             }
             $this->drafts->clearProduct($id);
         } finally {
@@ -187,6 +193,22 @@ final class CourseDetails
                 unlink($path);
             }
         }
+    }
+
+    /** @return array{0:?string,1:array<string,string>} */
+    private static function reviewPhoto(int $id, string $key): array
+    {
+        if ($key === '' || !ListingForm::asked('photos')) {
+            return [null, []];
+        }
+        $source = DraftCover::path($id, $key);
+        [$valid, $errors] = self::photo($source);
+        $copy = $valid === null ? null : DraftCover::workingCopy($valid);
+        if ($copy === null) {
+            $errors['photo'] ??= __('The photo could not be saved.', 'lms');
+        }
+
+        return [$copy, $errors];
     }
 
     private static function draftProduct(int $itemId, array $in, ?string $photo): array|EditResult
@@ -202,9 +224,6 @@ final class CourseDetails
             return self::invalid(['description' => __('Add a course description.', 'lms')], $itemId);
         }
         if ($photo !== null) {
-            if (filesize($photo) > 10 * 1024 * 1024) {
-                return self::invalid(['photo' => __('Choose a photo under 10 MB.', 'lms')], $itemId);
-            }
             $product['cover'] = DraftCover::store($itemId, $photo);
             if ($product['cover'] === null) {
                 return self::invalid(['photo' => __('The photo could not be saved.', 'lms')], $itemId);
@@ -222,20 +241,11 @@ final class CourseDetails
             return self::invalid($errors, $id);
         }
         $actor = Actor::admin($adminId, Utils::getClientIp());
-        $path = null;
+        [$path, $errors] = self::reviewPhoto($id, $product['cover'] ?? '');
+        if ($errors) {
+            return self::invalid($errors, $id);
+        }
         try {
-            if (isset($product['cover'])) {
-                $source = DraftCover::path($id, $product['cover']);
-                $path = $source === null ? null : DraftCover::workingCopy($source);
-                if ($path === null) {
-                    return self::invalid(['photo' => __('The photo could not be saved.', 'lms')], $id);
-                }
-                [$valid, $errors] = self::photo($path);
-                if (!$valid) {
-                    return self::invalid($errors, $id);
-                }
-            }
-
             return $this->writeProduct($id, $product, $path, $actor);
         } finally {
             if ($path !== null && is_file($path)) {
@@ -244,13 +254,14 @@ final class CourseDetails
         }
     }
 
-    private function writeProduct(int $itemId, array $in, ?string $photo, Actor $actor): EditResult
+    private function writeProduct(int $itemId, array $in, ?string $photo, Actor $actor, bool $privateCover = false): EditResult
     {
         try {
-            $before = $photo === null ? [] : self::photoIds($itemId);
-            $this->update($itemId, $in, $photo, $actor);
-            if ($photo !== null) {
-                $this->replacePhoto($itemId, $in, $photo, $before, $actor);
+            $public = $privateCover ? null : $photo;
+            $before = $public === null ? [] : self::photoIds($itemId);
+            $this->update($itemId, $in, $public, $actor, $privateCover && $photo !== null);
+            if ($public !== null) {
+                $this->replacePhoto($itemId, $in, $public, $before, $actor);
             }
         } catch (\Throwable $e) {
             return self::refusal($e, $itemId);
@@ -400,7 +411,7 @@ final class CourseDetails
     }
 
     /** One edit of the product, keeping the place it has. */
-    private function update(int $itemId, array $in, ?string $photo, Actor $actor): void
+    private function update(int $itemId, array $in, ?string $photo, Actor $actor, bool $newCover = false): void
     {
         $place = ListingStore::location($itemId) ?? array();
         $form  = array(
@@ -416,7 +427,30 @@ final class CourseDetails
             'cityArea'  => (string) ($place['s_city_area'] ?? ''),
             'address'   => (string) ($place['s_address'] ?? ''),
         ) + $this->form($in, $photo);
-        $this->listings()->update(ListingInput::fromArray($form, $actor, false), $actor);
+        $data = ListingInput::fromArray($form, $actor, false);
+        if ($photo === null && osc_item_photos_min() > 0) {
+            $data = $this->countCover($data, $itemId, $newCover);
+        }
+        $this->listings()->update($data, $actor);
+    }
+
+    private function countCover(array $data, int $id, bool $newCover = false): array
+    {
+        $hasCover = $newCover || ($id > 0 && DraftCover::path($id, $this->drafts->cover($id)) !== null);
+
+        return $hasCover ? ListingInput::withPrivatePhotos($data, 1) : $data;
+    }
+
+    /** The shop can change the minimum between submission and approval. */
+    public function photoError(int $id): string
+    {
+        $min = osc_item_photos_min();
+        if (!$min) {
+            return '';
+        }
+        $data = $this->countCover(['idItem' => $id], $id);
+
+        return ListingValidator::tooFewPhotos($data, $min)[0]['message'] ?? '';
     }
 
     /**
@@ -460,6 +494,10 @@ final class CourseDetails
         $notices = array();
         if (!PhotoService::checkTypes($files, $notices) || !PhotoService::checkSizes($files, $notices)) {
             return array(null, array('photo' => (string) ($notices[0] ?? _m('Image with an incorrect extension.'))));
+        }
+
+        if ($files['size'][0] > 10 * 1024 * 1024) {
+            return [null, ['photo' => __('Choose a photo under 10 MB.', 'lms')]];
         }
 
         return array($path, array());
