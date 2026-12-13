@@ -23,6 +23,7 @@ Modes: shop
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+use mindstellar\boot\CoreServices;
 use mindstellar\listing\event\ListingEnabling;
 use mindstellar\lms\Admin\CourseNotices;
 use mindstellar\lms\Admin\Screens;
@@ -86,7 +87,7 @@ osc_add_hook('delete_item', array(Plugin::class, 'onItemDeleted'), 10);
 // Course approval runs before the shop enables the product.
 CourseNotices::register();
 osc_add_hook('register_user_roles', array(Role::class, 'register'));
-osc_add_hook('item_enable_before', array(Role::class, 'beforeEnable'));
+CoreServices::dispatcher()->listen(ListingEnabling::class, array(Role::class, 'beforeEnable'));
 
 // A user's enrolments go into their personal data export and are removed with the account.
 osc_add_filter('personal_data_export', array(Privacy::class, 'export'));

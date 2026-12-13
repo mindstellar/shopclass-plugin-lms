@@ -356,8 +356,8 @@ final class CourseReview
         $next->submittedAt = $next->note = '';
         $next->editedAt = '';
         $this->courses->save($next);
-        if (!$live->published() && !(new ListingService())->enable($id, $reason)) {
-            throw new ConflictException($reason ?? __('The shop could not enable this course.', 'lms'));
+        if (!$live->published() && !(new ListingService())->enable($id)) {
+            throw new ConflictException(__('The shop could not enable this course.', 'lms'));
         }
 
         return EditResult::ok(EditResult::SAVED, __('The course is live.', 'lms'), $id);

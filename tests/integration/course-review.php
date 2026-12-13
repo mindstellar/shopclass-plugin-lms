@@ -25,6 +25,7 @@ require_once __DIR__ . '/lib/boot.php';
 require_once $lmsCore . '/oc-includes/osclass/helpers/hTranslations.php';
 require_once __DIR__ . '/lib/route-url.php';
 require_once __DIR__ . '/lib/teacher-kit.php';
+use mindstellar\boot\CoreServices;
 use mindstellar\listing\event\ListingEnabling;
 use mindstellar\listing\ListingService;
 use mindstellar\lms\Course;
@@ -113,12 +114,13 @@ foreach (['wait', 'live'] as $setting) {
     test_record_mail();
     check('a bad price cannot publish', !$review->approve($id, $boss, $review->course($id)->submittedAt, 'oops')->ok);
     $hold = static fn (ListingEnabling $event) => $event->veto('A separate hold');
-    osc_add_hook('item_enable_before', $hold);
+    CoreServices::dispatcher()->listen(ListingEnabling::class, $hold);
     $blocked = $review->approve($id, $boss, $review->course($id)->submittedAt, '35');
-    osc_remove_hook('item_enable_before', $hold);
+    CoreServices::dispatcher()->remove(ListingEnabling::class, $hold);
     pin('another plugin can stop approval', [EditResult::REFUSED, 'A separate hold'], [$blocked->code, $blocked->message]);
-    pin('veto rolls back course, product and email', [Course::WAITING, '25', false, 1, 0],
-        [$review->course($id)->state, $details->live($id)['price'], $enabled($id), $count(), count(TestMailer::$sent)]);
+    pin('veto sends no decision email', 0, count(TestMailer::$sent));
+    pin('veto preserves course, price, product and queue', [Course::WAITING, '25', false, 1],
+        [$review->course($id)->state, $details->live($id)['price'], $enabled($id), $count()]);
     check('approve new', $review->approve($id, $boss, $review->course($id)->submittedAt, '28.25')->ok);
     pin('the approved price is used', '28.25', $details->live($id)['price']);
     pin('the teacher gets the decision', 'tess@example.test', TestMailer::$sent[0]['to'] ?? null);

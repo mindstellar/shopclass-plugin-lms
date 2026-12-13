@@ -28,6 +28,7 @@ require_once __DIR__ . '/lib/teacher-kit.php';
 require_once __DIR__ . '/lib/route-url.php';
 
 use mindstellar\container\Container;
+use mindstellar\listing\ListingEnableVeto;
 use mindstellar\listing\ListingService;
 use mindstellar\lms\Course;
 use mindstellar\lms\Courses;
@@ -159,7 +160,12 @@ osc_add_hook('enable_item', static function ($id) use (&$enabled): void {
     $enabled[] = (int) $id;
 });
 $reason = null;
-pin('core reports a refused enable', false, (new ListingService())->enable($tessLive, $reason));
+try {
+    (new ListingService())->enable($tessLive);
+} catch (ListingEnableVeto $e) {
+    $reason = $e->getMessage();
+}
+check('core reports a refused enable', $reason !== null);
 check('the admin is told where to review the course', str_contains((string) $reason, 'LMS'));
 pin('no publication hooks or alerts run', [], $enabled);
 $after = $draft($tessLive);
@@ -178,9 +184,8 @@ pin('a draft whose product is still off stays a draft', Course::DRAFT, $draft($t
 harness_section('a draft enabled by hand before course review existed');
 $admin->query("UPDATE {$p}t_item SET b_enabled = 1 WHERE pk_i_id = {$tessLive}");
 scratchdb_forget_cache();
-$reason = null;
-$changed = (new ListingService())->enable($tessLive, $reason);
-pin('an already enabled product is left alone', [false, null, [$noOwner]], [$changed, $reason, $enabled]);
+$changed = (new ListingService())->enable($tessLive);
+pin('an already enabled product repeats the hook without a veto', [true, [$noOwner, $tessLive]], [$changed, $enabled]);
 pin('the upgrade preserves the product flag', '1', (string) $admin->query("SELECT b_enabled FROM {$p}t_item WHERE pk_i_id = {$tessLive}")->fetch_row()[0]);
 pin('an old product flag does not grant course approval', Course::DRAFT, $draft($tessLive)->state);
 
