@@ -58,6 +58,7 @@ if (!function_exists('osc_item_url_ns')) {
 /** One request in this process: the end result goes out as an LMS_RESULT line, however it ends. */
 if (($argv[1] ?? '') === 'child') {
     [, , $database, $mode, $user, $token, $target] = $argv;
+    $database = scratchdb_name($database);
     $admin = scratchdb_bootstrap($database);
     $admin->select_db($database);
     lms_env();

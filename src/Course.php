@@ -32,18 +32,44 @@ final class Course
 
     public const MAX_LEARN_LINE = 140;
 
+    /** A teacher's course while they build it: the product is off and nothing is public. */
+    public const DRAFT = 'draft';
+
+    /** A teacher's course once its product was put live. An admin-made course has no state (''). */
+    public const LIVE = 'live';
+
     /**
      * @param array<int,array{id:int,title:string,items:int[]}> $sections
      * @param string                                            $teacher  the teacher's name, as Text stores it
      * @param string[]                                          $learn    what a student will learn, one point each, as Text stores it
+     * @param string                                            $state    '', self::DRAFT or self::LIVE
      */
     public function __construct(
         public int $itemId,
         public bool $certificate = false,
         public array $sections = array(),
         public string $teacher = '',
-        public array $learn = array()
+        public array $learn = array(),
+        public string $state = ''
     ) {
+    }
+
+    /**
+     * What a student will learn, from a box typed one point per line, held to the limits a course keeps.
+     *
+     * @return string[]
+     */
+    public static function learnFromText(string $typed): array
+    {
+        $lines = array_map(static fn (string $line): string => Text::line($line, self::MAX_LEARN_LINE), preg_split('/\R/u', mb_scrub($typed, 'UTF-8')) ?: array());
+
+        return array_slice(array_values(array_filter($lines, static fn (string $line): bool => $line !== '')), 0, self::MAX_LEARN);
+    }
+
+    /** A stored state; anything else reads as no state. */
+    private static function state(mixed $stored): string
+    {
+        return in_array($stored, array(self::DRAFT, self::LIVE), true) ? $stored : '';
     }
 
     /** Stored text held to one line of $max typed characters. Anything but a string gives ''. */
@@ -100,11 +126,12 @@ final class Course
             !empty($data['certificate']),
             $sections,
             self::plain($data['teacher'] ?? '', self::MAX_TEACHER),
-            self::points($data['learn'] ?? array())
+            self::points($data['learn'] ?? array()),
+            self::state($data['state'] ?? '')
         );
     }
 
-    /** @return array<string,mixed> the stored value; teacher and learn are left out when empty */
+    /** @return array<string,mixed> the stored value; teacher, learn and state are left out when empty */
     public function toArray(): array
     {
         $sections = array();
@@ -112,7 +139,7 @@ final class Course
             $sections[] = array('id' => $s['id'], 'title' => $s['title'], 'items' => array_values($s['items']));
         }
 
-        $facts = array_filter(array('teacher' => self::plain($this->teacher, self::MAX_TEACHER), 'learn' => self::points($this->learn)), static fn (mixed $fact): bool => $fact !== '' && $fact !== array());
+        $facts = array_filter(array('teacher' => self::plain($this->teacher, self::MAX_TEACHER), 'learn' => self::points($this->learn), 'state' => self::state($this->state)), static fn (mixed $fact): bool => $fact !== '' && $fact !== array());
 
         return array('v' => 1, 'certificate' => $this->certificate, 'sections' => $sections) + $facts;
     }

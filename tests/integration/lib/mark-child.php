@@ -15,6 +15,7 @@
 require_once __DIR__ . '/boot.php';
 
 [, $database, $userId, $itemId, $lessonId, $done] = $argv;
+$database = scratchdb_name($database);
 $admin = scratchdb_bootstrap($database);
 $admin->select_db($database);
 lms_env();

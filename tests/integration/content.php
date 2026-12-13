@@ -122,6 +122,7 @@ $child = ($argv[1] ?? '') === 'child';
 if ($child) {
     // A post with no token: the request ends in a redirect and never reaches the save.
     require_once $core . '/tests/lib/scratchdb.php';
+    $argv[2] = scratchdb_name($argv[2]);
     $admin = scratchdb_bootstrap($argv[2]);
     $admin->select_db($argv[2]);
     api_admin_env();

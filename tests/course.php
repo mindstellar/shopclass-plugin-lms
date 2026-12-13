@@ -64,6 +64,30 @@ $made->learn   = array('Ask for directions');
 Plugin::courses()->save($made);
 pin('the service saves and reads them', array('Tom Okafor', array('Ask for directions')), array(Plugin::courses()->find(8)->teacher, Plugin::courses()->find(8)->learn));
 
+harness_section('state');
+foreach (array(Course::DRAFT, Course::LIVE) as $s) {
+    $kept = new Course(5, true, array(array('id' => 1, 'title' => 'One', 'items' => array(3))), '', array('Bake'), $s);
+    pin('a ' . $s . ' course is stored with its state', $s, $kept->toArray()['state'] ?? null);
+    pin('and reads back the same', $kept->toArray(), Course::fromArray(5, $kept->toArray())->toArray());
+}
+check('no state is left out of the stored value', !array_key_exists('state', (new Course(5))->toArray()));
+pin('a value stored before states reads as no state', '', Course::fromArray(5, array('v' => 1, 'certificate' => true, 'sections' => array()))->state);
+foreach (array('unknown text' => 'waiting', 'another case' => 'DRAFT', 'a number' => 1, 'a list' => array('draft')) as $label => $odd) {
+    $read = Course::fromArray(5, array('v' => 1, 'sections' => array(), 'state' => $odd));
+    pin('a stored state of ' . $label . ' reads as no state', '', $read->state);
+}
+check('and an unknown state set in code is not stored', !array_key_exists('state', (new Course(5, false, array(), '', array(), 'waiting'))->toArray()));
+
+harness_section('learn lines from a typed box');
+pin('one point a line, blank lines dropped, CRLF and CR too', array('Build a budget', 'Read a chart', 'Plan a week'), Course::learnFromText("Build a budget\r\n\r\n  Read a chart  \rPlan a week\n   \n"));
+pin('a tag is kept as text', array('The &lt;a&gt; tag'), Course::learnFromText('The <a> tag'));
+pin('a point is cut at 140 characters', 140, mb_strlen(Course::learnFromText(str_repeat('ü', 200))[0]));
+pin('the first eight points are kept', array('1', '2', '3', '4', '5', '6', '7', '8'), Course::learnFromText(implode("\n", range(1, 10))));
+pin('nothing typed is no points', array(), Course::learnFromText(''));
+pin('broken UTF-8 is cleaned', 1, count(Course::learnFromText("caf\xC3")));
+$typed = new Course(5, false, array(), '', Course::learnFromText("One\n\nTwo"));
+pin('what it gives is what a course stores', array('One', 'Two'), Course::fromArray(5, $typed->toArray())->learn);
+
 harness_section('malformed input reads as null');
 foreach (array(
     'a string'             => 'oops',

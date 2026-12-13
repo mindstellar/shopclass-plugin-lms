@@ -7,8 +7,8 @@ Version: 1.0.0-beta2
 Author: Navjot Tomer (Mindstellar)
 Author URI: https://mindstellar.com
 Short Name: lms
-Requires Shopclass: 7.1.0
-Tested up to: 7.1
+Requires Shopclass: 7.2.0
+Tested up to: 7.2
 Requires PHP: 8.2
 Support URI: https://github.com/mindstellar/shopclass-plugin-lms/issues
 Modes: shop
@@ -36,6 +36,7 @@ use mindstellar\lms\Privacy;
 use mindstellar\lms\Shop\Cart;
 use mindstellar\lms\Shop\Orders;
 use mindstellar\lms\Shop\Receipt;
+use mindstellar\lms\Teacher\Role;
 
 if (!defined('ABS_PATH')) {
     exit('Direct access is not allowed.');
@@ -55,16 +56,11 @@ spl_autoload_register(static function (string $class): void {
 osc_register_plugin(osc_plugin_path(__FILE__), array(Plugin::class, 'install'));
 osc_add_hook(osc_plugin_path(__FILE__) . '_uninstall', array(Plugin::class, 'uninstall'));
 
-// The plugin needs Shopclass 7.1's key-value store, plugin migrations, settings and admin screens. On an older core it loads and does nothing but say so.
-if (!class_exists('mindstellar\\migration\\MigrationRunner')
-    || !function_exists('osc_kv_increment')
-    || !function_exists('osc_kv_list')
-    || !function_exists('osc_register_settings_page')
-    || !function_exists('osc_admin_plugin_page')
-) {
+// Core 7.1 still loads an active plugin whose files were replaced by hand, so on a core without user roles it only says so.
+if (!function_exists('osc_register_user_role')) {
     osc_add_hook('admin_page_header', static function (): void {
         echo '<div class="flashmessage flashmessage-warning" role="status">'
-            . osc_esc_html(__('LMS needs Shopclass 7.1 or later with shop mode and is switched off. Update Shopclass to use it.', 'lms'))
+            . osc_esc_html(__('LMS needs Shopclass 7.2 or later with shop mode and is switched off. Update Shopclass to use it.', 'lms'))
             . '</div>';
     }, 10);
 
@@ -81,6 +77,10 @@ osc_add_hook('init', array(Plugin::class, 'upgrade'));
 osc_add_hook('init_admin', array(Plugin::class, 'upgrade'));
 
 osc_add_hook('delete_item', array(Plugin::class, 'onItemDeleted'), 10);
+
+// The teacher role; a teacher's draft goes live when its product is put live.
+osc_add_hook('register_user_roles', array(Role::class, 'register'));
+osc_add_hook('enable_item', array(Role::class, 'onItemEnabled'));
 
 // A user's enrolments go into their personal data export and are removed with the account.
 osc_add_filter('personal_data_export', array(Privacy::class, 'export'));
