@@ -41,10 +41,11 @@ Sell courses from a Shopclass shop. A course is a shop product with sections, le
 A user who holds the **Teacher** role makes and sells their own courses from **My account**. Choose how people get the role in **Users → Settings → Roles**: only the admin gives it, users ask and the admin approves, or open to everyone.
 
 - **Menu:** a teacher sees **Teaching** and **Courses I teach** in My account. **Teaching** shows live courses, students and drafts.
-- **Course details:** title, description (bold, lists and links), category, price, one photo, what students will learn, a "Planned share" line and the Certificate switch. Choose a category and enter a title to save. The course is a **Draft**: its product is off and nobody else sees it.
+- **Course details:** title, description (bold, lists and links), category, price, one photo, what students will learn, a "Planned share" line and the Certificate switch. Enter a title, choose a category and add a photo if the shop requires one. Save the course as a **Draft**.
 - Teachers can write lessons, add videos, choose how many days after enrolment a lesson opens, enable previews, and build quizzes. Admins manage downloadable files.
 - To send a course for review, add a title, description, category, price and at least one lesson or quiz. Fill in every lesson and quiz. Enter 0 for a free course.
-- New courses and their photos stay private until approval. Courses accept one photo, so set the listing photo minimum to zero or one. Lesson and quiz links open the read-only outline while the course waits. Withdraw the submission to edit it.
+- Courses accept one photo. Set the listing photo minimum to zero or one.
+- New courses and their photos stay private until approval. Lesson and quiz links open the read-only outline during review. Withdraw the submission to edit it.
 - Under **Plugins → LMS → Courses → Waiting**, admins can compare changes, preview the course, adjust the price and approve it, or return it with a note.
 - The teacher receives the decision by email. If the teacher loses access, an admin can return the course to drafts. The builder can discard unpublished changes after role removal.
 - **Teacher name:** a new course shows the teacher's account name on the course page. The admin can change it in the builder.
