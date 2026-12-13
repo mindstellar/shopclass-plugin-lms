@@ -76,11 +76,11 @@ final class Courses
         if ($course === null) {
             return;
         }
-        if ($course->published && $course->state !== Course::LIVE) {
+        if ($course->published() && $course->state !== Course::LIVE) {
             $drafts = new DraftStore($this->store);
             $drafts->clear($drafts->course($course));
         }
-        if ($course->state === Course::WAITING && $this->store->delete(CourseReview::GROUP, (string) $itemId)) {
+        if ($course->waiting() && $this->store->delete(CourseReview::GROUP, (string) $itemId)) {
             Db::afterCommit(static fn () => CourseNotices::changed());
         }
         foreach ($course->lessonIds() as $id) {

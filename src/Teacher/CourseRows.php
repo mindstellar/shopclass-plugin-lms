@@ -104,15 +104,15 @@ final class CourseRows
             $product = $products[$id] ?? null;
             $live    = $product['live'] ?? false;
             $enabled = $facts[$id]['enabled'] ?? false;
-            $open    = $course->state !== '' && $course->published === $enabled;
-            $state   = $open ? $course->state : ($live ? self::ROW_ON_SHOP : self::ROW_OFF_SHOP);
+            $open    = $course->state !== '' && $course->published() === $enabled;
+            $state   = $open ? $course->status() : ($live ? self::ROW_ON_SHOP : self::ROW_OFF_SHOP);
             $price   = $product['price'] ?? null;
             $edited  = max($course->editedAt, (string) ($facts[$id]['edited'] ?? ''));
             $out[]   = array(
                 'id'      => $id,
                 'title'   => (string) ($product['title'] ?? sprintf(__('Course %d', 'lms'), $id)),
                 'state'   => $state,
-                'label'   => self::label($state, $course->published),
+                'label'   => self::label($state, $course->published()),
                 'published' => $live,
                 'waiting' => $state === Course::WAITING,
                 'note'    => $state === Course::REFUSED ? $course->note : '',

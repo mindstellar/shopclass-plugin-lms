@@ -63,13 +63,7 @@ final class TeacherPolicy
     {
         $product = $this->product($userId, $course->itemId);
 
-        return $product !== null && $this->isTeacher($userId) && self::editable($course, $product['enabled']);
-    }
-
-    private static function editable(Course $course, bool $enabled): bool
-    {
-        return $enabled === $course->published
-            && in_array($course->state, [Course::DRAFT, Course::LIVE, Course::CHANGES, Course::REFUSED], true);
+        return $product !== null && $this->isTeacher($userId) && $course->editable($product['enabled']);
     }
 
     /** EDIT, WAITING, LOCKED or NONE for a teacher opening a course. */
@@ -84,11 +78,11 @@ final class TeacherPolicy
             return self::NONE;
         }
 
-        if ($course->state === Course::WAITING) {
+        if ($course->waiting()) {
             return self::WAITING;
         }
 
-        return self::editable($course, $product['enabled']) ? self::EDIT : self::LOCKED;
+        return $course->editable($product['enabled']) ? self::EDIT : self::LOCKED;
     }
 
     /**

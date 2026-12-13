@@ -24,6 +24,8 @@ define('PLUGINS_PATH', $lmsPlugins);
 require_once __DIR__ . '/lib/boot.php';
 require_once __DIR__ . '/lib/route-url.php';
 require_once __DIR__ . '/lib/teacher-kit.php';
+use mindstellar\listing\event\ListingEnabling;
+use mindstellar\listing\ListingService;
 use mindstellar\lms\Course;
 use mindstellar\lms\CourseDetails;
 use mindstellar\lms\CourseEditor;
@@ -102,11 +104,18 @@ foreach (['wait', 'live'] as $setting) {
     check('an old approval cannot apply to a resubmission', !$review->approve($id, $boss, $at)->ok);
     test_record_mail();
     check('a bad price cannot publish', !$review->approve($id, $boss, $review->course($id)->submittedAt, 'oops')->ok);
+    $hold = static fn (ListingEnabling $event) => $event->veto('A separate hold');
+    osc_add_hook('item_enable_before', $hold);
+    $blocked = $review->approve($id, $boss, $review->course($id)->submittedAt, '35');
+    osc_remove_hook('item_enable_before', $hold);
+    pin('another plugin can stop approval', [EditResult::REFUSED, 'A separate hold'], [$blocked->code, $blocked->message]);
+    pin('veto rolls back course, product and email', [Course::WAITING, '25', false, 1, 0],
+        [$review->course($id)->state, $details->live($id)['price'], $enabled($id), $count(), count(TestMailer::$sent)]);
     check('approve new', $review->approve($id, $boss, $review->course($id)->submittedAt, '28.25')->ok);
     pin('the approved price is used', '28.25', $details->live($id)['price']);
     pin('the teacher gets the decision', 'tess@example.test', TestMailer::$sent[0]['to'] ?? null);
     pin('decision uses the language the teacher submitted in', 'fr_FR', $mailLocale);
-    check('live after approval', $enabled($id) && $count() === 0 && $review->course($id)->published);
+    check('live after approval', $enabled($id) && $count() === 0 && $review->course($id)->published());
     if ($setting === 'live') {
         test_record_mail();
         check('immediate edits save', $details->save($by, $id, $fields('Today', '32'))->ok);
@@ -154,6 +163,9 @@ foreach (['wait', 'live'] as $setting) {
         ]);
     }
     check('resubmit the refused edit', $review->submit($by, $id)->ok && $count() === 1);
+    (new ListingService())->disable($id);
+    check('a hidden product cannot be approved as live', !$review->approve($id, $boss, $review->course($id)->submittedAt)->ok && $count() === 1);
+    check('reenabling the old version keeps pending changes private', (new ListingService())->enable($id) && $details->live($id)['title'] === 'Bread wait');
     check('only approval releases the changes', $review->approve($id, $boss, $review->course($id)->submittedAt)->ok && Plugin::lessons()->find($added) !== null);
     pin('published lesson', 'Rest', Plugin::lessons()->find($lesson)->title);
     pin('published price', '37', $details->live($id)['price']);

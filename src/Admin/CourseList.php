@@ -128,7 +128,7 @@ final class CourseList
         $courses = [];
         foreach ($store->getMany(Course::GROUP, array_values(array_diff($keys, $seen))) as $id => $value) {
             $course = Course::fromArray((int) $id, $value);
-            if ($course?->state === Course::WAITING) {
+            if ($course?->waiting()) {
                 $courses[] = $course;
             }
         }
@@ -178,7 +178,7 @@ final class CourseList
             }
             $live = $fact !== null && $fact['live'];
             $counts['all']++;
-            $waiting = $course->state === Course::WAITING;
+            $waiting = $course->waiting();
             $counts['waiting'] += $waiting ? 1 : 0;
             $counts[$live ? 'published' : 'hidden']++;
             $free = ($fact['price'] ?? null) === 0;

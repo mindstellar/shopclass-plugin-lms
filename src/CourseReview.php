@@ -15,6 +15,7 @@ namespace mindstellar\lms;
 
 use mindstellar\currency\Money;
 use mindstellar\database\Db;
+use mindstellar\exception\ConflictException;
 use mindstellar\listing\ListingService;
 use mindstellar\listing\ListingStore;
 use mindstellar\lms\Admin\CourseNotices;
@@ -30,7 +31,7 @@ final class CourseReview
     private Lessons $lessons;
     private DraftStore $drafts;
 
-    public function __construct(private Store $store, private TeacherPolicy $policy)
+    public function __construct(private Store $store, private TeacherPolicy $policy, private TeacherSettings $settings = new TeacherSettings())
     {
         $this->courses = new Courses($store);
         $this->lessons = new Lessons($store);
@@ -45,11 +46,11 @@ final class CourseReview
     /** New courses are hidden products. Only edits to a published course need a separate copy. */
     public function targetFor(Course $course): string
     {
-        if (!$course->published) {
+        if (!$course->published()) {
             return 'live';
         }
 
-        return $course->state !== Course::LIVE || !(new TeacherSettings())->immediate() ? 'draft' : 'live';
+        return $course->hasDraft() || !$this->settings->immediate() ? 'draft' : 'live';
     }
 
     /** Editor and admin preview only. Students always read Courses and Lessons directly. */
@@ -57,7 +58,7 @@ final class CourseReview
     {
         $live = $this->courses->find($itemId);
 
-        return $live?->published && $live->state !== Course::LIVE ? $this->drafts->course($live) : $live;
+        return $live?->hasDraft() ? $this->drafts->course($live) : $live;
     }
 
     public function details(int $itemId): ?array
@@ -112,7 +113,7 @@ final class CourseReview
                 return EditResult::fail(EditResult::BUSY, __('Finish the teacher’s pending changes before editing this course.', 'lms'), $id);
             }
             $draft = !$by->isAdmin() && $this->targetFor($live) === 'draft' ? new DraftStore($this->store) : null;
-            if ($by->privateCopy && $live->published && !$draft) {
+            if ($by->privateCopy && $live->published() && !$draft) {
                 return EditResult::fail(EditResult::INVALID, __('Edits now go live immediately. Review your changes before saving again.', 'lms'), $id);
             }
             $course = $draft?->course($live) ?? $live;
@@ -122,10 +123,10 @@ final class CourseReview
             }
             if ($draft !== null) {
                 $draft->save($course);
-                if ($live->state !== Course::REFUSED) {
+                if ($live->state === Course::LIVE) {
                     $live->state = Course::CHANGES;
                 }
-            } elseif (!$by->isAdmin() && $live->published) {
+            } elseif (!$by->isAdmin() && $live->published()) {
                 $this->edited($live, $by->userId());
             }
             $this->courses->save($live);
@@ -141,16 +142,14 @@ final class CourseReview
             if (!$this->policy->mayEdit($teacher, $live) || $live->state === Course::LIVE) {
                 return self::missing();
             }
-            $course = $live->published ? $this->drafts->course($live) : $live;
+            $course = $live->published() ? $this->drafts->course($live) : $live;
             if ($error = $this->incomplete($course)) {
                 return $error;
             }
-            $live->state = Course::WAITING;
-            $live->submittedAt = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->format('Y-m-d H:i:s.u');
-            $live->note = '';
+            $live->sendForReview((new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->format('Y-m-d H:i:s.u'));
             $this->courses->save($live);
             $this->store->set(self::GROUP, (string) $id, [
-                'teacher' => $teacher, 'at' => $live->submittedAt, 'what' => $live->published ? 'edit' : 'new',
+                'teacher' => $teacher, 'at' => $live->submittedAt, 'what' => $live->published() ? 'edit' : 'new',
                 'locale' => osc_current_user_locale(),
             ]);
             Db::afterCommit(static fn () => CourseNotices::submitted($id, $teacher, $live->submittedAt));
@@ -207,13 +206,12 @@ final class CourseReview
     {
         $teacher = (int) ($this->store->get(self::GROUP, (string) $course->itemId)['teacher'] ?? 0);
 
-        return $course->state === Course::WAITING && (!$this->policy->isTeacher($teacher) || !$this->policy->owns($teacher, $course->itemId));
+        return $course->waiting() && (!$this->policy->isTeacher($teacher) || !$this->policy->owns($teacher, $course->itemId));
     }
 
     private function returnDraft(Course $course): EditResult
     {
-        $course->state = $course->published ? Course::CHANGES : Course::DRAFT;
-        $course->submittedAt = '';
+        $course->returnToTeacher();
         $this->courses->save($course);
         $this->store->delete(self::GROUP, (string) $course->itemId);
         Db::afterCommit(static fn () => CourseNotices::changed());
@@ -224,7 +222,7 @@ final class CourseReview
     /** When a role is revoked, only the admin can clear an abandoned copy. */
     public function abandoned(Course $course): bool
     {
-        if (!$course->published || !in_array($course->state, [Course::CHANGES, Course::REFUSED], true)) {
+        if (!$course->hasDraft() || $course->waiting()) {
             return false;
         }
         $row = ListingStore::find($course->itemId, ['fk_i_user_id']);
@@ -236,7 +234,7 @@ final class CourseReview
     {
         return $this->locked($id, function (Course $course) use ($by, $id): EditResult {
             $allowed = $by->isAdmin() ? $this->abandoned($course) : $this->policy->mayEdit($by->userId(), $course);
-            if (!$allowed || !$course->published || $course->state === Course::LIVE) {
+            if (!$allowed || !$course->hasDraft() || $course->waiting()) {
                 return self::missing();
             }
             $this->drafts->clear($this->drafts->course($course));
@@ -250,7 +248,11 @@ final class CourseReview
 
     public function approve(int $id, int $adminId, string $submittedAt, string $price = ''): EditResult
     {
-        return $this->decide($id, $adminId, $submittedAt, null, trim($price));
+        try {
+            return $this->decide($id, $adminId, $submittedAt, null, trim($price));
+        } catch (ConflictException $e) {
+            return EditResult::fail(EditResult::REFUSED, $e->getMessage(), $id);
+        }
     }
 
     public function refuse(int $id, int $adminId, string $note, string $submittedAt): EditResult
@@ -281,9 +283,7 @@ final class CourseReview
                     return $result;
                 }
             } else {
-                $live->state = Course::REFUSED;
-                $live->note = $note;
-                $live->submittedAt = '';
+                $live->returnToTeacher($note);
                 $this->courses->save($live);
                 $result = EditResult::ok(EditResult::SAVED, __('Course returned to the teacher.', 'lms'), $id);
             }
@@ -296,7 +296,7 @@ final class CourseReview
 
     private function waiting(Course $course, int $teacher, string $at): bool
     {
-        return $course->state === Course::WAITING && $at !== '' && $course->submittedAt === $at
+        return $course->waiting() && $at !== '' && $course->submittedAt === $at
             && $this->policy->isTeacher($teacher) && $this->policy->owns($teacher, $course->itemId)
             && ($this->store->get(self::GROUP, (string) $course->itemId)['teacher'] ?? null) === $teacher;
     }
@@ -304,11 +304,14 @@ final class CourseReview
     private function release(Course $live, int $adminId, int $teacher, string $price = ''): EditResult
     {
         $id = $live->itemId;
-        $next = $live->published ? $this->drafts->course($live) : clone $live;
+        if ($live->published() && empty(ListingStore::find($id, ['b_enabled'])['b_enabled'])) {
+            return EditResult::fail(EditResult::REFUSED, __('Enable the product before approving these changes.', 'lms'), $id);
+        }
+        $next = $live->published() ? $this->drafts->course($live) : clone $live;
         if ($error = $this->incomplete($next)) {
             return $error;
         }
-        $product = $live->published ? $this->drafts->product($id) : null;
+        $product = $live->published() ? $this->drafts->product($id) : null;
         if ($price !== '') {
             $amount = Money::parse($price);
             if ($amount === null || $amount < 0) {
@@ -326,7 +329,7 @@ final class CourseReview
                 return $result;
             }
         }
-        if ($live->published) {
+        if ($live->published()) {
             foreach ($this->drafts->changed($next) as $lesson) {
                 $this->lessons->save($lesson);
             }
@@ -336,12 +339,11 @@ final class CourseReview
             $this->drafts->clear($next);
         }
         $next->state = Course::LIVE;
-        $next->published = true;
         $next->submittedAt = $next->note = '';
         $next->editedAt = '';
         $this->courses->save($next);
-        if (!$live->published && !(new ListingService())->enable($id)) {
-            throw new \RuntimeException('Could not enable the approved course.');
+        if (!$live->published() && !(new ListingService())->enable($id, $reason)) {
+            throw new ConflictException($reason ?? __('The shop could not enable this course.', 'lms'));
         }
 
         return EditResult::ok(EditResult::SAVED, __('The course is live.', 'lms'), $id);
@@ -360,7 +362,7 @@ final class CourseReview
         }
 
         return $this->locked($id, static function (Course $course) use ($id): EditResult {
-            if (!$course->published || $course->state !== Course::LIVE || !(new ListingService())->disable($id)) {
+            if ($course->state !== Course::LIVE || !(new ListingService())->disable($id)) {
                 return self::missing();
             }
 

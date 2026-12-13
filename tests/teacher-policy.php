@@ -117,7 +117,7 @@ pin('a teacher editor of user 0 is no admin', array(false, 0), array(Editor::tea
 harness_section('a submission is locked');
 foreach ([false, true] as $published) {
     $pending = $course($published ? 11 : 10);
-    $pending->state = Course::WAITING;
+    $pending->state = $published ? Course::WAITING_EDIT : Course::WAITING;
     Plugin::courses()->save($pending);
     pin('waiting locks ' . ($published ? 'edits' : 'new courses'), TeacherPolicy::WAITING, $policy->verdict(TESS, $pending->itemId));
 }

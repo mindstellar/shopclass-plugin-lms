@@ -52,9 +52,9 @@ final class ContentActions
         if ($type === Lesson::LESSON && $retry !== null) {
             $value['body'] = osc_sanitize_html($value['body']);
         }
-        $immediate = $course->published && $review->targetFor($course) === 'live';
+        $immediate = $course->published() && $review->targetFor($course) === 'live';
 
-        $title = $course->published && !$immediate
+        $title = $course->published() && !$immediate
             ? ($review->details($course->itemId)['title'] ?? '')
             : (ListingStore::titles(array($course->itemId))[$course->itemId] ?? '');
 

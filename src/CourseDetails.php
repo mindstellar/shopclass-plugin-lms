@@ -160,7 +160,7 @@ final class CourseDetails
                 }
             }
 
-            $message = $course->published && !$draft ? __('The course is updated.', 'lms') : __('The draft is saved.', 'lms');
+            $message = $course->published() && !$draft ? __('The course is updated.', 'lms') : __('The draft is saved.', 'lms');
 
             return new EditResult(true, EditResult::SAVED, $message, $itemId, 0, $photoError);
         });

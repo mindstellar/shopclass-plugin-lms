@@ -37,6 +37,8 @@ final class Course
 
     public const WAITING = 'waiting';
     public const REFUSED = 'refused';
+    public const WAITING_EDIT = 'waiting-edit';
+    public const REFUSED_EDIT = 'refused-edit';
     public const CHANGES = 'changes';
 
     /** A teacher's course once its product was put live. An admin-made course has no state (''). */
@@ -57,10 +59,8 @@ final class Course
         public string $state = '',
         public string $note = '',
         public string $editedAt = '',
-        public string $submittedAt = '',
-        public bool $published = false
+        public string $submittedAt = ''
     ) {
-        $this->published = $this->published || in_array($state, [self::LIVE, self::CHANGES], true);
     }
 
     /**
@@ -75,16 +75,67 @@ final class Course
         return array_slice(array_values(array_filter($lines, static fn (string $line): bool => $line !== '')), 0, self::MAX_LEARN);
     }
 
-    /** The admin builder must not overwrite a teacher's open copy. */
+    public function published(): bool
+    {
+        return in_array($this->state, [self::LIVE, self::CHANGES, self::WAITING_EDIT, self::REFUSED_EDIT], true);
+    }
+
+    public function waiting(): bool
+    {
+        return $this->state === self::WAITING || $this->state === self::WAITING_EDIT;
+    }
+
+    /** The two review paths share labels on teacher screens. */
+    public function status(): string
+    {
+        return match ($this->state) {
+            self::WAITING_EDIT => self::WAITING,
+            self::REFUSED_EDIT => self::REFUSED,
+            default => $this->state,
+        };
+    }
+
+    public function hasDraft(): bool
+    {
+        return in_array($this->state, [self::CHANGES, self::WAITING_EDIT, self::REFUSED_EDIT], true);
+    }
+
     public function pendingChanges(): bool
     {
-        return $this->state === self::WAITING || ($this->published && $this->state !== self::LIVE);
+        return $this->waiting() || $this->hasDraft();
+    }
+
+    /** Hidden products on a published course are under admin control. */
+    public function editable(bool $enabled): bool
+    {
+        return match ($this->state) {
+            self::DRAFT, self::REFUSED => !$enabled,
+            self::LIVE, self::CHANGES, self::REFUSED_EDIT => $enabled,
+            default => false,
+        };
+    }
+
+    public function sendForReview(string $at): void
+    {
+        $this->state = $this->published() ? self::WAITING_EDIT : self::WAITING;
+        $this->submittedAt = $at;
+        $this->note = '';
+    }
+
+    /** Withdrawal keeps the work. A refusal also carries the admin's note. */
+    public function returnToTeacher(string $note = ''): void
+    {
+        $this->state = $note === ''
+            ? ($this->published() ? self::CHANGES : self::DRAFT)
+            : ($this->published() ? self::REFUSED_EDIT : self::REFUSED);
+        $this->submittedAt = '';
+        $this->note = $note;
     }
 
     /** A stored state; anything else reads as no state. */
     private static function state(mixed $stored): string
     {
-        return in_array($stored, [self::DRAFT, self::LIVE, self::CHANGES, self::WAITING, self::REFUSED], true) ? $stored : '';
+        return in_array($stored, [self::DRAFT, self::LIVE, self::CHANGES, self::WAITING, self::REFUSED, self::WAITING_EDIT, self::REFUSED_EDIT], true) ? $stored : '';
     }
 
     /** Stored text held to one line of $max typed characters. Anything but a string gives ''. */
@@ -136,17 +187,25 @@ final class Course
             $sections[] = array('id' => $section['id'], 'title' => $section['title'], 'items' => $items);
         }
 
+        $state = self::state($data['state'] ?? '');
+        if (!empty($data['published'])) {
+            $state = match ($state) {
+                self::WAITING => self::WAITING_EDIT,
+                self::REFUSED => self::REFUSED_EDIT,
+                default => $state,
+            };
+        }
+
         return new self(
             $itemId,
             !empty($data['certificate']),
             $sections,
             self::plain($data['teacher'] ?? '', self::MAX_TEACHER),
             self::points($data['learn'] ?? array()),
-            self::state($data['state'] ?? ''),
+            $state,
             (string) ($data['note'] ?? ''),
             (string) ($data['editedAt'] ?? ''),
-            (string) ($data['submittedAt'] ?? ''),
-            !empty($data['published'])
+            (string) ($data['submittedAt'] ?? '')
         );
     }
 
@@ -164,9 +223,6 @@ final class Course
             if ($this->$field !== '') {
                 $facts[$field] = $this->$field;
             }
-        }
-        if ($this->published && in_array($this->state, [self::WAITING, self::REFUSED], true)) {
-            $facts['published'] = true;
         }
 
         return array('v' => 1, 'certificate' => $this->certificate, 'sections' => $sections) + $facts;

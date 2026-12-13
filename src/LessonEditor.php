@@ -96,7 +96,7 @@ final class LessonEditor
                 if (!in_array($lesson->id, $course->lessonIds(), true)) {
                     return self::missing();
                 }
-                if (!$by->isAdmin() && !$draft && $course->published) {
+                if (!$by->isAdmin() && !$draft && $course->published()) {
                     $count = $review->finished($course->itemId, $lesson->id);
                     if ($count > 0 && $confirmed !== $count) {
                         return EditResult::fail(EditResult::INVALID, __('Confirm removal after checking student progress.', 'lms'), $course->itemId, $lesson->id);

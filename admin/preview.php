@@ -42,7 +42,7 @@ $position = array_search($key, $ids, true);
         <div class="lms-review-title">
             <h2><?php echo osc_esc_html($review->details['title']); ?></h2>
             <?php echo osc_esc_html(sprintf(__('Submitted by %1$s on %2$s', 'lms'), $review->teacher['teacher'], ReviewView::date($course->submittedAt))); ?>
-            <?php if ($course->published) { _e('Students still see the approved version.', 'lms'); } ?>
+            <?php if ($course->published()) { _e('Students still see the approved version.', 'lms'); } ?>
         </div>
         <a class="btn btn-sm btn-dim" href="<?php echo osc_esc_html($reviewUrl); ?>"><?php _e('Back to the review', 'lms'); ?></a>
         <?php require __DIR__ . '/review-approve.php'; ?>

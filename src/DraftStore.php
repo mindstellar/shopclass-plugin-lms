@@ -37,7 +37,6 @@ final class DraftStore
             return clone $live;
         }
         $draft->state = $live->state;
-        $draft->published = $live->published;
         $draft->note = $live->note;
         $draft->submittedAt = $live->submittedAt;
         $draft->editedAt = $live->editedAt;

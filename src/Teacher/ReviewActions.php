@@ -59,19 +59,19 @@ final class ReviewActions
     /** @return array<string,mixed> The status and actions shared by both course tabs. */
     public static function view(Course $course): array
     {
-        $state = $course->state;
+        $state = $course->status();
         $sent  = $course->submittedAt === '' ? false : strtotime($course->submittedAt . ' UTC');
 
         return array(
             'id'        => $course->itemId,
             'state'     => $state,
-            'label'     => CourseRows::label($state, $course->published),
-            'published' => $course->published,
+            'label'     => CourseRows::label($state, $course->published()),
+            'published' => $course->published(),
             'waiting'   => $state === Course::WAITING,
             'since'     => $sent === false ? '' : PageData::date($sent, (string) osc_date_format() ?: 'j M Y'),
             'note'      => $course->note,
-            'discard'   => $course->published && in_array($state, array(Course::CHANGES, Course::REFUSED), true),
-            'immediate' => $course->published && CourseReview::real()->targetFor($course) === 'live',
+            'discard'   => $course->published() && in_array($state, array(Course::CHANGES, Course::REFUSED), true),
+            'immediate' => $course->published() && CourseReview::real()->targetFor($course) === 'live',
             'url'       => Routes::url(self::ROUTE),
         );
     }

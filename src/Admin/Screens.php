@@ -153,7 +153,7 @@ final class Screens
         if ($result->ok) {
             osc_add_flash_ok_message($result->message, 'admin');
         } else {
-            osc_add_flash_error_message($result->message, 'admin');
+            osc_add_flash_error_message(osc_esc_html($result->message), 'admin');
         }
         $args = in_array($do, ['unpublish', 'discard'], true) ? array() : array('tab' => 'waiting');
         osc_redirect_to(osc_route_admin_url(self::COURSES, $args));

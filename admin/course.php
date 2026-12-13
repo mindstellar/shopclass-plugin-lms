@@ -72,7 +72,7 @@ osc_admin_page_head($title, array(
 
 if ($course->pendingChanges()) {
     $reviewUrl = osc_route_admin_url(Screens::REVIEW, ['course' => $id]);
-    if ($course->state === Course::WAITING) {
+    if ($course->waiting()) {
         osc_admin_empty([
             'title' => __('This course is waiting for review.', 'lms'),
             'action' => ['url' => $reviewUrl, 'label' => __('Review', 'lms')],

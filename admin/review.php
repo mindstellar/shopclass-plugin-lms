@@ -59,7 +59,7 @@ $changedPrice = $before && ReviewView::price($before) !== $price;
             <img class="lms-course-thumb" src="<?php echo osc_esc_html($details['photo']); ?>" alt="">
         <?php } ?>
         <div class="lms-review-title">
-            <h2><?php echo osc_esc_html($details['title']); ?> <span class="lms-flag"><?php echo osc_esc_html($course->published ? __('Changes', 'lms') : __('New course', 'lms')); ?></span></h2>
+            <h2><?php echo osc_esc_html($details['title']); ?> <span class="lms-flag"><?php echo osc_esc_html($course->published() ? __('Changes', 'lms') : __('New course', 'lms')); ?></span></h2>
             <a href="<?php echo osc_esc_html(osc_admin_base_url(true) . '?page=users&action=edit&id=' . $review->teacher['owner']); ?>"><?php echo osc_esc_html($review->teacher['teacher']); ?></a>
             · <?php if ($changedPrice) { ?><del><?php echo osc_esc_html(ReviewView::price($before)); ?></del> → <?php } ?>
             <?php echo osc_esc_html($price); ?> · <?php echo osc_esc_html(sprintf(__('Sent %s', 'lms'), ReviewView::date($course->submittedAt))); ?>

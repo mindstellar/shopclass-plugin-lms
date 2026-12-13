@@ -45,7 +45,7 @@ final class Role
     public static function beforeEnable(ListingEnabling $event): void
     {
         $course = Plugin::courses()->find($event->itemId());
-        if ($course !== null && $course->state !== '' && !$course->published) {
+        if ($course !== null && $course->state !== '' && !$course->published()) {
             $event->veto(__('Approve the course in LMS → Courses → Waiting before enabling this product.', 'lms'));
         }
     }

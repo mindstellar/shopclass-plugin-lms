@@ -43,7 +43,7 @@ final readonly class ReviewView
         }
         $review = CourseReview::real();
         $course = $review->course($id);
-        if ($course?->state !== Course::WAITING) {
+        if (!$course?->waiting()) {
             return null;
         }
         $teacher = CourseList::withTeachers(array($course))[$id] ?? array();
@@ -55,7 +55,7 @@ final readonly class ReviewView
         if ($details === null) {
             return null;
         }
-        $live = $course->published ? Plugin::courses()->find($id) : null;
+        $live = $course->published() ? Plugin::courses()->find($id) : null;
         $old = $live ? Plugin::lessons()->many($live->lessonIds()) : array();
 
         return new self(

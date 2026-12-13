@@ -128,7 +128,7 @@ Plugin::store()->set('lms_review', (string) $id, ['teacher' => $user, 'at' => $a
 harness_section('changes to a live course');
 $removed = Plugin::lessons()->create($id, Lesson::LESSON, 'Old material');
 $course->sections[0]['items'][] = $removed->id;
-$course->published = true;
+$course->state = Course::WAITING_EDIT;
 Plugin::courses()->save($course);
 $drafts = new DraftStore(Plugin::store());
 $draft = clone $course;

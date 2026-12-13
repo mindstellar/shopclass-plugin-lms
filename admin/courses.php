@@ -154,7 +154,7 @@ $col      = static fn (string $name): string => 'data-col-name="' . osc_esc_html
             $course = $row['course'];
             $fact   = $row['fact'];
             $id     = $course->itemId;
-            $pending = $course->state === Course::WAITING;
+            $pending = $course->waiting();
             $review = osc_route_admin_url(Screens::REVIEW, array('course' => $id));
             $edit   = osc_route_admin_url(Screens::COURSE, array('course' => $id));
             $live   = $fact !== null && $fact['live']; ?>
@@ -164,7 +164,7 @@ $col      = static fn (string $name): string => 'data-col-name="' . osc_esc_html
                     <span class="lms-course-thumb" aria-hidden="true"><?php if (($images[$id] ?? '') !== '') { ?><img src="<?php echo osc_esc_html($images[$id]); ?>" alt="" loading="lazy" width="64" height="40"><?php } ?></span>
                     <div class="lms-course-text">
                     <strong><a href="<?php echo osc_esc_html($pending ? $review : $edit); ?>"><?php echo osc_esc_html($fact['title'] ?? sprintf(__('Product %d', 'lms'), $id)); ?></a></strong>
-                    <?php if ($pending && $course->published) { ?>
+                    <?php if ($pending && $course->published()) { ?>
                         <small class="text-muted"><?php _e('Students see the approved version.', 'lms'); ?></small>
                     <?php } ?>
                     <div class="actions"><ul>
@@ -187,7 +187,7 @@ $col      = static fn (string $name): string => 'data-col-name="' . osc_esc_html
                     <?php } else { ?><span><?php echo osc_esc_html($course->teacher !== '' ? $course->teacher : '—'); ?></span><?php } ?>
                 </td>
                 <?php if ($waiting) { ?>
-                    <td <?php echo $col(__('Submission', 'lms')); ?>><span class="lms-flag"><?php echo osc_esc_html($course->published ? __('Changes', 'lms') : __('New course', 'lms')); ?></span></td>
+                    <td <?php echo $col(__('Submission', 'lms')); ?>><span class="lms-flag"><?php echo osc_esc_html($course->published() ? __('Changes', 'lms') : __('New course', 'lms')); ?></span></td>
                     <td <?php echo $col(__('Sent', 'lms')); ?>><?php echo osc_esc_html(ReviewView::date($course->submittedAt)); ?></td>
                     <td><a class="btn btn-sm btn-submit" href="<?php echo osc_esc_html($review); ?>"><?php _e('Review', 'lms'); ?></a></td>
                 <?php } else {

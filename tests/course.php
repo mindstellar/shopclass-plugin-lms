@@ -65,7 +65,7 @@ Plugin::courses()->save($made);
 pin('the service saves and reads them', array('Tom Okafor', array('Ask for directions')), array(Plugin::courses()->find(8)->teacher, Plugin::courses()->find(8)->learn));
 
 harness_section('state');
-foreach (array(Course::DRAFT, Course::LIVE, Course::WAITING, Course::REFUSED, Course::CHANGES) as $s) {
+foreach (array(Course::DRAFT, Course::LIVE, Course::WAITING, Course::REFUSED, Course::CHANGES, Course::WAITING_EDIT, Course::REFUSED_EDIT) as $s) {
     $kept = new Course(5, true, array(array('id' => 1, 'title' => 'One', 'items' => array(3))), '', array('Bake'), $s);
     pin('a ' . $s . ' course is stored with its state', $s, $kept->toArray()['state'] ?? null);
     pin('and reads back the same', $kept->toArray(), Course::fromArray(5, $kept->toArray())->toArray());
@@ -77,6 +77,15 @@ foreach (array('unknown text' => 'bogus', 'another case' => 'DRAFT', 'a number' 
     pin('a stored state of ' . $label . ' reads as no state', '', $read->state);
 }
 check('and an unknown state set in code is not stored', !array_key_exists('state', (new Course(5, false, array(), '', array(), 'bogus'))->toArray()));
+
+foreach ([Course::DRAFT, Course::LIVE] as $state) {
+    $course = new Course(5, state: $state);
+    $course->sendForReview('2026-12-13 12:00:00');
+    $course->returnToTeacher('Fix the title');
+    $copy = Course::fromArray(5, $course->toArray());
+    pin('refusal keeps the publication history of ' . $state, $state === Course::LIVE, $copy->published());
+    pin('one stored status per course', false, array_key_exists('published', $course->toArray()));
+}
 
 harness_section('learn lines from a typed box');
 pin('one point a line, blank lines dropped, CRLF and CR too', array('Build a budget', 'Read a chart', 'Plan a week'), Course::learnFromText("Build a budget\r\n\r\n  Read a chart  \rPlan a week\n   \n"));

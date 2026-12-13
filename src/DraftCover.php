@@ -61,7 +61,7 @@ final class DraftCover
         if (osc_is_web_user_logged_in() && in_array($policy->verdict((int) osc_logged_user_id(), $id), [TeacherPolicy::EDIT, TeacherPolicy::WAITING], true)) {
             return true;
         }
-        if (!Screens::allowed() || Plugin::courses()->find($id)?->state !== Course::WAITING) {
+        if (!Screens::allowed() || !Plugin::courses()->find($id)?->waiting()) {
             return false;
         }
         $submission = Plugin::store()->get(CourseReview::GROUP, (string) $id);

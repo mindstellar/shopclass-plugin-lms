@@ -175,7 +175,7 @@ final class DetailsActions
         if ($course === null) {
             return null;
         }
-        if ($course->state === Course::WAITING) {
+        if ($course->waiting()) {
             $kept = array();
         }
         $values = array_intersect_key((array) ($kept['values'] ?? array()), $stored) + $stored;
