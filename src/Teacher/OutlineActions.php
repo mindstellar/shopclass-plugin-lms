@@ -21,7 +21,7 @@ use mindstellar\lms\LessonEditor;
 
 /**
  * The post of the outline page. It reads the form and hands it to the shared editors, which check the role, the owner
- * and the draft state; any course that is not the teacher's answers 404.
+ * and the course state; any course that is not the teacher's answers 404.
  */
 final class OutlineActions
 {
@@ -70,7 +70,8 @@ final class OutlineActions
             $do,
             $section,
             array('outline' => \Params::getParamString('outline', false, false, false)),
-            \Params::getParamString('new_title_' . $section, false, false, false)
+            \Params::getParamString('new_title_' . $section, false, false, false),
+            \Params::getParamInt('confirmed', -1)
         );
         if ($out['kind'] === 'not_found') {
             FrontPages::notFound();
@@ -89,7 +90,7 @@ final class OutlineActions
      *
      * @return array{kind:string,to?:string,flash?:string,ok?:bool} kind is "redirect" or "not_found"
      */
-    public function submit(string $method, int $userId, int $courseId, string $do, int $section, array $form, string $title = ''): array
+    public function submit(string $method, int $userId, int $courseId, string $do, int $section, array $form, string $title = '', int $confirmed = -1): array
     {
         if ($method !== 'POST') {
             return array('kind' => 'redirect', 'to' => Routes::url(Routes::COURSES));
@@ -101,26 +102,16 @@ final class OutlineActions
         }
         $by     = Editor::teacher($userId);
         $result = preg_match('/^remove-(\d+)$/', $do, $m) === 1
-            ? $this->lessonEditor->delete($by, (int) $m[1], $courseId)
+            ? $this->lessonEditor->delete($by, (int) $m[1], $courseId, $confirmed)
             : $this->courseEditor->dispatch($by, $courseId, $do, $section, $form, $title);
         if ($result === null || $result->code === EditResult::NOT_FOUND || $result->code === EditResult::REFUSED) {
             return array('kind' => 'not_found');
         }
 
-        return array('kind' => 'redirect', 'to' => $back, 'flash' => self::say($result, $do), 'ok' => $result->ok);
-    }
-
-    /** The editors' line for a new lesson or quiz asks to write it next, which only the admin screens open. */
-    private static function say(EditResult $result, string $do): string
-    {
-        if (!$result->ok) {
-            return $result->message;
+        if ($result->ok && $result->lessonId > 0 && in_array($do, array('add-lesson', 'add-quiz'), true)) {
+            $back = Routes::url($do === 'add-quiz' ? Routes::QUIZ : Routes::LESSON, array('id' => $result->lessonId));
         }
 
-        return match ($do) {
-            'add-lesson' => __('The lesson is added. The site owner adds its text and video.', 'lms'),
-            'add-quiz'   => __('The quiz is added. The site owner adds its questions.', 'lms'),
-            default      => $result->message,
-        };
+        return array('kind' => 'redirect', 'to' => $back, 'flash' => $result->message, 'ok' => $result->ok);
     }
 }

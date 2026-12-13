@@ -39,3 +39,15 @@
     .lms-t-item .lms-t-tools { grid-column: 1 / -1; padding-block-start: .25rem; border-block-start: 1px dashed var(--lms-line); }
     .lms-t-foot p { flex-basis: 100%; }
 }
+.lms-t-outline.lms-t-read .lms-t-item { grid-template-columns: auto minmax(0, 1fr); }
+.lms-t-sechead b, .lms-t-confirm { overflow-wrap: anywhere; }
+.lms-t-name a { color: inherit; text-decoration: none; }
+.lms-t-name a:hover { text-decoration: underline; }
+.lms-t-tools .lms-t-link { padding: .5rem; font-size: .875rem; }
+.lms-t-confirm { grid-column: 1 / -1; scroll-margin-block-start: 7rem; padding: 1rem; border-radius: .5rem; background: color-mix(in srgb, var(--lms-err, var(--osc-danger, #b42318)) 10%, transparent); }
+.lms-t-confirm p { margin: 0 0 .5rem; }
+@media (max-width: 40rem) {
+    .lms-t-sechead .lms-t-tools { grid-column: 1 / -1; flex-wrap: wrap; }
+    .lms-t-sechead input, .lms-t-secfoot input { box-sizing: border-box; }
+    .lms-t-confirm { display: grid; gap: .5rem; }
+}

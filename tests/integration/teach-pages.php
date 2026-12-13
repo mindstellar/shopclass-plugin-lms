@@ -27,6 +27,7 @@ require_once __DIR__ . '/lib/teacher-kit.php';
 require_once __DIR__ . '/lib/route-url.php';
 
 use mindstellar\listing\ListingService;
+use mindstellar\lms\Course;
 use mindstellar\lms\DbEnrolmentStore;
 use mindstellar\lms\Plugin;
 use mindstellar\lms\Teacher\Routes;
@@ -106,6 +107,9 @@ $admin->query("UPDATE {$p}t_item_description SET s_title = '<script>alert(1)</sc
 $admin->query("UPDATE {$p}t_item SET i_price = NULL WHERE pk_i_id = {$draftA}");
 $service = new ListingService();
 foreach (array($live, $parked) as $id) {
+    $approved = Plugin::courses()->find($id);
+    $approved->state = Course::LIVE;
+    Plugin::courses()->save($approved);
     $service->enable($id);
 }
 $admin->query("UPDATE {$p}t_item SET b_enabled = 0 WHERE pk_i_id = {$parked}");
@@ -166,7 +170,7 @@ check('another teacher\'s title is never in the page', !str_contains($html, 'Kni
 check('a title with markup is escaped', !str_contains($html, '<script>alert(1)') && str_contains($html, '&lt;script&gt;alert(1)'), $html);
 pin('chips: two drafts, a live course and the admin\'s course, one off the shop', array(2, 2, 1), array(substr_count($html, 'lms-t-draft'), substr_count($html, 'lms-t-live'), substr_count($html, 'lms-t-off')));
 check('a draft with no price says so', str_contains($html, 'No price yet'));
-check('Edit is only on the two drafts', substr_count($html, '>Edit<') === 2, (string) substr_count($html, '>Edit<'));
+check('Edit for the two drafts and the live course', substr_count($html, '>Edit<') === 3, (string) substr_count($html, '>Edit<'));
 check('the last edit is dated', preg_match('~Edited \S+~', $html) === 1, (string) preg_match('~lms-t-facts.{0,300}~s', $html, $mm) . ($mm[0] ?? ''));
 check('students of the live course', str_contains($html, '3 students'), $html);
 $r = teach($tara, Routes::COURSES);
@@ -196,7 +200,7 @@ foreach (array(Routes::COURSE, Routes::OUTLINE) as $route) {
     $r = teach($tess, $route, (string) $draftA);
     pin($route . ': an own draft answers 200', 200, $r['status']);
     $r = teach($tess, $route, (string) $live);
-    check($route . ': an own live course goes back to the list with a line', $r['status'] === 302 && in_array('This course is live. It cannot be edited here.', $r['flash'], true), json_encode($r));
+    pin($route . ': an own live course opens', 200, $r['status']);
     $r = teach($tess, $route, (string) $given);
     check($route . ': an own admin-made course is read only', $r['status'] === 302 && $r['flash'] !== array(), json_encode($r));
 }

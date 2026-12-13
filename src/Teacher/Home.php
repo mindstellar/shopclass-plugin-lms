@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace mindstellar\lms\Teacher;
 
+use mindstellar\lms\Course;
+
 /**
  * What the Teaching home prints: live courses, students and the drafts that need the teacher.
  */
@@ -26,12 +28,12 @@ final class Home
     public function build(int $userId): array
     {
         $rows  = $this->rows->page($userId, PHP_INT_MAX, 0)['rows'];
-        $needs = array_values(array_filter($rows, static fn (array $row): bool => $row['state'] === CourseRows::ROW_DRAFT));
+        $needs = array_values(array_filter($rows, static fn (array $row): bool => in_array($row['state'], array(Course::DRAFT, Course::REFUSED, Course::CHANGES), true)));
 
         return array(
             'page'     => 'home',
             'first'    => $rows === array(),
-            'live'     => count(array_filter($rows, static fn (array $row): bool => $row['state'] === CourseRows::ROW_ON_SHOP)),
+            'live'     => count(array_filter($rows, static fn (array $row): bool => $row['published'])),
             'students' => array_sum(array_column($rows, 'students')),
             'needs'    => $needs,
             'newUrl'   => Routes::url(Routes::COURSE, array('id' => 0)),

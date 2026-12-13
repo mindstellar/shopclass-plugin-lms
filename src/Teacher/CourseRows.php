@@ -32,6 +32,18 @@ final class CourseRows
     public const ROW_ON_SHOP  = 'live';
     public const ROW_OFF_SHOP = 'off';
 
+    public static function label(string $state, bool $published): string
+    {
+        return match ($state) {
+            Course::DRAFT      => __('Draft', 'lms'),
+            Course::WAITING    => $published ? __('Changes waiting', 'lms') : __('Waiting for review', 'lms'),
+            Course::REFUSED    => __('Refused', 'lms'),
+            Course::CHANGES    => __('Changes not sent', 'lms'),
+            self::ROW_OFF_SHOP => __('Off the shop', 'lms'),
+            default            => __('Live', 'lms'),
+        };
+    }
+
     /**
      * @param \Closure(int[]):array<int,array<string,mixed>> $products the shop's view of the products, as Products::many()
      * @param \Closure(int[]):array<int,int>                 $students active seats by course id
@@ -90,22 +102,27 @@ final class CourseRows
         $out      = array();
         foreach ($courses as $id => $course) {
             $product = $products[$id] ?? null;
-            $draft   = $course->state === Course::DRAFT && !($facts[$id]['enabled'] ?? false);
-            $off     = !$draft && !($product['live'] ?? false);
+            $live    = $product['live'] ?? false;
+            $enabled = $facts[$id]['enabled'] ?? false;
+            $open    = $course->state !== '' && $course->published === $enabled;
+            $state   = $open ? $course->state : ($live ? self::ROW_ON_SHOP : self::ROW_OFF_SHOP);
             $price   = $product['price'] ?? null;
-            $edited  = (string) ($facts[$id]['edited'] ?? '');
+            $edited  = max($course->editedAt, (string) ($facts[$id]['edited'] ?? ''));
             $out[]   = array(
                 'id'      => $id,
                 'title'   => (string) ($product['title'] ?? sprintf(__('Course %d', 'lms'), $id)),
-                'state'   => $draft ? self::ROW_DRAFT : ($off ? self::ROW_OFF_SHOP : self::ROW_ON_SHOP),
-                'label'   => $draft ? __('Draft', 'lms') : ($off ? __('Off the shop', 'lms') : __('Live', 'lms')),
+                'state'   => $state,
+                'label'   => self::label($state, $course->published),
+                'published' => $live,
+                'waiting' => $state === Course::WAITING,
+                'note'    => $state === Course::REFUSED ? $course->note : '',
                 'students' => $students[$id] ?? 0,
                 'price'   => $price === null ? __('No price yet', 'lms') : ($price === 0 ? __('Free', 'lms') : ($this->money)($price, (string) ($product['currency'] ?? ''))),
                 'priced'  => $price !== null,
                 'edited'  => $edited === '' ? '' : ($this->date)($edited),
                 'image'   => (string) ($product['image'] ?? ''),
-                'editUrl' => $draft ? Routes::url(Routes::COURSE, array('id' => $id)) : '',
-                'viewUrl' => !$draft && !$off ? (string) ($product['url'] ?? '') : '',
+                'editUrl' => $open ? Routes::url(Routes::COURSE, array('id' => $id)) : '',
+                'viewUrl' => $live ? (string) ($product['url'] ?? '') : '',
             );
         }
 

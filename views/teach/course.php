@@ -31,6 +31,8 @@ $f = DetailsActions::real()->form((int) $view['id'], (int) osc_logged_user_id())
 if ($f === null) {
     return;
 }
+$review = $f['review'];
+$locked = $review['waiting'];
 $e   = $f['errors'];
 $new = $f['id'] === 0;
 $say = static fn (string $text): string => osc_esc_html($text);
@@ -40,13 +42,13 @@ $err = static function (string $field) use ($e): string {
 };
 $share = (int) $f['share'];
 ?>
-<div class="lms-t lms-t-details" data-teach-course data-share="<?php echo $share; ?>" data-code="<?php echo osc_esc_html($f['currency']); ?>" data-decimals="<?php echo (int) $f['decimals']; ?>" data-max-learn="<?php echo (int) \mindstellar\lms\Course::MAX_LEARN; ?>" data-max-learn-line="<?php echo (int) \mindstellar\lms\Course::MAX_LEARN_LINE; ?>"
+<div class="lms-t lms-t-details" <?php if (!$locked) { ?>data-teach-course data-share="<?php echo $share; ?>" data-code="<?php echo osc_esc_html($f['currency']); ?>" data-decimals="<?php echo (int) $f['decimals']; ?>" data-max-learn="<?php echo (int) \mindstellar\lms\Course::MAX_LEARN; ?>" data-max-learn-line="<?php echo (int) \mindstellar\lms\Course::MAX_LEARN_LINE; ?>"
      data-with="<?php echo $say(__('Planned share: %1$s (%2$d %%) of each sale, before tax.', 'lms')); ?>" data-without="<?php echo $say(__('Planned share: %d %% of each sale, before tax.', 'lms')); ?>"
-     data-add="<?php echo $say(__('Add a line', 'lms')); ?>" data-remove="<?php echo $say(__('Remove', 'lms')); ?>" data-example="<?php echo $say(__('For example: Order food and ask for the bill', 'lms')); ?>">
-    <nav class="lms-t-crumb" aria-label="<?php echo $say(__('Breadcrumb', 'lms')); ?>"><a href="<?php echo osc_esc_html($f['list']); ?>"><?php echo $say(__('Courses I teach', 'lms')); ?></a> <span aria-hidden="true">›</span> <span><?php echo $say($new ? __('New course', 'lms') : __('Edit', 'lms')); ?></span></nav>
+     data-add="<?php echo $say(__('Add a line', 'lms')); ?>" data-remove="<?php echo $say(__('Remove', 'lms')); ?>" data-example="<?php echo $say(__('For example: Order food and ask for the bill', 'lms')); ?>"<?php } ?>>
+    <nav class="lms-t-crumb" aria-label="<?php echo $say(__('Breadcrumb', 'lms')); ?>"><a href="<?php echo osc_esc_html($f['list']); ?>"><?php echo $say(__('Courses I teach', 'lms')); ?></a> <span aria-hidden="true">›</span> <span><?php echo $say($new ? __('New course', 'lms') : ($locked ? $review['label'] : __('Edit', 'lms'))); ?></span></nav>
     <div class="lms-t-head">
         <h1><?php echo $say($new || $f['title'] === '' ? __('New course', 'lms') : $f['title']); ?></h1>
-        <span class="lms-t-status lms-t-draft"><?php echo $say(__('Draft', 'lms')); ?></span>
+        <?php require __DIR__ . '/status.php'; ?>
     </div>
     <nav class="lms-t-tabs" aria-label="<?php echo $say(__('Course', 'lms')); ?>">
         <a href="<?php echo osc_esc_html(\mindstellar\lms\Teacher\Routes::url(\mindstellar\lms\Teacher\Routes::COURSE, array('id' => $f['id']))); ?>" aria-current="page"><?php echo $say(__('Details', 'lms')); ?></a>
@@ -56,6 +58,7 @@ $share = (int) $f['share'];
             <span aria-disabled="true"><?php echo $say(__('Lessons and quizzes', 'lms')); ?></span>
         <?php } ?>
     </nav>
+    <?php require __DIR__ . '/review-bar.php'; ?>
     <?php if ($e !== array()) { ?>
         <div class="lms-t-errs" role="alert">
             <b><?php echo $say(sprintf(_n('%d thing to fix', '%d things to fix', count($e), 'lms'), count($e))); ?></b>
@@ -66,9 +69,13 @@ $share = (int) $f['share'];
             </ul>
         </div>
     <?php } ?>
+    <?php if ($locked) { ?>
+    <fieldset disabled class="lms-t-form lms-t-read">
+    <?php } else { ?>
     <form class="lms-t-form nocsrf" method="post" action="<?php echo osc_esc_html($f['action']); ?>" enctype="multipart/form-data">
         <?php echo osc_csrf_token_form(); ?>
         <input type="hidden" name="id" value="<?php echo (int) $f['id']; ?>">
+    <?php } ?>
         <div class="lms-t-main">
             <div class="lms-t-field<?php echo $bad('title'); ?>">
                 <label for="lms-t-f-title"><?php echo $say(__('Title', 'lms')); ?></label>
@@ -76,9 +83,14 @@ $share = (int) $f['share'];
                 <?php echo $err('title'); ?>
             </div>
             <div class="lms-t-field<?php echo $bad('description'); ?>">
+                <?php if ($locked) { ?>
+                    <b><?php echo $say(__('Description', 'lms')); ?></b>
+                    <div class="lms-t-copy"><?php echo $f['description']; ?></div>
+                <?php } else { ?>
                 <label for="lms-t-f-description"><?php echo $say(__('Description', 'lms')); ?></label>
                 <textarea id="lms-t-f-description" name="description" rows="8" data-rte placeholder="<?php echo $say(__('Say who the course is for and what they will be able to do.', 'lms')); ?>"><?php echo osc_esc_html($f['description']); ?></textarea>
                 <?php echo $err('description'); ?>
+                <?php } ?>
             </div>
             <div class="lms-t-field">
                 <label for="lms-t-f-learn"><?php echo $say(__('What you will learn', 'lms')); ?></label>
@@ -100,7 +112,7 @@ $share = (int) $f['share'];
                         echo sprintf($say(__('Planned share: %d %% of each sale, before tax.', 'lms')), $share);
                     }
                     ?></p>
-                    <span class="lms-t-hint"><?php echo $say(__('The site may change the price when it approves the course.', 'lms')); ?></span>
+                    <?php if (!$review['immediate']) { ?><span class="lms-t-hint"><?php echo $say(__('The site may change the price when it approves the course.', 'lms')); ?></span><?php } ?>
                 </div>
             </div>
             <div class="lms-t-card">
@@ -125,18 +137,49 @@ $share = (int) $f['share'];
                     <?php } else { ?>
                         <span class="lms-t-none" data-photo-none><?php echo $say(__('No photo yet', 'lms')); ?></span>
                     <?php } ?>
+                    <?php if (!$locked) { ?>
                     <input id="lms-t-f-photo" type="file" name="photo" accept="image/jpeg,image/png,image/gif,image/webp" data-photo>
                     <?php echo $err('photo'); ?>
                     <span class="lms-t-hint"><?php echo $say(__('JPG or PNG, at least 1280 × 720.', 'lms')); ?></span>
+                    <?php } ?>
                 </div>
             </div>
             <div class="lms-t-card">
                 <label class="lms-t-switch" for="lms-t-f-certificate"><span><?php echo $say(__('Certificate', 'lms')); ?><small><?php echo $say(__('Students who finish get one.', 'lms')); ?></small></span><input id="lms-t-f-certificate" type="checkbox" name="certificate" value="1"<?php echo $f['certificate'] ? ' checked' : ''; ?>></label>
             </div>
         </aside>
+    <?php if ($locked) { ?>
+    </fieldset>
+    <?php } else { ?>
         <div class="lms-t-foot">
-            <p><?php echo $say($new ? __('Save the draft first, then add the lessons and quizzes.', 'lms') : __('Your changes are kept as a draft. The site owner puts the course live; after that it cannot be edited here.', 'lms')); ?></p>
-            <button class="lms-btn" type="submit"><?php echo $say(__('Save draft', 'lms')); ?></button>
+            <?php if ($new) { ?>
+                <p><?php echo $say(__('Save the draft first, then add the lessons and quizzes.', 'lms')); ?></p>
+            <?php } ?>
+            <?php if ($review['discard']) { ?>
+                <details class="lms-t-discard">
+                    <summary><?php echo $say(__('Discard changes', 'lms')); ?></summary>
+                    <p><?php echo $say(__('Remove all edits since approval, including lesson changes?', 'lms')); ?></p>
+                    <button class="lms-btn lms-t-danger" type="submit" form="lms-t-discard"><?php echo $say(__('Discard all changes', 'lms')); ?></button>
+                </details>
+            <?php } ?>
+            <?php if ($new || $review['immediate']) { ?>
+                <button class="lms-btn" type="submit"><?php echo $say($new ? __('Save draft', 'lms') : __('Save', 'lms')); ?></button>
+            <?php } else { ?>
+                <button class="lms-btn lms-btn-2" type="submit"><?php echo $say($review['published'] ? __('Save', 'lms') : __('Save draft', 'lms')); ?></button>
+                <?php if ($review['publish']) { ?>
+                    <button class="lms-btn" type="submit" name="publish" value="1"><?php echo $say(__('Publish changes', 'lms')); ?></button>
+                <?php } else { ?>
+                    <button class="lms-btn" type="submit" name="send" value="1"><?php echo $say(__('Send for review', 'lms')); ?></button>
+                <?php } ?>
+            <?php } ?>
         </div>
     </form>
+    <?php } ?>
+    <?php if ($review['discard']) { ?>
+        <form method="post" id="lms-t-discard" class="nocsrf" action="<?php echo $say($review['url']); ?>">
+            <?php echo osc_csrf_token_form(); ?>
+            <input type="hidden" name="id" value="<?php echo (int) $review['id']; ?>">
+            <input type="hidden" name="do" value="discard">
+        </form>
+    <?php } ?>
 </div>

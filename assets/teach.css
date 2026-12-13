@@ -46,3 +46,21 @@
     .lms-t-course { grid-template-columns: 6rem minmax(0, 1fr); }
     .lms-t-acts { grid-column: 1 / -1; }
 }
+
+/* Review status and notes */
+.lms-t-head h1, .lms-t-crumb, .lms-t-bar, .lms-t-note { overflow-wrap: anywhere; }
+.lms-t-head .lms-t-chips { margin: 0; }
+.lms-t-chips { display: flex; flex-wrap: wrap; gap: .4rem; }
+.lms-t-changes { color: var(--lms-accent); background: color-mix(in srgb, currentColor 12%, transparent); }
+.lms-t-waiting, .lms-t-bar.warn { color: var(--lms-warn); background: color-mix(in srgb, currentColor 12%, transparent); }
+.lms-t-refused, .lms-t-bar.bad { color: var(--lms-err, var(--osc-danger, #b42318)); background: color-mix(in srgb, currentColor 12%, transparent); }
+.lms-t-bar.plain { background: color-mix(in srgb, var(--lms-line) 30%, transparent); }
+.lms-t-bar form { margin: 0; flex: none; }
+.lms-t-bar p { flex: 1; }
+.lms-t-course .lms-t-sub { margin-block-start: .35rem; }
+.lms-t-note { white-space: pre-line; }
+.lms-t .lms-t-danger { color: var(--lms-surface); background: var(--lms-err, var(--osc-danger, #b42318)); }
+@media (max-width: 40rem) {
+    .lms-t-bar { flex-wrap: wrap; }
+    .lms-t-bar form { flex-basis: 100%; }
+}

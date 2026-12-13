@@ -38,6 +38,7 @@ $owners[50] = TEACHER_A;
 $teachers   = array(TEACHER_A, TEACHER_B);
 $items         = new MemoryItems();
 $items->owners = &$owners;
+$items->enabled[12] = true;
 $items->edited = array_fill_keys(array(10, 11, 12, 20, 30, 40, 50), '2026-12-09');
 $policy        = new TeacherPolicy(
     $store,
@@ -83,7 +84,7 @@ $GLOBALS['lmsUser'] = TEACHER_A;
 $menu = Routes::menu(array(array('name' => 'Dashboard', 'class' => 'opt_dashboard')), $policy);
 pin('a teacher sees both entries after the others', array('opt_dashboard', 'opt_lms_teach', 'opt_lms_teach_courses'), array_column($menu, 'class'));
 pin('both sit in the Teaching group', array(array('teaching', 'Teaching'), array('teaching', 'Teaching')), array_map(static fn (array $e): array => array($e['group'], $e['group_label']), array_slice($menu, 1)));
-pin('and light up on their own pages', array(array('route:lms-teach'), array('route:lms-teach-courses', 'route:lms-teach-course', 'route:lms-teach-outline')), array_column(array_slice($menu, 1), 'match'));
+pin('and light up on their own pages', array(array('route:lms-teach'), array('route:lms-teach-courses', 'route:lms-teach-course', 'route:lms-teach-outline', 'route:lms-teach-lesson', 'route:lms-teach-quiz')), array_column(array_slice($menu, 1), 'match'));
 pin('and their addresses', array('https://example.test/lms-teach', 'https://example.test/lms-teach-courses'), array_column($menu, 'url'));
 $GLOBALS['lmsUser'] = MEMBER;
 pin('a member sees none', 1, count(Routes::menu(array(array('class' => 'opt_dashboard')), $policy)));
@@ -96,6 +97,8 @@ $teachers = array(TEACHER_A, TEACHER_B);
 pin('a menu that is not a list is returned as it came', 'x', Routes::menu('x'));
 
 harness_section('who gets which answer');
+$quizLogin = $login('lms-teach-quiz', 73);
+check('a guest returns to the requested quiz after sign in', str_contains(rawurldecode($quizLogin['to'] ?? ''), 'lms-teach-quiz/73'), json_encode($quizLogin));
 foreach (array(Routes::HOME, Routes::COURSES, Routes::COURSE, Routes::OUTLINE) as $route) {
     $r = $login($route, 10);
     check($route . ': signed out goes to sign in', $r['kind'] === 'redirect' && str_contains($r['to'], 'login?return='), json_encode($r));
@@ -116,7 +119,7 @@ foreach (array(Routes::COURSE, Routes::OUTLINE) as $route) {
     pin($route . ': a product that is no course is 404', 'not_found', $as(TEACHER_A, $route, 50)['kind']);
     pin($route . ': an id that is not there is 404', 'not_found', $as(TEACHER_A, $route, 999999)['kind']);
     $r = $as(TEACHER_A, $route, 12);
-    pin($route . ': an own live course goes back to the list with a line', array('redirect', 'https://example.test/lms-teach-courses', 'This course is live. It cannot be edited here.'), array($r['kind'], $r['to'], $r['flash']));
+    pin($route . ': an own live course opens', 'show', $r['kind']);
     pin($route . ': an own admin-made course is read only too', 'redirect', $as(TEACHER_A, $route, 30)['kind']);
 }
 $add(60, 0, '');
@@ -143,7 +146,7 @@ pin('chips', array('draft', 'live', 'off'), array($byId[10]['state'], $byId[12][
 pin('a draft without a price says so', 'No price yet', $byId[10]['price']);
 pin('a priced course shows the price', 'EUR 39.00', $byId[12]['price']);
 pin('a free course says Free', 'Free', $byId[30]['price']);
-pin('Edit only on drafts', array(true, false, false), array($byId[10]['editUrl'] !== '', $byId[12]['editUrl'] !== '', $byId[30]['editUrl'] !== ''));
+pin('Edit on teacher drafts and live courses', array(true, true, false), array($byId[10]['editUrl'] !== '', $byId[12]['editUrl'] !== '', $byId[30]['editUrl'] !== ''));
 pin('View only on live courses that are on the shop', array(false, true, false), array($byId[10]['viewUrl'] !== '', $byId[12]['viewUrl'] !== '', $byId[30]['viewUrl'] !== ''));
 pin('students and date', array(3, '9 Dec'), array($byId[12]['students'], $byId[12]['edited']));
 
@@ -188,7 +191,7 @@ $print = static function (array $view, string $file): string {
 $html = $print($as(TEACHER_A, Routes::COURSES)['view'], 'courses');
 check('a title with markup is escaped', str_contains($html, 'Draft &lt;b&gt;one&lt;/b&gt;') && !str_contains($html, 'Draft <b>one</b>'), $html);
 check('the list shows the three chips', str_contains($html, 'Draft') && str_contains($html, 'Live') && str_contains($html, 'Off the shop'));
-check('Edit once for each draft', substr_count($html, '>Edit<') === 2, (string) substr_count($html, '>Edit<'));
+check('Edit for the two drafts and the live course', substr_count($html, '>Edit<') === 3, (string) substr_count($html, '>Edit<'));
 $html = $print($as(TEACHER_A, Routes::HOME)['view'], 'home');
 check('the home prints its numbers and the drafts', str_contains($html, 'Needs you') && str_contains($html, 'Draft two'), $html);
 $html = $print($as(FORMER, Routes::HOME)['view'], 'home');
