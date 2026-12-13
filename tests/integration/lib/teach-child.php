@@ -15,6 +15,9 @@
 
 [, $database, $plugins, $user, $method, $route, $id, $withToken, $fields, $query] = $argv;
 define('PLUGINS_PATH', $plugins);
+if (is_string($uploads = getenv('LMS_UPLOADS')) && $uploads !== '' && !defined('UPLOADS_PATH')) {
+    define('UPLOADS_PATH', $uploads);
+}
 define('OSC_LOCK_WAIT', 0);
 // A web user's request: core's admin-only paths, such as the admin's rich text, stay off.
 define('OC_ADMIN', false);

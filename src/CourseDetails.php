@@ -127,11 +127,10 @@ final class CourseDetails
                     if (filesize($photo) > 10 * 1024 * 1024) {
                         return self::invalid(['photo' => __('Choose a photo under 10 MB.', 'lms')], $itemId);
                     }
-                    $image = self::draftPhoto($photo);
-                    if ($image === '') {
-                        return self::invalid(['photo' => __('Choose a valid course photo.', 'lms')], $itemId);
+                    $product['cover'] = DraftCover::store($itemId, $photo);
+                    if ($product['cover'] === null) {
+                        return self::invalid(['photo' => __('The photo could not be saved.', 'lms')], $itemId);
                     }
-                    $draft->saveCover($itemId, $image);
                 }
                 $draft->stageProduct($product);
             } else {
@@ -147,18 +146,6 @@ final class CourseDetails
         });
     }
 
-    /** A pending photo stays private in the draft, never in the live listing gallery. */
-    private static function draftPhoto(string $path): string
-    {
-        $type = @getimagesize($path)['mime'] ?? '';
-        if (!in_array($type, ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'], true)) {
-            return '';
-        }
-        $bytes = file_get_contents($path);
-
-        return $bytes === false ? '' : 'data:' . $type . ';base64,' . base64_encode($bytes);
-    }
-
     /** Used only by CourseReview inside the course lock, with fields from the private copy. */
     public function applyProduct(int $id, array $product, int $teacher, int $adminId): EditResult
     {
@@ -169,13 +156,10 @@ final class CourseDetails
         $actor = $adminId ? Actor::admin($adminId, Utils::getClientIp()) : self::actor($teacher);
         $path = null;
         try {
-            if (!empty($product['photo'])) {
-                if (!preg_match('~^data:image/(jpeg|png|webp|gif|avif);base64,~', $product['photo'], $match)) {
-                    return self::invalid(['photo' => __('Choose a valid course photo.', 'lms')], $id);
-                }
-                $bytes = base64_decode(substr($product['photo'], strlen($match[0])), true);
-                $path = sys_get_temp_dir() . '/lms-cover-' . bin2hex(random_bytes(16)) . '.' . ($match[1] === 'jpeg' ? 'jpg' : $match[1]);
-                if ($bytes === false || file_put_contents($path, $bytes) !== strlen($bytes)) {
+            if (isset($product['cover'])) {
+                $source = DraftCover::path($id, $product['cover']);
+                $path = $source === null ? null : DraftCover::workingCopy($source);
+                if ($path === null) {
                     return self::invalid(['photo' => __('The photo could not be saved.', 'lms')], $id);
                 }
                 [$valid, $errors] = self::photo($path);

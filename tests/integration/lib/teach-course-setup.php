@@ -16,9 +16,6 @@ use mindstellar\lms\CourseDetails;
 use mindstellar\lms\Teacher\DetailsActions;
 use mindstellar\lms\Teacher\Routes;
 
-if (is_string($uploads = getenv('LMS_UPLOADS')) && $uploads !== '' && !defined('UPLOADS_PATH')) {
-    define('UPLOADS_PATH', $uploads);
-}
 if (!function_exists('osc_base_path')) {
     function osc_base_path()
     {

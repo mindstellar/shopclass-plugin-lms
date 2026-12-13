@@ -26,6 +26,7 @@ Modes: shop
 use mindstellar\lms\Admin\CourseNotices;
 use mindstellar\lms\Admin\Screens;
 use mindstellar\lms\Api;
+use mindstellar\lms\DraftCover;
 use mindstellar\lms\Files;
 use mindstellar\lms\Front\Actions;
 use mindstellar\lms\Front\ContinueLearning;
@@ -122,6 +123,7 @@ Actions::register();
 // The teacher pages under teach/ and the menu entries of a teacher.
 TeacherRoutes::register(osc_plugin_folder(__FILE__));
 ReviewActions::register();
+DraftCover::register();
 
 if (!function_exists('lms_course_outline')) {
     /**
