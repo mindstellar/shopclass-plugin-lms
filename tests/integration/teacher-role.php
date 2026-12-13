@@ -28,7 +28,7 @@ require_once __DIR__ . '/lib/teacher-kit.php';
 require_once __DIR__ . '/lib/route-url.php';
 
 use mindstellar\container\Container;
-use mindstellar\listing\ListingEnableVeto;
+use mindstellar\listing\ListingEnableVetoException;
 use mindstellar\listing\ListingService;
 use mindstellar\lms\Course;
 use mindstellar\lms\Courses;
@@ -162,7 +162,7 @@ osc_add_hook('enable_item', static function ($id) use (&$enabled): void {
 $reason = null;
 try {
     (new ListingService())->enable($tessLive);
-} catch (ListingEnableVeto $e) {
+} catch (ListingEnableVetoException $e) {
     $reason = $e->getMessage();
 }
 check('core reports a refused enable', $reason !== null);
