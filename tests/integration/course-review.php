@@ -37,6 +37,7 @@ use mindstellar\lms\Editor;
 use mindstellar\lms\Lesson;
 use mindstellar\lms\LessonEditor;
 use mindstellar\lms\Plugin;
+use mindstellar\lms\Teacher\Routes;
 use mindstellar\lms\Teacher\TeacherSettings;
 
 $admin = lms_boot('osc_lms_review_' . getmypid());
@@ -124,7 +125,7 @@ foreach (['wait', 'live'] as $setting) {
     check('approve new', $review->approve($id, $boss, $review->course($id)->submittedAt, '28.25')->ok);
     pin('the approved price is used', '28.25', $details->live($id)['price']);
     pin('the teacher gets the decision', 'tess@example.test', TestMailer::$sent[0]['to'] ?? null);
-    check('approval links to the public product', str_contains(TestMailer::$sent[0]['body'] ?? '', osc_item_url_ns($id)));
+    check('approval links to the public product', str_contains(TestMailer::$sent[0]['body'] ?? '', 'href="' . osc_esc_html(osc_item_url_ns($id, 'fr_FR')) . '"'));
     pin('decision uses the language the teacher submitted in', 'fr_FR', $mailLocale);
     check('the decision body is in French', count(TestMailer::$sent) === 1 && str_contains(TestMailer::$sent[0]['body'], 'Ouvrir le cours'));
     check('live after approval', $enabled($id) && $count() === 0 && $review->course($id)->published());
@@ -163,7 +164,7 @@ foreach (['wait', 'live'] as $setting) {
     test_record_mail();
     check('refuse with note', $review->refuse($id, $boss, 'Fix the timing', $at)->ok);
     pin('teacher receives the note', 'Fix the timing', $review->course($id)->note);
-    check('refusal links back to the teacher editor', str_contains(TestMailer::$sent[0]['body'] ?? '', 'lms-teach-course'));
+    check('refusal links back to the teacher editor', str_contains(TestMailer::$sent[0]['body'] ?? '', 'href="' . osc_esc_html(Routes::url(Routes::COURSE, ['id' => $id])) . '"'));
     check('the refused draft did not go live', Plugin::lessons()->find($added) === null && $count() === 0);
     foreach (['wait', 'live'] as $modeName) {
         $mode($modeName);

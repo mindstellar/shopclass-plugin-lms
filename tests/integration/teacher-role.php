@@ -169,7 +169,7 @@ $reason = static function (int $id): string {
     return '';
 };
 $message = $reason($tessLive);
-check('an unsent course must be submitted first', str_contains($message, 'submit') && !str_contains($message, 'Waiting'));
+check('an unsent course must be submitted first', str_contains($message, 'submit this draft') && !str_contains($message, 'Waiting'));
 $withOutline->sendForReview('2026-12-09 12:00:00');
 $courses->save($withOutline);
 check('a waiting course directs the admin to the review queue', str_contains($reason($tessLive), 'LMS → Courses → Waiting'));
