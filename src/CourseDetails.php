@@ -45,10 +45,11 @@ final class CourseDetails
         Store $store,
         private TeacherPolicy $policy,
         private TeacherSettings $settings,
-        ?ListingService $listings = null
+        ?ListingService $listings = null,
+        ?CourseReview $review = null
     ) {
         $this->courses = new Courses($store);
-        $this->review = new CourseReview($store, $policy, $settings);
+        $this->review = $review ?? new CourseReview($store, $policy, $settings);
         $this->listings = $listings;
     }
 
@@ -134,20 +135,47 @@ final class CourseDetails
         return $this->review->edit($by, $itemId, function (Course $course, EditTarget $target) use ($userId, $itemId, $in, $photo, $photoError): EditResult {
             $course->certificate = !empty($in['certificate']);
             $course->learn = Course::learnFromText((string) ($in['learn'] ?? ''));
-            $result = $target->saveProduct(
-                $itemId,
-                $in,
-                $photo,
-                fn () => $this->writeProduct($itemId, $in, $photo, self::actor($userId))
-            );
-            if (!$result->ok) {
-                return $result;
+            if ($target->isDraft()) {
+                $product = self::draftProduct($itemId, $in, $photo);
+                if ($product instanceof EditResult) {
+                    return $product;
+                }
+                $target->setProduct($product);
+            } else {
+                $result = $this->writeProduct($itemId, $in, $photo, self::actor($userId));
+                if (!$result->ok) {
+                    return $result;
+                }
             }
-
             $message = $target->immediate($course) ? __('The course is updated.', 'lms') : __('The draft is saved.', 'lms');
 
             return new EditResult(true, EditResult::SAVED, $message, $itemId, 0, $photoError);
         });
+    }
+
+    private static function draftProduct(int $itemId, array $in, ?string $photo): array|EditResult
+    {
+        $product = [
+            'title' => trim(strip_tags((string) $in['title'])),
+            'description' => osc_sanitize_html((string) ($in['description'] ?? '')),
+            'category' => (int) $in['category'],
+            'price' => trim((string) $in['price']),
+            'locale' => osc_current_user_locale(),
+        ];
+        if (mb_strlen(trim(strip_tags($product['description']))) < 3) {
+            return self::invalid(['description' => __('Add a course description.', 'lms')], $itemId);
+        }
+        if ($photo !== null) {
+            if (filesize($photo) > 10 * 1024 * 1024) {
+                return self::invalid(['photo' => __('Choose a photo under 10 MB.', 'lms')], $itemId);
+            }
+            $product['cover'] = DraftCover::store($itemId, $photo);
+            if ($product['cover'] === null) {
+                return self::invalid(['photo' => __('The photo could not be saved.', 'lms')], $itemId);
+            }
+        }
+
+        return $product;
     }
 
     /** Used only by CourseReview inside the course lock, with fields from the private copy. */

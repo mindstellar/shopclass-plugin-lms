@@ -53,6 +53,11 @@ final class CourseReview
         return $course->hasDraft() || !$this->settings->immediate() ? 'draft' : 'live';
     }
 
+    private function courseDetails(): CourseDetails
+    {
+        return new CourseDetails($this->store, $this->policy, $this->settings, review: $this);
+    }
+
     /** Editor and admin preview only. Students always read Courses and Lessons directly. */
     public function course(int $itemId): ?Course
     {
@@ -63,7 +68,7 @@ final class CourseReview
 
     public function details(int $itemId): ?array
     {
-        $values = CourseDetails::real()->live($itemId);
+        $values = $this->courseDetails()->live($itemId);
         $course = $this->course($itemId);
         if ($course === null || $values === null) {
             return null;
@@ -128,7 +133,7 @@ final class CourseReview
                 return $result;
             }
             if ($draft !== null) {
-                $draft->save($course, $target->product);
+                $target->saveDraft($course);
                 if ($live->state === Course::LIVE) {
                     $live->state = Course::CHANGES;
                 }
@@ -332,13 +337,13 @@ final class CourseReview
                 return EditResult::fail(EditResult::INVALID, __('Enter a valid course price.', 'lms'), $id);
             }
             if ($product === null) {
-                $product = CourseDetails::real()->live($id);
+                $product = $this->courseDetails()->live($id);
                 unset($product['photo']);
             }
             $product['price'] = $price;
         }
         if ($product !== null) {
-            $result = CourseDetails::real()->applyProduct($id, $product, $adminId);
+            $result = $this->courseDetails()->applyProduct($id, $product, $adminId);
             if (!$result->ok) {
                 return $result;
             }

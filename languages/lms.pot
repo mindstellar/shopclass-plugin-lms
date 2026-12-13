@@ -175,11 +175,11 @@ msgstr ""
 msgid "Add a course"
 msgstr ""
 
-#: src/EditTarget.php:67
+#: src/CourseDetails.php:166
 msgid "Add a course description."
 msgstr ""
 
-#: src/CourseReview.php:175
+#: src/CourseReview.php:180
 msgid "Add a lesson or quiz before sending the course."
 msgstr ""
 
@@ -199,11 +199,11 @@ msgstr ""
 msgid "Add a section"
 msgstr ""
 
-#: src/CourseReview.php:173
+#: src/CourseReview.php:178
 msgid "Add a title, description, category and price before sending the course."
 msgstr ""
 
-#: src/CourseDetails.php:304
+#: src/CourseDetails.php:332
 msgid "Add a title."
 msgstr ""
 
@@ -298,7 +298,7 @@ msgstr ""
 msgid "Approve"
 msgstr ""
 
-#: src/Teacher/Role.php:53
+#: src/Teacher/Role.php:49
 msgid "Approve the course in LMS → Courses → Waiting before enabling this product."
 msgstr ""
 
@@ -438,7 +438,7 @@ msgstr ""
 msgid "Changes"
 msgstr ""
 
-#: src/CourseReview.php:252
+#: src/CourseReview.php:257
 msgid "Changes discarded. The published course is unchanged."
 msgstr ""
 
@@ -462,7 +462,7 @@ msgstr ""
 msgid "Check this certificate at"
 msgstr ""
 
-#: src/EditTarget.php:71
+#: src/CourseDetails.php:170
 msgid "Choose a photo under 10 MB."
 msgstr ""
 
@@ -599,15 +599,15 @@ msgstr ""
 msgid "Course progress"
 msgstr ""
 
-#: src/CourseReview.php:295
+#: src/CourseReview.php:300
 msgid "Course returned to the teacher."
 msgstr ""
 
-#: src/CourseReview.php:163
+#: src/CourseReview.php:168
 msgid "Course sent for review."
 msgstr ""
 
-#: src/CourseReview.php:383
+#: src/CourseReview.php:388
 msgid "Course unpublished."
 msgstr ""
 
@@ -768,7 +768,7 @@ msgstr ""
 msgid "Edited %s"
 msgstr ""
 
-#: src/CourseReview.php:122
+#: src/CourseReview.php:127
 msgid "Edits now go live immediately. Review your changes before saving again."
 msgstr ""
 
@@ -776,7 +776,7 @@ msgstr ""
 msgid "Empty"
 msgstr ""
 
-#: src/CourseReview.php:322
+#: src/CourseReview.php:327
 msgid "Enable the product before approving these changes."
 msgstr ""
 
@@ -817,7 +817,7 @@ msgstr ""
 msgid "Enter a number from 0 to 100."
 msgstr ""
 
-#: src/CourseReview.php:332
+#: src/CourseReview.php:337
 msgid "Enter a valid course price."
 msgstr ""
 
@@ -872,11 +872,11 @@ msgstr ""
 msgid "Find a student"
 msgstr ""
 
-#: src/CourseReview.php:180
+#: src/CourseReview.php:185
 msgid "Finish each lesson and quiz before sending the course."
 msgstr ""
 
-#: src/CourseReview.php:118
+#: src/CourseReview.php:123
 msgid "Finish the teacher’s pending changes before editing this course."
 msgstr ""
 
@@ -905,7 +905,7 @@ msgstr ""
 msgid "Give it a title."
 msgstr ""
 
-#: src/CourseReview.php:269
+#: src/CourseReview.php:274
 msgid "Give the teacher a reason of up to 500 characters."
 msgstr ""
 
@@ -917,7 +917,7 @@ msgstr ""
 msgid "Go to Courses"
 msgstr ""
 
-#: src/Teacher/Role.php:40
+#: src/Teacher/Role.php:39
 msgid "Go to Teaching"
 msgstr ""
 
@@ -972,7 +972,7 @@ msgstr ""
 msgid "LMS"
 msgstr ""
 
-#: index.php:68
+#: index.php:69
 msgid "LMS needs Shopclass 7.2 or later with shop mode and is switched off. Update Shopclass to use it."
 msgstr ""
 
@@ -1043,7 +1043,7 @@ msgstr ""
 msgid "Logo"
 msgstr ""
 
-#: src/Teacher/Role.php:35
+#: src/Teacher/Role.php:34
 msgid "Make and sell your own courses."
 msgstr ""
 
@@ -1482,7 +1482,7 @@ msgstr ""
 msgid "Pick a category"
 msgstr ""
 
-#: src/CourseDetails.php:312
+#: src/CourseDetails.php:340
 msgid "Pick a category."
 msgstr ""
 
@@ -2071,7 +2071,7 @@ msgstr ""
 #: admin/course.php:191
 #: admin/courses.php:132
 #: admin/courses.php:184
-#: src/Teacher/Role.php:34
+#: src/Teacher/Role.php:33
 msgid "Teacher"
 msgstr ""
 
@@ -2108,9 +2108,9 @@ msgid "That course does not exist"
 msgstr ""
 
 #: src/Admin/StudentActions.php:66
-#: src/CourseDetails.php:478
+#: src/CourseDetails.php:506
 #: src/CourseEditor.php:215
-#: src/CourseReview.php:427
+#: src/CourseReview.php:432
 msgid "That course does not exist."
 msgstr ""
 
@@ -2146,7 +2146,7 @@ msgstr ""
 msgid "The course and its lessons are removed. The product stays, and its students keep access with their progress and certificates cleared."
 msgstr ""
 
-#: src/CourseDetails.php:109
+#: src/CourseDetails.php:110
 msgid "The course could not be saved. Try again."
 msgstr ""
 
@@ -2158,15 +2158,15 @@ msgstr ""
 msgid "The course is added. Build its outline."
 msgstr ""
 
-#: src/CourseReview.php:226
+#: src/CourseReview.php:231
 msgid "The course is back in drafts."
 msgstr ""
 
-#: src/CourseReview.php:363
+#: src/CourseReview.php:368
 msgid "The course is live."
 msgstr ""
 
-#: src/CourseDetails.php:147
+#: src/CourseDetails.php:150
 msgid "The course is updated."
 msgstr ""
 
@@ -2178,8 +2178,8 @@ msgstr ""
 msgid "The details above are what the certificate said. If you think this is a mistake, contact the academy."
 msgstr ""
 
-#: src/CourseDetails.php:112
-#: src/CourseDetails.php:147
+#: src/CourseDetails.php:113
+#: src/CourseDetails.php:150
 msgid "The draft is saved."
 msgstr ""
 
@@ -2219,8 +2219,8 @@ msgstr ""
 msgid "The pass mark is a number from 1 to 100."
 msgstr ""
 
-#: src/CourseDetails.php:167
-#: src/EditTarget.php:75
+#: src/CourseDetails.php:174
+#: src/CourseDetails.php:195
 msgid "The photo could not be saved."
 msgstr ""
 
@@ -2264,7 +2264,7 @@ msgstr ""
 msgid "The section is added."
 msgstr ""
 
-#: src/CourseReview.php:360
+#: src/CourseReview.php:365
 msgid "The shop could not enable this course."
 msgstr ""
 
@@ -2576,7 +2576,7 @@ msgstr ""
 msgid "What visitors read before they enrol"
 msgstr ""
 
-#: src/Teacher/Role.php:41
+#: src/Teacher/Role.php:40
 msgid "What you teach and for how long."
 msgstr ""
 
