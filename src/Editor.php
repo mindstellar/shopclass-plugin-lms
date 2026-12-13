@@ -18,7 +18,7 @@ namespace mindstellar\lms;
  */
 final class Editor
 {
-    private function __construct(private bool $admin, private int $userId)
+    private function __construct(private bool $admin, private int $userId, public readonly bool $privateCopy = false)
     {
     }
 
@@ -29,9 +29,9 @@ final class Editor
     }
 
     /** The signed-in user; the services check the role and the owner, so a user id of 0 may do nothing. */
-    public static function teacher(int $userId): self
+    public static function teacher(int $userId, bool $privateCopy = false): self
     {
-        return new self(false, max(0, $userId));
+        return new self(false, max(0, $userId), $privateCopy);
     }
 
     public function isAdmin(): bool

@@ -126,7 +126,7 @@ foreach ([false, true] as $published) {
     $pending = $course($published ? 11 : 10);
     $pending->state = Course::WAITING;
     Plugin::courses()->save($pending);
-    pin('waiting locks ' . ($published ? 'edits' : 'new courses'), TeacherPolicy::LOCKED, $policy->verdict(TESS, $pending->itemId));
+    pin('waiting locks ' . ($published ? 'edits' : 'new courses'), TeacherPolicy::WAITING, $policy->verdict(TESS, $pending->itemId));
 }
 
 exit(harness_result());

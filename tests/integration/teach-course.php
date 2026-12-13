@@ -208,13 +208,15 @@ $r = teachc($tess, 'lms-teach-review', '', 'POST', true, $withdraw);
 pin('the owner takes it back', array(302, Course::DRAFT), array($r['status'], $course($id)?->state));
 
 harness_section('a teacher edits a live course');
-$r = teachc($tess, Routes::COURSE_SAVE, '', 'POST', true, $fields(array('id' => (string) $live, 'title' => 'New title')));
+$r = teachc($tess, Routes::COURSE_SAVE, '', 'POST', true, $fields(array('id' => (string) $live, 'title' => 'New title')), $jpeg(), [], $lmsUploads . 'uploads/');
 pin('the shop still shows the approved title', array(302, 'Sourdough'), array($r['status'], $text($live)['s_title']));
 $r = teachc($tess, Routes::COURSE, (string) $live);
+check('the cover stays private', $photos($live) === 0 && str_contains($r['body'], 'data:image/jpeg;base64,'));
 check('the teacher sees the new title and can discard it', str_contains($r['body'], 'New title') && str_contains($r['body'], 'Discard changes'));
 $r = teachc($tess, 'lms-teach-review', '', 'POST', true, array('id' => (string) $live, 'do' => 'discard'));
 pin('discard restores the live course', array(302, Course::LIVE), array($r['status'], $course($live)?->state));
 $r = teachc($tess, Routes::COURSE, (string) $live);
+check('discard removes the pending cover', !str_contains($r['body'], 'data:image/jpeg;base64,'));
 check('the new title is gone', str_contains($r['body'], 'Sourdough') && !str_contains($r['body'], 'New title'));
 
 harness_section('a refused draft stays private when the setting changes');
@@ -236,5 +238,13 @@ check('the teacher sees an escaped note and a publish button', str_contains($r['
 pin('a refused draft stays private', 'Sourdough', $text($live)['s_title']);
 teachc($tess, Routes::COURSE_SAVE, '', 'POST', true, $changes + array('publish' => '1'));
 pin('only a deliberate publish changes the title', 'Sourdough for beginners', $text($live)['s_title']);
+
+$stale = $fields(['id' => (string) $live, 'title' => 'Not approved']);
+teachc($tess, Routes::COURSE_SAVE, '', 'POST', true, $stale + ['send' => '1']);
+pin('a stale send button cannot publish', 'Sourdough for beginners', $text($live)['s_title']);
+teachc($tess, Routes::COURSE_SAVE, '', 'POST', true, $stale + ['private_copy' => '1']);
+pin('a stale draft save cannot publish', 'Sourdough for beginners', $text($live)['s_title']);
+teachc($tess, Routes::COURSE_SAVE, '', 'POST', true, $fields(['id' => (string) $live, 'title' => 'Unexpected files']), ['dg_files' => ['error' => [UPLOAD_ERR_OK]]]);
+pin('only a cover photo may accompany the form', 'Sourdough for beginners', $text($live)['s_title']);
 
 exit(harness_result());

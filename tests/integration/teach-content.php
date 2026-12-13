@@ -107,5 +107,8 @@ pin('a malformed row cannot erase questions', $stored, Plugin::lessons()->find($
 $course->state = Course::WAITING;
 Plugin::courses()->save($course);
 pin('a submitted quiz is closed to edits', 404, teachc($owner, Routes::QUIZ, $q)['status']);
-pin('a stale form cannot save after submission', 404, teachc($owner, $save, '', 'POST', true, $post)['status']);
+pin('a stale form cannot save after submission', 404, teachc($owner, $save, '', 'POST', true, ['title' => 'Changed'] + $post)['status']);
+Plugin::reset();
+scratchdb_forget_cache();
+check('the submission is unchanged', Plugin::lessons()->find($quiz->id)->title !== 'Changed');
 exit(harness_result());

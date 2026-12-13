@@ -42,16 +42,7 @@ final class ContentActions
             return;
         }
         $type = $do === 'save-quiz' ? Lesson::QUIZ : Lesson::LESSON;
-        $post = array();
-        foreach ($type === Lesson::QUIZ ? LessonForm::QUIZ_FIELDS : LessonForm::LESSON_FIELDS as $field) {
-            if ($field === 'files') {
-                $post[$field] = Params::getParamArray($field);
-                continue;
-            }
-            // Raw: LessonForm cleans each value for what it is.
-            $value        = Params::getParam($field, false, false, false);
-            $post[$field] = is_string($value) ? $value : '';
-        }
+        $post = LessonForm::posted($type, true);
         $result = $editor->save(Editor::admin(), Params::getParamInt('lesson'), $type, $post);
         if ($result->code === EditResult::INVALID) {
             // No redirect: the editor draws this request's values again.

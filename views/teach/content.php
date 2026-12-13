@@ -52,6 +52,7 @@ $say    = static fn (string $text): string => osc_esc_html($text);
     <?php } ?>
     <form class="lms-t-form nocsrf" method="post" action="<?php echo $say(Routes::url(Routes::CONTENT_SAVE)); ?>">
         <?php echo osc_csrf_token_form(); ?>
+        <input type="hidden" name="private_copy" value="<?php echo $f['immediate'] ? 0 : 1; ?>">
         <input type="hidden" name="id" value="<?php echo (int) $f['id']; ?>">
         <input type="hidden" name="type" value="<?php echo $say($f['page']); ?>">
         <div class="lms-t-main">
@@ -139,6 +140,7 @@ $say    = static fn (string $text): string => osc_esc_html($text);
     </form>
     <form id="lms-t-remove" class="nocsrf" method="post" action="<?php echo $say(Routes::url(Routes::OUTLINE_SAVE)); ?>">
         <?php echo osc_csrf_token_form(); ?>
+        <input type="hidden" name="private_copy" value="<?php echo $f['immediate'] ? 0 : 1; ?>">
         <input type="hidden" name="course" value="<?php echo (int) $f['course']; ?>">
         <input type="hidden" name="do" value="remove-<?php echo (int) $f['id']; ?>">
         <input type="hidden" name="confirmed" value="<?php echo (int) $f['finished']; ?>">

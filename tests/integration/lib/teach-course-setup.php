@@ -26,7 +26,8 @@ if (!function_exists('osc_base_path')) {
     }
 }
 if (is_string($upload = getenv('LMS_UPLOAD')) && $upload !== '') {
-    $_FILES['photo'] = json_decode($upload, true);
+    $file = json_decode($upload, true);
+    $_FILES = isset($file['dg_files']) ? $file : ['photo' => $file];
     // The test's file was not sent by PHP, so the save route runs with an upload check that accepts any file.
     osc_remove_hook(Routes::COURSE_SAVE, array(DetailsActions::class, 'handle'));
     osc_add_hook(Routes::COURSE_SAVE, static function (): void {

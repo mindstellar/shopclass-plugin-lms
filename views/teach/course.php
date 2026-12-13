@@ -74,6 +74,7 @@ $share = (int) $f['share'];
     <?php } else { ?>
     <form class="lms-t-form nocsrf" method="post" action="<?php echo osc_esc_html($f['action']); ?>" enctype="multipart/form-data">
         <?php echo osc_csrf_token_form(); ?>
+        <input type="hidden" name="private_copy" value="<?php echo $review['immediate'] ? 0 : 1; ?>">
         <input type="hidden" name="id" value="<?php echo (int) $f['id']; ?>">
     <?php } ?>
         <div class="lms-t-main">

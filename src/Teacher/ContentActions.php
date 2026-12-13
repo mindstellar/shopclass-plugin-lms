@@ -93,14 +93,9 @@ final class ContentActions
             FrontPages::notFound();
         }
 
-        $fields = $type === Lesson::QUIZ ? LessonForm::QUIZ_FIELDS : LessonForm::LESSON_FIELDS;
-        $post   = array();
-        foreach ($fields as $name) {
-            if ($name !== 'files') {
-                $post[$name] = \Params::getParamString($name, false, false, false);
-            }
-        }
-        $result = LessonEditor::real()->save(Editor::teacher($userId), $id, $type, $post);
+        $post = LessonForm::posted($type, false);
+        $by = Editor::teacher($userId, \Params::getParamInt('private_copy') === 1);
+        $result = LessonEditor::real()->save($by, $id, $type, $post);
         if ($result->code === EditResult::NOT_FOUND) {
             FrontPages::notFound();
         }

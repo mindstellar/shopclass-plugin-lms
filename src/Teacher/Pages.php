@@ -120,7 +120,7 @@ final class Pages
                 }
 
                 $verdict = $this->policy->verdict($userId, $id);
-                $waiting = $verdict === TeacherPolicy::LOCKED && $this->policy->isWaiting($id);
+                $waiting = $verdict === TeacherPolicy::WAITING;
                 if ($verdict === TeacherPolicy::EDIT || $waiting) {
                     $view = array('page' => $route === Routes::COURSE ? 'course' : 'outline', 'id' => $id);
                     if ($waiting) {

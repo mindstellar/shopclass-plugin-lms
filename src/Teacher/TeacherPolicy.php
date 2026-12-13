@@ -25,7 +25,9 @@ final class TeacherPolicy
     /** The teacher may edit the course. */
     public const EDIT = 'edit';
 
-    /** The teacher's own course, but it is on the shop or not a draft any more. */
+    public const WAITING = 'waiting';
+
+    /** A course the teacher cannot open. */
     public const LOCKED = 'locked';
 
     /** Not the teacher's course, or no course at all. */
@@ -70,12 +72,7 @@ final class TeacherPolicy
             && in_array($course->state, [Course::DRAFT, Course::LIVE, Course::CHANGES, Course::REFUSED], true);
     }
 
-    public function isWaiting(int $itemId): bool
-    {
-        return $this->course($itemId)?->state === Course::WAITING;
-    }
-
-    /** EDIT, LOCKED or NONE for a teacher opening a course. */
+    /** EDIT, WAITING, LOCKED or NONE for a teacher opening a course. */
     public function verdict(int $userId, int $itemId): string
     {
         $course = $this->course($itemId);
@@ -85,6 +82,10 @@ final class TeacherPolicy
         $product = $this->product($userId, $itemId);
         if ($product === null) {
             return self::NONE;
+        }
+
+        if ($course->state === Course::WAITING) {
+            return self::WAITING;
         }
 
         return self::editable($course, $product['enabled']) ? self::EDIT : self::LOCKED;

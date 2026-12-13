@@ -35,6 +35,21 @@ final class LessonForm
     /** The post fields of the quiz editor. */
     public const QUIZ_FIELDS = array('title', 'intro', 'pass', 'attempts', 'shuffle', 'reveal', 'questions');
 
+    /** Each field is cleaned when read into the lesson. */
+    public static function posted(string $type, bool $allowFiles): array
+    {
+        $post = [];
+        foreach ($type === Lesson::QUIZ ? self::QUIZ_FIELDS : self::LESSON_FIELDS as $field) {
+            if ($field !== 'files') {
+                $post[$field] = \Params::getParamString($field, false, false, false);
+            } elseif ($allowFiles) {
+                $post[$field] = \Params::getParamArray($field);
+            }
+        }
+
+        return $post;
+    }
+
     /** @return array<string,mixed> The editor starts with a refused post or the saved lesson. */
     public static function values(Lesson $lesson, ?array $retry): array
     {

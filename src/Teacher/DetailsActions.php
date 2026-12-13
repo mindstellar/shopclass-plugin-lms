@@ -75,8 +75,11 @@ final class DetailsActions
     {
         FrontPages::noStore();
         $userId = osc_is_web_user_logged_in() ? (int) osc_logged_user_id() : 0;
+        if (\Params::getFiles('dg_files')) {
+            FrontPages::notFound();
+        }
         $post   = array();
-        foreach (array('id', 'title', 'category', 'price', 'learn', 'certificate', 'send', 'publish') as $key) {
+        foreach (array('id', 'title', 'category', 'price', 'learn', 'certificate', 'send', 'publish', 'private_copy') as $key) {
             $post[$key] = \Params::getParamString($key, false, false, false);
         }
         $post['description'] = \Params::getParamString('description', false, false, false);
@@ -125,7 +128,8 @@ final class DetailsActions
             'certificate' => ($post['certificate'] ?? '') === '1',
             'photo'       => $photo,
         );
-        $by = Editor::teacher($userId);
+        $private = !empty($post['private_copy']) || !empty($post['send']) || !empty($post['publish']);
+        $by = Editor::teacher($userId, $private);
         try {
             $result = $id > 0 ? $this->details->save($by, $id, $in) : $this->details->create($by, $in);
         } finally {

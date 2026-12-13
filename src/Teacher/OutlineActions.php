@@ -69,7 +69,7 @@ final class OutlineActions
             \Params::getParamInt('course'),
             $do,
             $section,
-            array('outline' => \Params::getParamString('outline', false, false, false)),
+            array('private_copy' => \Params::getParamInt('private_copy'), 'outline' => \Params::getParamString('outline', false, false, false)),
             \Params::getParamString('new_title_' . $section, false, false, false),
             \Params::getParamInt('confirmed', -1)
         );
@@ -100,7 +100,7 @@ final class OutlineActions
         if ($userId < 1) {
             return array('kind' => 'redirect', 'to' => (string) osc_user_login_url($back));
         }
-        $by     = Editor::teacher($userId);
+        $by     = Editor::teacher($userId, !empty($form['private_copy']));
         $result = preg_match('/^remove-(\d+)$/', $do, $m) === 1
             ? $this->lessonEditor->delete($by, (int) $m[1], $courseId, $confirmed)
             : $this->courseEditor->dispatch($by, $courseId, $do, $section, $form, $title);
