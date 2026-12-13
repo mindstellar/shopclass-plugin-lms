@@ -13,7 +13,9 @@ declare(strict_types=1);
 
 namespace mindstellar\lms\Teacher;
 
+use mindstellar\lms\Course;
 use mindstellar\lms\CourseDetails;
+use mindstellar\lms\CourseReview;
 use mindstellar\lms\Editor;
 use mindstellar\lms\EditResult;
 use mindstellar\lms\Front\Pages as FrontPages;
@@ -74,7 +76,7 @@ final class DetailsActions
         FrontPages::noStore();
         $userId = osc_is_web_user_logged_in() ? (int) osc_logged_user_id() : 0;
         $post   = array();
-        foreach (array('id', 'title', 'category', 'price', 'learn', 'certificate') as $key) {
+        foreach (array('id', 'title', 'category', 'price', 'learn', 'certificate', 'send', 'publish') as $key) {
             $post[$key] = \Params::getParamString($key, false, false, false);
         }
         $post['description'] = \Params::getParamString('description', false, false, false);
@@ -96,7 +98,7 @@ final class DetailsActions
 
     /**
      * What a post of the details form leads to. The service answers not_found to anyone who is not a teacher and
-     * for any course that is not the teacher's own draft.
+     * for any course that is not the teacher's own course.
      *
      * @param array<string,string> $post the posted fields, untrusted
      * @param array<string,mixed>  $file the photo in the $_FILES shape
@@ -147,11 +149,21 @@ final class DetailsActions
             ));
         }
 
+        $saved = $result->courseId;
+        $warn  = (string) ($result->errors['photo'] ?? $photoError);
+        if ($warn === '' && (($post['send'] ?? '') === '1' || ($post['publish'] ?? '') === '1')) {
+            $review = CourseReview::real();
+            $result = ($post['publish'] ?? '') === '1' ? $review->publish($by, $result->courseId) : $review->submit($by, $result->courseId);
+            if ($result->code === EditResult::NOT_FOUND) {
+                return array('kind' => 'not_found');
+            }
+        }
+
         return array(
             'kind'  => 'redirect',
-            'to'    => Routes::url(Routes::COURSE, array('id' => $result->courseId)),
-            'flash' => $result->message,
-            'warn'  => (string) ($result->errors['photo'] ?? $photoError),
+            'to'    => Routes::url(Routes::COURSE, array('id' => $saved)),
+            'flash' => $result->ok ? $result->message : '',
+            'warn'  => $result->ok ? $warn : $result->message,
         );
     }
 
@@ -168,10 +180,18 @@ final class DetailsActions
         if ($stored === null) {
             return null;
         }
+        $course = $id > 0 ? CourseReview::real()->course($id) : new Course(0, state: Course::DRAFT);
+        if ($course === null) {
+            return null;
+        }
+        if ($course->state === Course::WAITING) {
+            $kept = array();
+        }
         $values = array_intersect_key((array) ($kept['values'] ?? array()), $stored) + $stored;
 
         return array(
             'id'          => $id,
+            'review'      => ReviewActions::view($course),
             'title'       => (string) $values['title'],
             'description' => (string) osc_sanitize_html((string) $values['description']),
             'category'    => (int) $values['category'],

@@ -7,7 +7,7 @@
 
 /**
  * The post of the course details form with stand-in role and owner lookups: the token, who is let in, what is kept
- * for the form after a refusal, and that no other teacher's, live or admin-made course is reached.
+ * for the form after a refusal, and that no other teacher's, disabled or admin-made course is reached.
  * Saves that reach core run in tests/integration/teach-course.php.
  */
 
@@ -69,7 +69,7 @@ $r = $actions->submit('POST', 0, $post());
 check('signed out goes to sign in', $r['kind'] === 'redirect' && str_contains($r['to'], 'login?return='), json_encode($r));
 pin('a member gets 404', 'not_found', $actions->submit('POST', MO, $post())['kind']);
 pin('a member posting a new course gets 404', 'not_found', $actions->submit('POST', MO, $post(array('id' => '0')))['kind']);
-$labels = array('another teacher\'s draft' => '20', 'an own live course' => '11', 'an admin-made course' => '12');
+$labels = array('another teacher\'s draft' => '20', 'a disabled live course' => '11', 'an admin-made course' => '12');
 foreach ($labels as $label => $id) {
     $r = $actions->submit('POST', TESS, $post(array('id' => $id, 'title' => 'Taken over', 'learn' => 'Mine')));
     pin($label . ' gets 404', 'not_found', $r['kind']);

@@ -46,3 +46,12 @@
 @media (max-width: 52rem) {
     .lms-t-form { grid-template-columns: minmax(0, 1fr); }
 }
+.lms-t-read { margin: 0; border: 0; padding: 0; min-inline-size: 0; }
+.lms-t-read :disabled { opacity: 1; color: inherit; }
+.lms-t-copy { padding: .75rem; border: 1px solid var(--lms-line); border-radius: .5rem; overflow-wrap: anywhere; }
+.lms-t-copy > :first-child { margin-block-start: 0; }
+.lms-t-copy > :last-child { margin-block-end: 0; }
+.lms-t-discard { margin-inline-end: auto; }
+.lms-t-discard summary { font-weight: 600; cursor: pointer; }
+.lms-t-discard[open] { flex-basis: 100%; }
+.lms-t-discard[open] p { margin-block: .5rem; }

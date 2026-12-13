@@ -32,8 +32,10 @@ require_once __DIR__ . '/lib/teach-request.php';
 
 use mindstellar\listing\PhotoStore;
 use mindstellar\lms\Course;
+use mindstellar\lms\CourseReview;
 use mindstellar\lms\Courses;
 use mindstellar\lms\KvStore;
+use mindstellar\lms\Lesson;
 use mindstellar\lms\Plugin;
 use mindstellar\lms\Teacher\Routes;
 
@@ -74,6 +76,9 @@ foreach (array($tess, $tara) as $id) {
 }
 $taraC = lms_teacher_draft($tara, $cat, 'Knife skills');
 $live  = lms_teacher_draft($tess, $cat, 'Sourdough');
+$approved = Plugin::courses()->find($live);
+$approved->state = Course::LIVE;
+Plugin::courses()->save($approved);
 (new \mindstellar\listing\ListingService())->enable($live);
 $given = seed_item($admin, $cat, $tess, 'Given by the admin', 9.0);
 Plugin::courses()->create($given);
@@ -163,7 +168,7 @@ $r        = teachc($tess, Routes::COURSE_SAVE, '', 'POST', false, $fields(array(
 check('no token: refused, nothing saved', !in_array('The draft is saved.', $r['flash'], true) && $snapshot() === $base && ($text($id)['s_title'] ?? '') === 'Bread and butter', json_encode(array($r['status'], $r['body'])));
 $r = teachc($tess, Routes::COURSE_SAVE, '', 'GET', true, $fields(array('id' => (string) $id, 'title' => 'By GET')));
 check('a GET to the save route changes nothing', $snapshot() === $base && ($text($id)['s_title'] ?? '') === 'Bread and butter', json_encode($r['status']));
-foreach (array('another teacher\'s draft' => $taraC, 'an own live course' => $live, 'an admin-made course' => $given, 'a course that is not there' => 999999) as $label => $other) {
+foreach (array('another teacher\'s draft' => $taraC, 'an admin-made course' => $given, 'a course that is not there' => 999999) as $label => $other) {
     $r = teachc($tess, Routes::COURSE_SAVE, '', 'POST', true, $fields(array('id' => (string) $other, 'title' => 'Taken over', 'price' => '1', 'learn' => 'Mine')));
     pin($label . ': 404', 404, $r['status']);
     check($label . ': nothing changed', $snapshot() === $base && $course($other)?->learn !== array('Mine'), '');
@@ -177,5 +182,58 @@ check('signed out: sent to sign in, nothing made', $r['status'] === 302 && $snap
 $r = teachc($tess, Routes::COURSE_SAVE, '', 'POST', true, $fields(array('id' => (string) $id, 'user' => (string) $tara, 'fk_i_user_id' => (string) $tara, 'b_enabled' => '1', 'state' => 'live', 'seller' => (string) $tara)));
 pin('posted owner, enabled and state fields change nothing', array($tess, 0, Course::DRAFT), array((int) $row($id)['fk_i_user_id'], (int) $row($id)['b_enabled'], $course($id)?->state));
 check('another teacher\'s details page is still not theirs', teachc($tess, Routes::COURSE, (string) $taraC)['status'] === 404);
+
+harness_section('send a complete draft and take it back');
+$entry = Plugin::lessons()->create($id, Lesson::LESSON, 'Kneading');
+$entry->body = '<p>Fold the dough.</p>';
+Plugin::lessons()->save($entry);
+$draft = $course($id);
+$draft->sections = array(array('id' => Plugin::store()->nextId(), 'title' => 'First steps', 'items' => array($entry->id)));
+Plugin::courses()->save($draft);
+$r = teachc($tess, Routes::COURSE, (string) $id);
+check('the details form offers a review', str_contains($r['body'], 'Send for review'));
+$r = teachc($tess, Routes::COURSE_SAVE, '', 'POST', true, $fields(array('id' => (string) $id, 'send' => '1')));
+pin('send keeps the product hidden', array(302, 'waiting', 0), array($r['status'], $course($id)?->state, (int) $row($id)['b_enabled']));
+foreach (array(Routes::COURSE, Routes::OUTLINE) as $route) {
+    $r = teachc($tess, $route, (string) $id);
+    check($route . ': a waiting course shows only the take-back action', str_contains($r['body'], 'Take it back to edit') && !str_contains($r['body'], 'Save draft') && !str_contains($r['body'], 'Save order'));
+}
+$withdraw = array('id' => (string) $id, 'do' => 'withdraw');
+$r = teachc($tara, 'lms-teach-review', '', 'POST', true, $withdraw);
+pin('another teacher cannot withdraw it', array(404, 'waiting'), array($r['status'], $course($id)?->state));
+teachc($tess, 'lms-teach-review', '', 'POST', false, $withdraw);
+pin('a token is required', 'waiting', $course($id)?->state);
+$r = teachc($tess, 'lms-teach-review', '', 'POST', true, $withdraw);
+pin('the owner takes it back', array(302, Course::DRAFT), array($r['status'], $course($id)?->state));
+
+harness_section('a teacher edits a live course');
+$r = teachc($tess, Routes::COURSE_SAVE, '', 'POST', true, $fields(array('id' => (string) $live, 'title' => 'New title')));
+pin('the shop still shows the approved title', array(302, 'Sourdough'), array($r['status'], $text($live)['s_title']));
+$r = teachc($tess, Routes::COURSE, (string) $live);
+check('the teacher sees the new title and can discard it', str_contains($r['body'], 'New title') && str_contains($r['body'], 'Discard changes'));
+$r = teachc($tess, 'lms-teach-review', '', 'POST', true, array('id' => (string) $live, 'do' => 'discard'));
+pin('discard restores the live course', array(302, Course::LIVE), array($r['status'], $course($live)?->state));
+$r = teachc($tess, Routes::COURSE, (string) $live);
+check('the new title is gone', str_contains($r['body'], 'Sourdough') && !str_contains($r['body'], 'New title'));
+
+harness_section('a refused draft stays private when the setting changes');
+$entry = Plugin::lessons()->create($live, Lesson::LESSON, 'Rising');
+$entry->body = '<p>Wait one hour.</p>';
+Plugin::lessons()->save($entry);
+$published = $course($live);
+$published->sections = array(array('id' => Plugin::store()->nextId(), 'title' => 'Next steps', 'items' => array($entry->id)));
+Plugin::courses()->save($published);
+$changes = $fields(array('id' => (string) $live, 'title' => 'Sourdough for beginners'));
+teachc($tess, Routes::COURSE_SAVE, '', 'POST', true, $changes + array('send' => '1'));
+$pending = $course($live);
+check('the edit waits', $pending->state === Course::WAITING);
+osc_set_preference('teacher_live_edits', 'live', Plugin::PAGE);
+$decision = CourseReview::real()->refuse($live, $boss, 'Check <b>title</b> & price', $pending->submittedAt);
+check('the admin refuses the waiting edit', $decision->ok);
+$r = teachc($tess, Routes::COURSE, (string) $live);
+check('the teacher sees an escaped note and a publish button', str_contains($r['body'], 'Check title &amp; price') && str_contains($r['body'], 'Publish changes'));
+pin('a refused draft stays private', 'Sourdough', $text($live)['s_title']);
+teachc($tess, Routes::COURSE_SAVE, '', 'POST', true, $changes + array('publish' => '1'));
+pin('only a deliberate publish changes the title', 'Sourdough for beginners', $text($live)['s_title']);
 
 exit(harness_result());

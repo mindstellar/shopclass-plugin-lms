@@ -11,6 +11,7 @@
 
 // Courses I teach: one card for each course of the signed-in teacher. Data comes from Teacher\Pages.
 
+use mindstellar\lms\Course;
 use mindstellar\lms\Teacher\Pages;
 
 if (!defined('ABS_PATH')) {
@@ -44,7 +45,8 @@ if (($view['page'] ?? '') !== 'courses') {
                         <span class="lms-t-none" aria-hidden="true"></span>
                     <?php } ?>
                     <div>
-                        <div class="lms-t-chips"><span class="lms-t-status lms-t-<?php echo osc_esc_html($row['state']); ?>"><?php echo osc_esc_html($row['label']); ?></span></div>
+                        <?php $review = $row;
+                        require __DIR__ . '/status.php'; ?>
                         <?php $lmsLink = $row['editUrl'] !== '' ? $row['editUrl'] : $row['viewUrl']; ?>
                         <h3><?php echo $lmsLink !== '' ? '<a href="' . osc_esc_html($lmsLink) . '">' . osc_esc_html($row['title']) . '</a>' : osc_esc_html($row['title']); ?></h3>
                         <p class="lms-t-facts">
@@ -52,9 +54,16 @@ if (($view['page'] ?? '') !== 'courses') {
                             <span><b><?php echo osc_esc_html($row['price']); ?></b></span>
                             <?php if ($row['edited'] !== '') { ?><span><?php echo osc_esc_html(sprintf(__('Edited %s', 'lms'), $row['edited'])); ?></span><?php } ?>
                         </p>
+                        <?php if ($row['note'] !== '') { ?>
+                            <p class="lms-t-sub lms-t-note"><?php echo osc_esc_html(sprintf(__('Note from the site: %s', 'lms'), $row['note'])); ?></p>
+                        <?php } elseif ($row['state'] === Course::CHANGES) { ?>
+                            <p class="lms-t-sub"><?php echo osc_esc_html(__('Students see the approved version. Send your changes when they are ready.', 'lms')); ?></p>
+                        <?php } elseif ($row['waiting']) { ?>
+                            <p class="lms-t-sub"><?php echo osc_esc_html($row['published'] ? __('Students still see the approved version.', 'lms') : __('You can edit again after the review.', 'lms')); ?></p>
+                        <?php } ?>
                     </div>
                     <div class="lms-t-acts">
-                        <?php if ($row['editUrl'] !== '') { ?><a class="lms-btn lms-btn-2" href="<?php echo osc_esc_html($row['editUrl']); ?>"><?php echo osc_esc_html(__('Edit', 'lms')); ?></a><?php } ?>
+                        <?php if ($row['editUrl'] !== '') { ?><a class="lms-btn lms-btn-2" href="<?php echo osc_esc_html($row['editUrl']); ?>"><?php echo osc_esc_html($row['waiting'] ? __('Details', 'lms') : __('Edit', 'lms')); ?></a><?php } ?>
                         <?php if ($row['viewUrl'] !== '') { ?><a class="lms-t-link" href="<?php echo osc_esc_html($row['viewUrl']); ?>"><?php echo osc_esc_html(__('View', 'lms')); ?></a><?php } ?>
                     </div>
                 </article>

@@ -48,12 +48,12 @@ if (($view['page'] ?? '') !== 'home') {
                 <?php foreach ($view['needs'] as $row) { ?>
                     <li>
                         <b><?php echo osc_esc_html($row['title']); ?></b>
-                        <p class="lms-t-sub"><?php echo osc_esc_html(__('Draft', 'lms')); ?><?php echo $row['edited'] !== '' ? ' · ' . osc_esc_html(sprintf(__('Edited %s', 'lms'), $row['edited'])) : ''; ?></p>
+                        <p class="lms-t-sub"><?php echo osc_esc_html($row['label']); ?><?php echo $row['edited'] !== '' ? ' · ' . osc_esc_html(sprintf(__('Edited %s', 'lms'), $row['edited'])) : ''; ?></p>
+                        <?php if ($row['note'] !== '') { ?><p class="lms-t-sub lms-t-note"><?php echo osc_esc_html($row['note']); ?></p><?php } ?>
                         <div class="lms-t-act"><a class="lms-btn lms-btn-2" href="<?php echo osc_esc_html($row['editUrl']); ?>"><?php echo osc_esc_html(__('Edit', 'lms')); ?></a></div>
                     </li>
                 <?php } ?>
             </ul>
-            <p class="lms-t-quiet"><?php echo osc_esc_html(__('The site owner puts a draft live. Until then, only you can see it.', 'lms')); ?></p>
         <?php } ?>
     </section>
     <p><a class="lms-t-link" href="<?php echo osc_esc_html($view['listUrl']); ?>"><?php echo osc_esc_html(__('Courses I teach', 'lms')); ?></a></p>
