@@ -159,14 +159,26 @@ $enabled = [];
 osc_add_hook('enable_item', static function ($id) use (&$enabled): void {
     $enabled[] = (int) $id;
 });
-$reason = null;
-try {
-    (new ListingService())->enable($tessLive);
-} catch (ListingEnableVetoException $e) {
-    $reason = $e->getMessage();
-}
-check('core reports a refused enable', $reason !== null);
-check('the admin is told where to review the course', str_contains((string) $reason, 'LMS'));
+$reason = static function (int $id): string {
+    try {
+        (new ListingService())->enable($id);
+    } catch (ListingEnableVetoException $e) {
+        return $e->getMessage();
+    }
+
+    return '';
+};
+$message = $reason($tessLive);
+check('an unsent course must be submitted first', str_contains($message, 'submit') && !str_contains($message, 'Waiting'));
+$withOutline->sendForReview('2026-12-09 12:00:00');
+$courses->save($withOutline);
+check('a waiting course directs the admin to the review queue', str_contains($reason($tessLive), 'LMS → Courses → Waiting'));
+$withOutline->returnToTeacher('Add a lesson');
+$courses->save($withOutline);
+$message = $reason($tessLive);
+check('a refused course must be resubmitted', str_contains($message, 'resubmit') && !str_contains($message, 'Waiting'));
+$withOutline->returnToTeacher();
+$courses->save($withOutline);
 pin('no publication hooks or alerts run', [], $enabled);
 $after = $draft($tessLive);
 pin('the course still needs approval', Course::DRAFT, $after->state);
