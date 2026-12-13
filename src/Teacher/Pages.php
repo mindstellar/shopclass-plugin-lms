@@ -110,9 +110,7 @@ final class Pages
                 return array('kind' => 'show', 'view' => $this->list($userId, $number));
             case Routes::LESSON:
             case Routes::QUIZ:
-                $view = ContentActions::form($route, $id, $userId, $this->policy);
-
-                return $view === null ? array('kind' => 'not_found') : array('kind' => 'show', 'view' => $view);
+                return ContentActions::resolve($route, $id, $userId, $this->policy);
             case Routes::COURSE:
             case Routes::OUTLINE:
                 if ($id === 0 && $route === Routes::COURSE) {

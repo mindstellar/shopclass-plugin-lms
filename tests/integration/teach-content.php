@@ -22,6 +22,7 @@ require_once __DIR__ . '/lib/teach-request.php';
 use mindstellar\lms\Course;
 use mindstellar\lms\Lesson;
 use mindstellar\lms\Plugin;
+use mindstellar\lms\Teacher\Pages;
 use mindstellar\lms\Teacher\Routes;
 
 $database = 'osc_lms_teach_content_' . getmypid();
@@ -104,11 +105,24 @@ teachc($owner, $save, '', 'POST', true, array('questions' => '[null]') + $post);
 Plugin::reset();
 scratchdb_forget_cache();
 pin('a malformed row cannot erase questions', $stored, Plugin::lessons()->find($quiz->id)->quiz);
+
+harness_section('bookmarked editors during review');
 $course->state = Course::WAITING;
 Plugin::courses()->save($course);
-pin('a submitted quiz is closed to edits', 404, teachc($owner, Routes::QUIZ, $q)['status']);
-pin('a stale form cannot save after submission', 404, teachc($owner, $save, '', 'POST', true, ['title' => 'Changed'] + $post)['status']);
+$outline = Routes::url(Routes::OUTLINE, ['id' => $id]);
+foreach ([Routes::LESSON => $l, Routes::QUIZ => $q] as $route => $entry) {
+    $out = Pages::real()->resolve($route, (int) $entry, $owner);
+    pin($route . ': the owner goes to the submitted course outline', ['redirect', $outline], [$out['kind'], $out['to'] ?? null]);
+    pin($route . ': the editor redirects', 302, teachc($owner, $route, $entry)['status']);
+    pin($route . ': another teacher gets no redirect', 404, teachc($other, $route, $entry)['status']);
+}
+pin('the wrong content type stays hidden during review', 404, teachc($owner, Routes::LESSON, $q)['status']);
+$r = teachc($owner, Routes::OUTLINE, (string) $id);
+check('the outline is read-only until withdrawal', $r['status'] === 200 && str_contains($r['body'], 'Take it back to edit') && !str_contains($r['body'], 'Save order'));
+$stale = ['id' => $l, 'type' => 'lesson', 'title' => 'Changed', 'body' => '<p>Changed</p>'];
+pin('a stale lesson form cannot save after submission', 404, teachc($owner, $save, '', 'POST', true, $stale)['status']);
+pin('a stale quiz form cannot save after submission', 404, teachc($owner, $save, '', 'POST', true, ['title' => 'Changed'] + $post)['status']);
 Plugin::reset();
 scratchdb_forget_cache();
-check('the submission is unchanged', Plugin::lessons()->find($quiz->id)->title !== 'Changed');
+pin('the submission is unchanged', ['Dough', 'Dough quiz'], [Plugin::lessons()->find($lesson->id)->title, Plugin::lessons()->find($quiz->id)->title]);
 exit(harness_result());
