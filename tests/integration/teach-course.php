@@ -196,6 +196,7 @@ $r = teachc($tess, Routes::COURSE_SAVE, '', 'POST', true, $fields(array('id' => 
 pin('send keeps the product hidden', array(302, 'waiting', 0), array($r['status'], $course($id)?->state, (int) $row($id)['b_enabled']));
 foreach (array(Routes::COURSE, Routes::OUTLINE) as $route) {
     $r = teachc($tess, $route, (string) $id);
+    check($route . ': the review date is shown', str_contains($r['body'], 'Waiting for review since '));
     check($route . ': a waiting course shows only the take-back action', str_contains($r['body'], 'Take it back to edit') && !str_contains($r['body'], 'Save draft') && !str_contains($r['body'], 'Save order'));
 }
 $withdraw = array('id' => (string) $id, 'do' => 'withdraw');
