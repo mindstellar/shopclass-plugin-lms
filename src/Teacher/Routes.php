@@ -26,6 +26,11 @@ final class Routes
 
     public const OUTLINE = 'lms-teach-outline';
 
+    public const LESSON = 'lms-teach-lesson';
+    public const QUIZ   = 'lms-teach-quiz';
+
+    public const CONTENT_SAVE = 'lms-teach-content-save';
+
     /** The post of the details form. */
     public const COURSE_SAVE = 'lms-teach-course-save';
 
@@ -33,12 +38,14 @@ final class Routes
     public const OUTLINE_SAVE = 'lms-teach-outline-save';
 
     /** The routes that draw a page. */
-    public const PAGES = array(self::HOME, self::COURSES, self::COURSE, self::OUTLINE);
+    public const PAGES = array(self::HOME, self::COURSES, self::COURSE, self::OUTLINE, self::LESSON, self::QUIZ);
 
     /** Route values that go into the path; the rest go in the query string. */
     private const PATH_ARGS = array(
         self::COURSE  => array('id'),
         self::OUTLINE => array('id'),
+        self::LESSON  => array('id'),
+        self::QUIZ    => array('id'),
     );
 
     /** Replaces the request's route in tests. */
@@ -51,6 +58,10 @@ final class Routes
         osc_add_route(self::COURSES, 'learn/teach/courses/?' . $end, 'learn/teach/courses', $folder . 'views/teach/courses.php', true, 'custom', 'custom', __('Courses I teach', 'lms'));
         osc_add_route(self::COURSE, 'learn/teach/course/([0-9]+)/?' . $end, 'learn/teach/course/{id}', $folder . 'views/teach/course.php', true, 'custom', 'custom', __('Course details', 'lms'));
         osc_add_route(self::OUTLINE, 'learn/teach/course/([0-9]+)/outline/?' . $end, 'learn/teach/course/{id}/outline', $folder . 'views/teach/outline.php', true, 'custom', 'custom', __('Lessons and quizzes', 'lms'));
+        osc_add_route(self::LESSON, 'learn/teach/lesson/([0-9]+)/?' . $end, 'learn/teach/lesson/{id}', $folder . 'views/teach/content.php', true, 'custom', 'custom', __('Edit lesson', 'lms'));
+        osc_add_route(self::QUIZ, 'learn/teach/quiz/([0-9]+)/?' . $end, 'learn/teach/quiz/{id}', $folder . 'views/teach/content.php', true, 'custom', 'custom', __('Edit quiz', 'lms'));
+        osc_add_route_hook(self::CONTENT_SAVE, 'learn/teach/content/save/?' . $end, 'learn/teach/content/save');
+        osc_add_hook(self::CONTENT_SAVE, array(ContentActions::class, 'handle'));
         osc_add_route_hook(self::COURSE_SAVE, 'learn/teach/course/save/?' . $end, 'learn/teach/course/save');
         osc_add_route_hook(self::OUTLINE_SAVE, 'learn/teach/outline/save/?' . $end, 'learn/teach/outline/save');
         osc_add_filter('user_menu_filter', array(self::class, 'menu'));
@@ -86,7 +97,7 @@ final class Routes
     {
         $route = self::$current ?? (class_exists('Params') ? \Params::getParamString('route') : '');
 
-        return in_array($route, array_merge(self::PAGES, array(self::COURSE_SAVE, self::OUTLINE_SAVE)), true) ? $route : '';
+        return in_array($route, array_merge(self::PAGES, array(self::COURSE_SAVE, self::OUTLINE_SAVE, self::CONTENT_SAVE)), true) ? $route : '';
     }
 
     /** The account menu entries of a teacher; nobody else sees them. */
@@ -108,7 +119,7 @@ final class Routes
             'url'   => self::url(self::COURSES),
             'class' => 'opt_lms_teach_courses',
             'order' => 20,
-            'match' => array_map(static fn (string $r): string => 'route:' . $r, array(self::COURSES, self::COURSE, self::OUTLINE)),
+            'match' => array_map(static fn (string $r): string => 'route:' . $r, array(self::COURSES, self::COURSE, self::OUTLINE, self::LESSON, self::QUIZ)),
         );
 
         return $items;

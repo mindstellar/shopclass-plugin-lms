@@ -1,0 +1,51 @@
+/* Lesson and quiz editors share the course details form and its sidebar. */
+.lms-t-content { overflow-wrap: anywhere; }
+.lms-t-content :is(.lms-t-field, .lms-t-main > *, .osc-field, .lms-option > input) { min-inline-size: 0; }
+.lms-t-content :is(.lms-t-side input[type="number"], [data-q] :is(input[type="text"], textarea, select)) {
+    box-sizing: border-box; inline-size: 100%; padding: .55rem .7rem;
+    color: inherit; font: inherit; background: var(--lms-surface); border: 1px solid var(--lms-line); border-radius: .45rem;
+}
+.lms-t-content .lms-t-side input[type="number"] { inline-size: 6rem; }
+.lms-t-content input { accent-color: var(--lms-accent); }
+.lms-t-content .lms-t-card { gap: .9rem; }
+.lms-t-content .lms-t-switch { justify-content: start; align-items: start; gap: .55rem; }
+.lms-t-content .lms-t-switch input { margin-block-start: .25rem; }
+.lms-t-content .lms-t-remove summary { color: var(--lms-err); cursor: pointer; }
+.lms-t-content .lms-t-remove .lms-btn { background: var(--lms-err); }
+.lms-t-content .lms-t-rte-body { min-block-size: 13rem; }
+.lms-t-video { display: grid; grid-template-columns: minmax(0, 1fr) 36%; gap: .8rem; }
+.lms-t-video [data-video-card] { margin-block-start: 1.75rem; color: var(--lms-muted); }
+.lms-t-video .is-empty { display: none; }
+.lms-t-video .lms-video-frame { display: grid; place-items: center; aspect-ratio: 16 / 9; border-radius: .5rem; overflow: hidden; background: var(--lms-line); }
+.lms-t-video .lms-video-frame button { padding: .6rem; border-radius: .5rem; border: none; background: var(--lms-surface); color: var(--lms-fg); font: inherit; cursor: pointer; }
+.lms-t-video iframe { inline-size: 100%; block-size: 100%; border: none; }
+
+.lms-t-content [data-quiz-builder] h2 { margin: 0 0 .5rem; font-size: 1.2rem; }
+.lms-t-content [data-q] { padding: .9rem; margin-block-end: .85rem; border: 1px solid var(--lms-line); border-radius: .75rem; background: var(--lms-surface); }
+.lms-t-content :is(.osc-panel-head, .lms-q-foot, .lms-right) { display: flex; align-items: center; gap: .5rem; }
+.lms-t-content :is(.osc-panel-head, .lms-q-foot) { justify-content: space-between; flex-wrap: wrap; }
+.lms-t-content .osc-panel-head { margin-block-end: .65rem; }
+.lms-t-content .osc-panel-head h3 { font-size: 1rem; margin: 0; }
+.lms-t-content :is(.osc-panel-hint, .lms-right) { color: var(--lms-muted); font-size: .85rem; }
+.lms-t-content .osc-panel-body { display: grid; grid-template-columns: minmax(0, 1fr) min(46%, 13rem); gap: .75rem; }
+.lms-t-content .osc-field label { display: block; margin-block-end: .25rem; font-size: .85rem; font-weight: 600; }
+.lms-t-content [data-q-text] { display: block; resize: vertical; min-block-size: 2.7rem; field-sizing: content; }
+.lms-t-content :is(.lms-options, .lms-q-foot) { grid-column: 1 / -1; }
+.lms-t-content .lms-options { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.lms-t-content .lms-option { display: flex; align-items: center; gap: .45rem; }
+.lms-t-content .lms-option:has(:checked) [data-q-opt-text] { border-color: var(--lms-accent); background: color-mix(in srgb, var(--lms-accent) 9%, var(--lms-surface)); }
+.lms-t-content .lms-right { cursor: pointer; order: 1; flex: none; max-inline-size: 40%; }
+.lms-t-content [data-q] button { cursor: pointer; color: var(--lms-err); border: 0; padding: .4rem; border-radius: .4rem; background: transparent; font: inherit; font-size: .9rem; }
+.lms-t-content [data-q] button:disabled { opacity: .4; cursor: default; }
+.lms-t-content [data-q] button:not(:disabled):hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+.lms-t-content [data-q] .lms-add-link { border: 1px dashed var(--lms-line); color: var(--lms-accent); font-weight: 600; }
+.lms-t-content [data-q] .lms-icon-btn { order: 2; min-inline-size: 2rem; }
+.lms-t-content [data-q] .bi { display: none; }
+.lms-t-content [data-q] .lms-icon-btn::before { content: "×"; font-size: 1.2rem; }
+.lms-t-content .lms-add-link::before, .lms-t-content [data-q-add]::before { content: "+ "; }
+.lms-t-content :is(button, input, select, textarea, summary):focus-visible { outline: 2px solid var(--lms-accent); outline-offset: 2px; }
+@media (max-width: 42rem) {
+    .lms-t-content .osc-panel-body, .lms-t-video { grid-template-columns: minmax(0, 1fr); }
+    .lms-t-video [data-video-card] { margin-block-start: 0; }
+    .lms-t-content .lms-option, .lms-t-content .lms-right { gap: .25rem; }
+}

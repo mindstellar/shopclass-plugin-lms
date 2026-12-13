@@ -73,7 +73,7 @@ final class LessonForm
         $stored = $lesson->quiz ?? Quiz::blank();
         // What the question builder starts from: the refused post, or the stored questions as a person types them.
         $questions = array();
-        $posted    = $retry === null ? null : json_decode(self::str($retry['questions'] ?? ''), true);
+        $posted    = self::questionRows($retry['questions'] ?? '');
         $typed     = static fn (mixed $text): string => is_array($posted) ? (is_string($text) ? $text : '') : Text::typed((string) $text);
         foreach (is_array($posted) ? $posted : ($stored['questions'] ?? array()) as $q) {
             $options = array();
@@ -169,6 +169,26 @@ final class LessonForm
         return $errors === array() ? array('lesson' => $out, 'errors' => array()) : array('lesson' => null, 'errors' => $errors);
     }
 
+    /** Only the builder's explicit empty list may clear a quiz. A missing script sends an empty string. */
+    private static function questionRows(mixed $raw): ?array
+    {
+        if (!is_string($raw) || strlen($raw) > 400000 || !str_starts_with(ltrim($raw), '[')) {
+            return null;
+        }
+        $rows = json_decode($raw, true, 8);
+
+        if (!is_array($rows) || count($rows) > Quiz::MAX_QUESTIONS) {
+            return null;
+        }
+        foreach ($rows as $row) {
+            if (!is_array($row) || !is_array($row['options'] ?? null) || count($row['options']) > Quiz::MAX_OPTIONS) {
+                return null;
+            }
+        }
+
+        return $rows;
+    }
+
     /**
      * @param array<string,mixed> $post
      * @param string[]            $errors
@@ -177,9 +197,8 @@ final class LessonForm
      */
     private static function quiz(array $post, Lesson $lesson, callable $nextId, array &$errors): ?array
     {
-        $raw       = self::str($post['questions'] ?? '');
-        $questions = $raw === '' ? array() : json_decode($raw, true);
-        if (!is_array($questions) || strlen($raw) > 400000) {
+        $questions = self::questionRows($post['questions'] ?? '');
+        if ($questions === null) {
             $errors[] = __('The questions could not be read. Reload the page and try again.', 'lms');
 
             return null;

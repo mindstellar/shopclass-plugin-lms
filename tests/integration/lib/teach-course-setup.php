@@ -33,11 +33,12 @@ if (is_string($upload = getenv('LMS_UPLOAD')) && $upload !== '') {
         (new DetailsActions(CourseDetails::real(), static fn () => osc_csrf_check(), static fn (string $path): bool => is_file($path)))->respond();
     });
 }
+$formKey = in_array($route, array(Routes::LESSON, Routes::QUIZ, Routes::CONTENT_SAVE), true) ? 'lms_teach_content' : 'lms_teach_form';
 if (is_string($kept = getenv('LMS_KEPT')) && $kept !== '') {
-    Session::getInstance()->_set('lms_teach_form', json_decode($kept, true));
+    Session::getInstance()->_set($formKey, json_decode($kept, true));
 }
-register_shutdown_function(static function (): void {
-    register_shutdown_function(static function (): void {
-        echo 'LMS_KEPT ' . json_encode(Session::getInstance()->_get('lms_teach_form')) . "\n";
+register_shutdown_function(static function () use ($formKey): void {
+    register_shutdown_function(static function () use ($formKey): void {
+        echo 'LMS_KEPT ' . json_encode(Session::getInstance()->_get($formKey)) . "\n";
     });
 });
