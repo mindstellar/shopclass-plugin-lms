@@ -16,6 +16,7 @@ namespace mindstellar\lms;
 use mindstellar\currency\Money;
 use mindstellar\database\Db;
 use mindstellar\listing\ListingService;
+use mindstellar\listing\ListingStore;
 use mindstellar\lms\Admin\CourseNotices;
 use mindstellar\lms\Teacher\TeacherPolicy;
 use mindstellar\lms\Teacher\TeacherSettings;
@@ -107,7 +108,7 @@ final class CourseReview
             if (!$by->isAdmin() && !$this->policy->mayEdit($by->userId(), $live)) {
                 return self::missing();
             }
-            if ($by->isAdmin() && ($live->state === Course::WAITING || ($live->published && $live->state !== Course::LIVE))) {
+            if ($by->isAdmin() && $live->pendingChanges()) {
                 return EditResult::fail(EditResult::BUSY, __('Finish the teacher’s pending changes before editing this course.', 'lms'), $id);
             }
             $draft = !$by->isAdmin() && $this->targetFor($live) === 'draft' ? new DraftStore($this->store) : null;
@@ -219,10 +220,22 @@ final class CourseReview
         return EditResult::ok(EditResult::SAVED, __('The course is back in drafts.', 'lms'), $course->itemId);
     }
 
+    /** When a role is revoked, only the admin can clear an abandoned copy. */
+    public function abandoned(Course $course): bool
+    {
+        if (!$course->published || !in_array($course->state, [Course::CHANGES, Course::REFUSED], true)) {
+            return false;
+        }
+        $row = ListingStore::find($course->itemId, ['fk_i_user_id']);
+
+        return !$this->policy->isTeacher((int) ($row['fk_i_user_id'] ?? 0));
+    }
+
     public function discard(Editor $by, int $id): EditResult
     {
         return $this->locked($id, function (Course $course) use ($by, $id): EditResult {
-            if (!$this->policy->mayEdit($by->userId(), $course) || !$course->published || $course->state === Course::LIVE) {
+            $allowed = $by->isAdmin() ? $this->abandoned($course) : $this->policy->mayEdit($by->userId(), $course);
+            if (!$allowed || !$course->published || $course->state === Course::LIVE) {
                 return self::missing();
             }
             $this->drafts->clear($this->drafts->course($course));

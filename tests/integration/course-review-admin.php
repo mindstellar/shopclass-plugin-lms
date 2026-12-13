@@ -148,6 +148,14 @@ check('a lesson outside the submission stays out', str_contains($html, 'This pre
 lms_teacher_take($user, $boss);
 $html = lms_admin_screen($database, $boss, 'review.php', $query);
 check('role removal offers return without approval', str_contains($html, 'value="cancel"') && !str_contains($html, 'value="approve"'));
+$response = lms_post($database, $boss, Screens::REVIEW, $query + ['lms_do' => 'cancel', 'submitted_at' => $at], $query);
+pin('close the orphaned review', 'ok', $response['flash'][0][0] ?? '');
+$html = lms_admin_screen($database, $boss, 'course.php', $query);
+check('the builder offers to discard an abandoned draft', str_contains($html, 'value="discard"'));
+$clear = $query + ['lms_do' => 'discard', 'confirm' => '1'];
+$response = lms_post($database, $boss, Screens::REVIEW, $clear, $query);
+pin('an admin can discard abandoned edits', 'ok', $response['flash'][0][0] ?? '');
+pin('only the live lessons remain', [], Plugin::store()->page('lms_draft', 100));
 $course->state = Course::LIVE;
 $course->editedAt = $at;
 Plugin::courses()->save($course);

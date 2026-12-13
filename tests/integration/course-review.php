@@ -110,6 +110,7 @@ foreach (['wait', 'live'] as $setting) {
         continue;
     }
     check('the teacher can privately edit a live lesson', $lessons->save($by, $lesson, Lesson::LESSON, $body('Rest'))->ok);
+    check('an admin cannot erase an active teacher’s draft', !$review->discard(Editor::admin(), $id)->ok);
     check('admin cannot change the outline under a pending draft', !$courses->addSection(Editor::admin(), $id, [])->ok);
     check('store new details', $details->save($by, $id, $fields('Later', '37'))->ok);
     pin('the live title stays put', 'Bread wait', $details->live($id)['title']);

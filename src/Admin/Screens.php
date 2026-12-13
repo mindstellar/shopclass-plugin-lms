@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace mindstellar\lms\Admin;
 
 use mindstellar\lms\CourseReview;
+use mindstellar\lms\Editor;
 use mindstellar\lms\Plugin;
 use Params;
 
@@ -142,6 +143,7 @@ final class Screens
             'approve' => $review->approve($id, $admin, $at, Params::getParamString('approval_price')),
             'cancel' => $review->cancel($id, $admin, $at),
             'refuse' => $review->refuse($id, $admin, Params::getParamString('note', false, false, false), $at),
+            'discard' => Params::getParamInt('confirm') === 1 ? $review->discard(Editor::admin(), $id) : null,
             'unpublish' => $review->unpublish($id, $admin),
             default => null,
         };
@@ -153,7 +155,7 @@ final class Screens
         } else {
             osc_add_flash_error_message($result->message, 'admin');
         }
-        $args = $do === 'unpublish' ? array() : array('tab' => 'waiting');
+        $args = in_array($do, ['unpublish', 'discard'], true) ? array() : array('tab' => 'waiting');
         osc_redirect_to(osc_route_admin_url(self::COURSES, $args));
     }
 }

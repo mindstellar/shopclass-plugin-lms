@@ -75,6 +75,12 @@ final class Course
         return array_slice(array_values(array_filter($lines, static fn (string $line): bool => $line !== '')), 0, self::MAX_LEARN);
     }
 
+    /** The admin builder must not overwrite a teacher's open copy. */
+    public function pendingChanges(): bool
+    {
+        return $this->state === self::WAITING || ($this->published && $this->state !== self::LIVE);
+    }
+
     /** A stored state; anything else reads as no state. */
     private static function state(mixed $stored): string
     {
