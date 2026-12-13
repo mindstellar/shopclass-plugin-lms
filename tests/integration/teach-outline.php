@@ -51,12 +51,12 @@ Plugin::reset();
  *
  * @return array{status:int,location:string,flash:list<string>,sent:list<string>,statements:int,body:string,error:mixed}
  */
-function teach(int $user, string $route, string $id = '', string $method = 'GET', bool $token = true, array $fields = array()): array
+function teach(int $user, string $route, string $id = '', string $method = 'GET', bool $token = true, array $fields = array(), array $query = array()): array
 {
     global $database, $lmsPlugins;
     $cmd = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/lib/teach-child.php') . ' ' . escapeshellarg($database) . ' ' . escapeshellarg($lmsPlugins)
         . ' ' . $user . ' ' . $method . ' ' . escapeshellarg($route) . ' ' . escapeshellarg($id) . ' ' . ($token ? '1' : '0')
-        . ' ' . escapeshellarg((string) json_encode($fields)) . ' ' . escapeshellarg('{}') . ' 2>/dev/null';
+        . ' ' . escapeshellarg((string) json_encode($fields)) . ' ' . escapeshellarg((string) json_encode($query)) . ' 2>/dev/null';
     $out = (string) shell_exec($cmd);
     if (preg_match('/LMS_RESULT (.*)$/m', $out, $m) === 1) {
         $r = json_decode($m[1], true);
@@ -131,6 +131,9 @@ $noOwn  = seed_item($admin, $cat, null, 'School course', 9.0);
 $plain  = seed_item($admin, $cat, $tess, 'Plain product', 9.0);
 Plugin::courses()->create($given);
 Plugin::courses()->create($noOwn);
+$approved = Plugin::courses()->find($live);
+$approved->state = Course::LIVE;
+Plugin::courses()->save($approved);
 (new ListingService())->enable($live);
 scratchdb_forget_cache();
 $taraIds = fill($taraC, array('Tara section' => array(array(Lesson::LESSON, 'Tara lesson'))));
@@ -150,16 +153,16 @@ $sections = stored($empty)->sections;
 pin('one section is stored, with the default title', array('Section 1'), array_column($sections, 'title'));
 $sid  = $sections[0]['id'];
 $r    = post($tess, $empty, 'add-lesson-' . $sid, array('new_title_' . $sid => 'Hello & goodbye'));
-check('add-lesson reports the lesson added', $r['status'] === 302 && $r['flash'] === array('The lesson is added. The site owner adds its text and video.'), json_encode($r));
+check('add-lesson reports the lesson added', $r['status'] === 302 && $r['flash'] === array('The lesson is added. Write it.'), json_encode($r));
 $r = post($tess, $empty, 'add-quiz-' . $sid, array('new_title_' . $sid => 'Quiz one'));
-check('add-quiz reports the quiz added', $r['status'] === 302 && $r['flash'] === array('The quiz is added. The site owner adds its questions.'), json_encode($r));
+check('add-quiz reports the quiz added', $r['status'] === 302 && $r['flash'] === array('The quiz is added. Write its questions.'), json_encode($r));
 $r = post($tess, $empty, 'add-lesson-' . $sid);
 pin('both are stored in order; an empty title gets the default', array('Section 1' => array('Hello & goodbye', 'Quiz one', 'New lesson')), shape($empty));
 $types = array_map(static fn (int $lid): string => Plugin::lessons()->find($lid)->type, stored($empty)->sections[0]['items']);
 pin('the quiz is a quiz', array(Lesson::LESSON, Lesson::QUIZ, Lesson::LESSON), $types);
 $r = teach($tess, Routes::OUTLINE, (string) $empty);
 check('the page draws the section and its three rows, escaped', substr_count($r['body'], 'data-sort-item') === 3 && str_contains($r['body'], 'Hello &amp; goodbye') && str_contains($r['body'], 'Quiz one') && !str_contains($r['body'], 'Hello & goodbye'), substr($r['body'], 0, 400));
-check('the teacher gets no Edit link on a row', !str_contains($r['body'], '>Edit<'));
+check('the teacher gets Edit links for all three rows', substr_count($r['body'], '>Edit<') === 3);
 
 harness_section('rename, reorder, remove');
 $built = fill($build, array('One' => array(array(Lesson::LESSON, 'A'), array(Lesson::LESSON, 'B')), 'Two' => array(array(Lesson::QUIZ, 'Q'))));
@@ -216,7 +219,6 @@ $taraSid     = stored($taraC)->sections[0]['id'];
 $foreign     = json_encode(array(array('id' => $taraSid, 'title' => 'Hijack', 'items' => array($taraIds['Tara lesson']))));
 $cases       = array(
     'another teacher\'s draft'           => $taraC,
-    'an own live course'                 => $live,
     'an admin-made course the teacher owns' => $given,
     'an admin-made course with no owner' => $noOwn,
     'a product that is no course'        => $plain,
@@ -232,7 +234,7 @@ foreach (array('another teacher\'s lesson' => $taraIds['Tara lesson'], 'a live c
     $r = post($tess, $build, 'remove-' . $lessonId);
     pin('removing ' . $label . ' through an own course answers 404', 404, $r['status']);
     $r = post($tess, (int) array_search($lessonId, array($taraC => $taraIds['Tara lesson'], $live => $liveIds['Live lesson'], $given => $givenIds['Given lesson']), true), 'remove-' . $lessonId);
-    pin('removing ' . $label . ' through its own course answers 404', 404, $r['status']);
+    pin('only a live lesson in the teacher’s own draft can be removed: ' . $label, $lessonId === $liveIds['Live lesson'] ? 302 : 404, $r['status']);
 }
 $ownLesson = stored($empty)->sections[0]['items'][0];
 $emptyBefore = shape($empty);
@@ -257,5 +259,23 @@ foreach ($cases as $label => $courseId) {
     $r = teach($tess, Routes::OUTLINE, (string) $courseId);
     check($label . ': the page is a 404 or a redirect and shows no title', in_array($r['status'], array(404, 302), true) && !str_contains($r['body'], 'Tara lesson') && !str_contains($r['body'], 'Tara course'), json_encode($r['status']));
 }
+
+harness_section('remove a completed lesson from a live course');
+osc_set_preference('teacher_live_edits', 'live', Plugin::PAGE);
+$now = lms_teacher_draft($tess, $cat, 'Publish immediately');
+$ready = stored($now);
+$ready->state = Course::LIVE;
+Plugin::courses()->save($ready);
+(new ListingService())->enable($now);
+$lesson = fill($now, array('Practice' => array(array(Lesson::LESSON, 'Bake it'))))['Bake it'];
+$seat = Plugin::enrolmentStore()->insert($mo, $now, null, time());
+$progress = json_encode(array($lesson => array('done' => time())));
+$admin->query('UPDATE ' . DB_TABLE_PREFIX . "t_lms_enrolment SET s_progress = '$progress' WHERE pk_i_id = " . $seat->id);
+$r = teach($tess, Routes::OUTLINE, (string) $now, 'GET', true, array(), array('remove' => $lesson));
+check('the prompt counts students and posts that count', str_contains($r['body'], '1 student finished') && str_contains($r['body'], 'name="confirmed" value="1"'));
+post($tess, $now, 'remove-' . $lesson);
+pin('the lesson remains until confirmed', array($lesson), stored($now)->lessonIds());
+post($tess, $now, 'remove-' . $lesson, array('confirmed' => '1'));
+pin('the matching confirmation removes the lesson', array(), stored($now)->lessonIds());
 
 exit(harness_result());

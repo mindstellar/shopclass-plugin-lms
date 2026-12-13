@@ -29,6 +29,7 @@ $store  = fresh();
 $owners = array();
 $items         = new MemoryItems();
 $items->owners = &$owners;
+$items->enabled[12] = true;
 $policy        = new TeacherPolicy($store, $items, static fn (int $user): bool => in_array($user, array(TESS, TARA), true));
 $tokens        = 0;
 $actions       = new OutlineActions(
@@ -80,9 +81,9 @@ harness_section('each action reaches its editor method');
 $r = $submit('POST', TESS, 10, 'add-section');
 check('add-section stores a section and goes back to the outline', $r['kind'] === 'redirect' && $r['to'] === 'https://example.test/lms-teach-outline/10' && $r['ok'] && $r['flash'] === 'The section is added.' && count(Plugin::courses()->find(10)->sections) === 2, json_encode($r));
 $r = $submit('POST', TESS, 10, 'add-lesson-' . $secA, array('outline' => ''), '  Hello   there ');
-check('add-lesson names the lesson as typed and says the site owner writes it', $r['flash'] === 'The lesson is added. The site owner adds its text and video.' && in_array('Hello there', $titles(10), true), json_encode($r));
+check('add-lesson names the lesson as typed', $r['flash'] === 'The lesson is added. Write it.' && in_array('Hello there', $titles(10), true), json_encode($r));
 $r = $submit('POST', TESS, 10, 'add-quiz-' . $secA, array('outline' => ''), 'Quiz two');
-check('add-quiz makes a quiz', $r['flash'] === 'The quiz is added. The site owner adds its questions.' && Plugin::lessons()->find(Plugin::courses()->find(10)->sections[0]['items'][3])->type === Lesson::QUIZ, json_encode($r));
+check('add-quiz makes a quiz', $r['flash'] === 'The quiz is added. Write its questions.' && Plugin::lessons()->find(Plugin::courses()->find(10)->sections[0]['items'][3])->type === Lesson::QUIZ, json_encode($r));
 $r = $submit('POST', TESS, 10, 'add-lesson-424242');
 check('an unknown section is an error line, not a 404', $r['kind'] === 'redirect' && $r['ok'] === false && $r['flash'] === 'That section does not exist. Nothing was added.', json_encode($r));
 $outline = (string) json_encode(array(array('id' => $secA, 'title' => 'Renamed', 'items' => array($a['Quiz one'], $a['First']))));
@@ -96,7 +97,7 @@ pin('the course is still a draft and keeps its name and points', array(Course::D
 
 harness_section('a course that is not theirs');
 $before = array(Plugin::courses()->find(20)->toArray(), Plugin::courses()->find(30)->toArray());
-foreach (array('another teacher\'s draft' => 20, 'an own live course' => 30, 'an id that is not there' => 999) as $label => $id) {
+foreach (array('another teacher\'s draft' => 20, 'a disabled live course' => 30, 'an id that is not there' => 999) as $label => $id) {
     foreach (array('add-section', 'save-outline', 'add-lesson-' . $secB, 'add-quiz-' . $secB, 'remove-' . $b['Other'], 'remove-' . $l['Live']) as $do) {
         pin($label . ': ' . $do . ' is 404', 'not_found', $submit('POST', TESS, $id, $do, array('outline' => $outline))['kind']);
     }
@@ -114,9 +115,9 @@ try {
     $actions->respond();
     check('handle redirects', false);
 } catch (Redirected $e) {
-    pin('it goes back to the outline of the posted course', 'https://example.test/lms-teach-outline/10', $e->getMessage());
+    check('it opens the new lesson', str_starts_with($e->getMessage(), 'https://example.test/lms-teach-lesson/'), $e->getMessage());
 }
-check('the title typed beside the pressed button is the one used', in_array('From the form', $titles(10), true) && !in_array('Not this one', $titles(10), true) && $GLOBALS['flashes'] === array('ok:The lesson is added. The site owner adds its text and video.'), json_encode($GLOBALS['flashes']));
+check('the title typed beside the pressed button is the one used', in_array('From the form', $titles(10), true) && !in_array('Not this one', $titles(10), true) && $GLOBALS['flashes'] === array('ok:The lesson is added. Write it.'), json_encode($GLOBALS['flashes']));
 OutlineActions::register();
 pin('the post route is hooked to handle', array(OutlineActions::class, 'handle'), $GLOBALS['added']['lms-teach-outline-save']);
 
@@ -130,7 +131,7 @@ check('it names the course, escaped', str_contains($html, 'Bread &lt;b&gt;at hom
 check('it draws the sections and rows with a token and the course id', str_contains($html, 'FORMTOKEN') && str_contains($html, 'name="course" value="10"') && substr_count($html, 'data-sort-item') === count(Plugin::courses()->find(10)->lessonIds()), $html);
 check('a row with lessons cannot be removed as a section', preg_match('~data-section-remove disabled~', $html) === 1);
 check('a row\'s remove button asks first', str_contains($html, 'data-confirm="Remove &quot;Quiz one&quot;?'), $html);
-check('there is no Edit link on a row and no link to a lesson editor', !str_contains($html, '>Edit<') && !str_contains($html, 'lms-teach-lesson'));
+check('lesson and quiz editors are linked', str_contains($html, '>Edit<') && str_contains($html, 'lms-teach-lesson/') && str_contains($html, 'lms-teach-quiz/'));
 check('the script is loaded; the sheet is queued on init', in_array('script:lms-teach-outline', $GLOBALS['enqueued'], true) && !in_array('style:lms-teach-outline', $GLOBALS['enqueued'], true));
 $encoded = (new Lessons($store))->create(10, Lesson::LESSON, 'Tom &amp; "Jerry" <i>');
 $course  = Plugin::courses()->find(10);

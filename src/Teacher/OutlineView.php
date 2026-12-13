@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace mindstellar\lms\Teacher;
 
 use mindstellar\lms\Admin\CourseList;
+use mindstellar\lms\CourseReview;
 use mindstellar\lms\Lesson;
 use mindstellar\lms\Plugin;
 use mindstellar\lms\Products;
@@ -26,13 +27,19 @@ use mindstellar\lms\Text;
 final class OutlineView
 {
     /** @return array<string,mixed>|null null when the course is gone */
-    public static function build(int $courseId): ?array
+    public static function build(int $courseId, int $remove = 0): ?array
     {
-        $course = Plugin::courses()->find($courseId);
+        $review = CourseReview::real();
+        $course = $review->course($courseId);
         if ($course === null) {
             return null;
         }
-        $entries  = Plugin::lessons()->many($course->lessonIds());
+        $status   = ReviewActions::view($course);
+        $entries  = $review->lessons($course);
+        $staged   = $status['published'] && !$status['immediate'];
+        $liveIds  = $staged ? array_flip(Plugin::courses()->find($courseId)?->lessonIds() ?? array()) : array();
+        $details  = $staged ? $review->details($courseId) : Products::find($courseId);
+        $confirm  = $status['immediate'] && isset($entries[$remove]) ? $review->finished($courseId, $remove) : null;
         $sections = array();
         $field    = array();
         foreach ($course->sections as $section) {
@@ -47,6 +54,10 @@ final class OutlineView
                     'title' => Text::typed($entry->title),
                     'quiz'  => $entry->type === Lesson::QUIZ,
                     'meta'  => self::meta($entry),
+                    'new'   => $staged && !isset($liveIds[$entry->id]),
+                    'edit'  => Routes::url($entry->type === Lesson::QUIZ ? Routes::QUIZ : Routes::LESSON, array('id' => $entry->id)),
+                    'ask'   => $status['immediate'] ? Routes::url(Routes::OUTLINE, array('id' => $courseId, 'remove' => $entry->id)) . '#remove-' . $entry->id : '',
+                    'count' => $remove === $entry->id ? $confirm : null,
                 );
             }
             $quizzes    = count(array_filter($rows, static fn (array $row): bool => $row['quiz']));
@@ -57,7 +68,9 @@ final class OutlineView
         return array(
             'page'       => 'outline',
             'id'         => $courseId,
-            'title'      => Products::find($courseId)['title'] ?? sprintf(__('Course %d', 'lms'), $courseId),
+            'review'     => $status,
+            'cancel'     => Routes::url(Routes::OUTLINE, array('id' => $courseId)),
+            'title'      => $details['title'] ?? sprintf(__('Course %d', 'lms'), $courseId),
             'sections'   => $sections,
             'counts'     => CourseList::countTexts(count($course->lessonIds())),
             'field'      => (string) json_encode($field, JSON_UNESCAPED_UNICODE | JSON_HEX_AMP | JSON_HEX_TAG | JSON_HEX_QUOT | JSON_HEX_APOS),
