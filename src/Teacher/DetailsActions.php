@@ -76,11 +76,11 @@ final class DetailsActions
     {
         FrontPages::noStore();
         $userId = osc_is_web_user_logged_in() ? (int) osc_logged_user_id() : 0;
-        if (\Params::getFiles('dg_files')) {
+        if (\Params::getFiles('dg_files') || \Params::getParamString('publish') !== '') {
             FrontPages::notFound();
         }
         $post   = array();
-        foreach (array('id', 'title', 'category', 'price', 'learn', 'certificate', 'send', 'publish', 'private_copy') as $key) {
+        foreach (array('id', 'title', 'category', 'price', 'learn', 'certificate', 'send', 'private_copy') as $key) {
             $post[$key] = \Params::getParamString($key, false, false, false);
         }
         $post['description'] = \Params::getParamString('description', false, false, false);
@@ -130,7 +130,7 @@ final class DetailsActions
             'photo'       => $photo,
         );
         $by = Editor::teacher($userId, !empty($post['private_copy']));
-        $action = !empty($post['publish']) ? 'publish' : (!empty($post['send']) ? 'send' : 'save');
+        $action = !empty($post['send']) ? 'send' : 'save';
         try {
             $result = $this->details->saveForm($by, $id, $in, $action, $photoError);
         } finally {
@@ -216,7 +216,7 @@ final class DetailsActions
     }
 
     /**
-     * The uploaded photo's path, or '' with a reason when the upload failed. Core checks its type and size later.
+     * The uploaded photo's path, or '' with a reason when the upload failed.
      *
      * @param array<string,mixed> $file
      *
