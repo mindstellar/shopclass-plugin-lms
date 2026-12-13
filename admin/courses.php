@@ -12,6 +12,7 @@
 use mindstellar\lms\Admin\CourseList;
 use mindstellar\lms\Admin\Screens;
 use mindstellar\lms\Admin\Students;
+use mindstellar\lms\Course;
 use mindstellar\lms\Plugin;
 
 if (!defined('ABS_PATH')) {
@@ -29,8 +30,8 @@ $listUrl = osc_route_admin_url(Screens::COURSES);
 $tab     = Params::getParamEnum('tab', CourseList::TABS, 'all');
 $find    = trim(Params::getParamString('q'));
 $adding  = Params::getParamInt('add') === 1;
-$courses = CourseList::all(Plugin::courses());
-$facts   = CourseList::facts(array_map(static fn ($c) => $c->itemId, $courses));
+$courses = CourseList::catalogue();
+$facts   = CourseList::withTeachers($courses);
 $view    = CourseList::view($courses, $facts, $tab, $find, Params::getParamInt('iPage', 1));
 $adding  = $adding || $courses === array();
 
@@ -95,6 +96,7 @@ $chip = static function (string $key, string $label) use ($tab, $find, $view, $b
 osc_admin_toolbar_open();
 osc_admin_filter_chips(array(
     $chip('all', __('All', 'lms')),
+    $chip('waiting', __('Waiting', 'lms')),
     $chip('published', __('Published', 'lms')),
     $chip('hidden', __('Hidden', 'lms')),
     $chip('free', __('Free', 'lms')),
@@ -114,9 +116,9 @@ osc_admin_filter_chips(array(
 <?php
 osc_admin_toolbar_close();
 
-$lessons  = Plugin::lessons();
+$waiting  = $tab === 'waiting';
 $shown    = array_map(static fn (array $row): int => $row['course']->itemId, $view['rows']);
-$students = Students::countsByCourse($shown);
+$students = $waiting ? array() : Students::countsByCourse($shown);
 $images   = CourseList::images($shown);
 $col      = static fn (string $name): string => 'data-col-name="' . osc_esc_html($name) . '"';
 ?>
@@ -125,23 +127,33 @@ $col      = static fn (string $name): string => 'data-col-name="' . osc_esc_html
         <thead>
         <tr>
             <th scope="col"><?php _e('Course', 'lms'); ?></th>
+            <th scope="col"><?php _e('Teacher', 'lms'); ?></th>
+            <?php if ($waiting) { ?>
+            <th scope="col"><?php _e('Submission', 'lms'); ?></th>
+            <th scope="col"><?php _e('Sent (UTC)', 'lms'); ?></th>
+            <th scope="col"><span class="visually-hidden"><?php _e('Review', 'lms'); ?></span></th>
+            <?php } else { ?>
             <th scope="col" class="col-numeric"><?php _e('Lessons', 'lms'); ?></th>
             <th scope="col" class="col-numeric"><?php _e('Students', 'lms'); ?></th>
             <th scope="col" class="col-numeric"><?php _e('Completed', 'lms'); ?></th>
             <th scope="col" class="col-numeric"><?php _e('Price', 'lms'); ?></th>
             <th scope="col"><?php _e('Certificate', 'lms'); ?></th>
             <th scope="col"><?php _e('Status', 'lms'); ?></th>
+            <?php } ?>
         </tr>
         </thead>
         <tbody>
         <?php if ($view['rows'] === array()) {
-            osc_admin_table_empty(7, array('title' => __('No course matches', 'lms'), 'text' => __('Try another tab, title or teacher.', 'lms')));
+            osc_admin_table_empty($waiting ? 5 : 8, $waiting && $find === ''
+                ? array('title' => __('No courses waiting for review', 'lms'))
+                : array('title' => __('No course matches', 'lms'), 'text' => __('Try another tab, title or teacher.', 'lms')));
         }
         foreach ($view['rows'] as $row) {
             $course = $row['course'];
             $fact   = $row['fact'];
             $id     = $course->itemId;
-            $counts = $course->counts($lessons->many($course->lessonIds()));
+            $pending = $course->state === Course::WAITING;
+            $review = osc_route_admin_url(Screens::REVIEW, array('course' => $id));
             $edit   = osc_route_admin_url(Screens::COURSE, array('course' => $id));
             $live   = $fact !== null && $fact['live']; ?>
             <tr class="<?php echo $live ? 'status-active' : 'status-inactive'; ?>">
@@ -149,17 +161,35 @@ $col      = static fn (string $name): string => 'data-col-name="' . osc_esc_html
                     <div class="lms-course-cell">
                     <span class="lms-course-thumb" aria-hidden="true"><?php if (($images[$id] ?? '') !== '') { ?><img src="<?php echo osc_esc_html($images[$id]); ?>" alt="" loading="lazy" width="64" height="40"><?php } ?></span>
                     <div class="lms-course-text">
-                    <strong><a href="<?php echo osc_esc_html($edit); ?>"><?php echo osc_esc_html($fact['title'] ?? sprintf(__('Product %d', 'lms'), $id)); ?></a></strong>
-                    <?php if ($course->teacher !== '') { ?><small class="text-muted"><?php echo osc_esc_html($course->teacher); ?></small><?php } ?>
+                    <strong><a href="<?php echo osc_esc_html($pending ? $review : $edit); ?>"><?php echo osc_esc_html($fact['title'] ?? sprintf(__('Product %d', 'lms'), $id)); ?></a></strong>
+                    <?php if ($pending && $course->published) { ?>
+                        <small class="text-muted"><?php _e('Students see the approved version.', 'lms'); ?></small>
+                    <?php } ?>
                     <div class="actions"><ul>
+                    <?php if ($pending) { ?>
+                        <li><a href="<?php echo osc_esc_html($review); ?>"><?php _e('Review', 'lms'); ?></a></li>
+                        <li><a href="<?php echo osc_esc_html(osc_route_admin_url(Screens::PREVIEW, array('course' => $id))); ?>"><?php _e('Open preview', 'lms'); ?></a></li>
+                    <?php } else { ?>
                         <li><a href="<?php echo osc_esc_html($edit); ?>"><?php _e('Edit outline', 'lms'); ?></a></li>
                         <li><a href="<?php echo osc_esc_html(osc_route_admin_url(Screens::STUDENTS, array('course' => $id))); ?>"><?php _e('Students', 'lms'); ?></a></li>
                         <li><a href="<?php echo osc_esc_html(osc_item_admin_edit_url($id)); ?>"><?php _e('Edit product', 'lms'); ?></a></li>
                         <li><a href="<?php echo osc_esc_html(osc_item_url_ns($id)); ?>" target="_blank" rel="noopener"><?php _e('View', 'lms'); ?></a></li>
+                    <?php } ?>
                     </ul></div>
                     </div>
                     </div>
                 </td>
+                <td class="lms-course-teacher" <?php echo $col(__('Teacher', 'lms')); ?>>
+                    <?php if (isset($fact['owner'])) { ?>
+                        <a href="<?php echo osc_esc_html(osc_admin_base_url(true) . '?page=users&action=edit&id=' . $fact['owner']); ?>"><?php echo osc_esc_html($fact['teacher']); ?></a>
+                    <?php } else { ?><span><?php echo osc_esc_html($course->teacher !== '' ? $course->teacher : '—'); ?></span><?php } ?>
+                </td>
+                <?php if ($waiting) { ?>
+                    <td <?php echo $col(__('Submission', 'lms')); ?>><span class="lms-flag"><?php echo osc_esc_html($course->published ? __('Changes', 'lms') : __('New course', 'lms')); ?></span></td>
+                    <td <?php echo $col(__('Sent (UTC)', 'lms')); ?>><?php echo osc_esc_html(substr($course->submittedAt, 0, 16)); ?></td>
+                    <td><a class="btn btn-sm btn-submit" href="<?php echo osc_esc_html($review); ?>"><?php _e('Review', 'lms'); ?></a></td>
+                <?php } else {
+                    $counts = $course->counts(Plugin::lessons()->many($course->lessonIds())); ?>
                 <td <?php echo $col(__('Lessons', 'lms')); ?> class="col-numeric"><?php
                     echo osc_esc_html(CourseList::contentText($counts['lessons'], $counts['quizzes'])); ?></td>
                 <td <?php echo $col(__('Students', 'lms')); ?> class="col-numeric"><?php echo (int) ($students[$id]['students'] ?? 0); ?></td>
@@ -173,7 +203,19 @@ $col      = static fn (string $name): string => 'data-col-name="' . osc_esc_html
                         echo '—';
                     } ?></td>
                 <td <?php echo $col(__('Certificate', 'lms')); ?>><?php echo osc_esc_html($course->certificate ? __('On', 'lms') : __('Off', 'lms')); ?></td>
-                <td <?php echo $col(__('Status', 'lms')); ?>><?php osc_admin_status($live ? 'active' : 'inactive', $live ? __('Published', 'lms') : __('Hidden', 'lms')); ?></td>
+                <td <?php echo $col(__('Status', 'lms')); ?>><?php osc_admin_status($live ? 'active' : 'inactive', $live ? __('Published', 'lms') : __('Hidden', 'lms')); ?>
+                    <?php if ($pending) { ?><span class="lms-flag is-drip"><?php _e('Waiting', 'lms'); ?></span><?php } ?>
+                    <?php if ($course->editedAt !== '') { ?>
+                        <small class="d-block text-muted"><?php echo osc_esc_html(sprintf(__('Edited %s UTC', 'lms'), substr($course->editedAt, 0, 16))); ?></small>
+                    <?php } ?>
+                    <?php if ($live && $course->state === Course::LIVE) { ?>
+                        <form method="post" action="<?php echo osc_esc_html($review); ?>">
+                            <input type="hidden" name="course" value="<?php echo $id; ?>">
+                            <button class="btn btn-sm btn-dim" name="lms_do" value="unpublish"><?php _e('Unpublish', 'lms'); ?></button>
+                        </form>
+                    <?php } ?>
+                </td>
+                <?php } ?>
             </tr>
         <?php } ?>
         </tbody>

@@ -15,6 +15,9 @@ namespace mindstellar\lms\Admin;
 
 use mindstellar\lms\Course;
 use mindstellar\lms\Courses;
+use mindstellar\lms\CourseReview;
+use mindstellar\lms\Teacher\DbItemStore;
+use mindstellar\user\UserStore;
 use mindstellar\lms\Plugin;
 use mindstellar\lms\Products;
 use mindstellar\lms\Text;
@@ -28,7 +31,7 @@ final class CourseList
 {
     public const PER_PAGE = 20;
 
-    public const TABS = array('all', 'published', 'hidden', 'free');
+    public const TABS = array('all', 'waiting', 'published', 'hidden', 'free');
 
     /** The most products the Add a course list shows. */
     public const PICK = 100;
@@ -98,8 +101,49 @@ final class CourseList
         return $out;
     }
 
+    /** Include older submissions even when the catalogue exceeds the scan limit. */
+    public static function catalogue(): array
+    {
+        $courses = self::all(Plugin::courses());
+        if (count($courses) < self::SCAN) {
+            return $courses;
+        }
+        $seen = array_column($courses, 'itemId');
+        $after = null;
+        do {
+            $page = Plugin::store()->page(CourseReview::GROUP, 100, $after);
+            $extra = array_diff(array_column($page, 'key'), $seen);
+            foreach (Plugin::store()->getMany(Course::GROUP, $extra) as $id => $value) {
+                $course = Course::fromArray((int) $id, $value);
+                if ($course !== null) {
+                    $courses[] = $course;
+                }
+            }
+            $after = $page[99]['key'] ?? null;
+        } while ($after !== null);
+
+        return $courses;
+    }
+
+    /** Read teacher account names in batches. Admin courses keep their free-text byline. */
+    public static function withTeachers(array $courses): array
+    {
+        $facts = self::facts(array_column($courses, 'itemId'));
+        $owned = array_filter($courses, static fn (Course $c): bool => $c->state !== '');
+        $items = (new DbItemStore())->facts(array_column($owned, 'itemId'));
+        $names = UserStore::displayNames(array_column($items, 'owner'));
+        foreach ($items as $id => $item) {
+            if (isset($facts[$id], $names[$item['owner']])) {
+                $facts[$id]['owner'] = $item['owner'];
+                $facts[$id]['teacher'] = $names[$item['owner']];
+            }
+        }
+
+        return $facts;
+    }
+
     /**
-     * The rows for one tab and page, newest product first, and the count of each tab.
+     * Waiting submissions come first by time sent. The other tabs show the newest product first.
      *
      * @param Course[]                                                   $courses
      * @param array<int,array{title:string,price:?int,currency:string,live:bool}> $facts by product id
@@ -110,21 +154,26 @@ final class CourseList
     {
         $tab  = in_array($tab, self::TABS, true) ? $tab : 'all';
         $find = trim($find);
-        usort($courses, static fn (Course $a, Course $b): int => $b->itemId <=> $a->itemId);
+        usort($courses, static fn (Course $a, Course $b): int => $tab === 'waiting'
+            ? $a->submittedAt <=> $b->submittedAt ?: $a->itemId <=> $b->itemId
+            : $b->itemId <=> $a->itemId);
 
-        $counts = array('all' => 0, 'published' => 0, 'hidden' => 0, 'free' => 0);
+        $counts = array('all' => 0, 'waiting' => 0, 'published' => 0, 'hidden' => 0, 'free' => 0);
         $kept   = array();
         foreach ($courses as $course) {
             $fact = $facts[$course->itemId] ?? null;
-            if ($find !== '' && mb_stripos($fact['title'] ?? '', $find) === false && mb_stripos(Text::typed($course->teacher), $find) === false) {
+            if ($find !== '' && mb_stripos($fact['title'] ?? '', $find) === false && mb_stripos(Text::typed($fact['teacher'] ?? $course->teacher), $find) === false) {
                 continue;
             }
             $live = $fact !== null && $fact['live'];
             $counts['all']++;
+            $waiting = $course->state === Course::WAITING;
+            $counts['waiting'] += $waiting ? 1 : 0;
             $counts[$live ? 'published' : 'hidden']++;
             $free = ($fact['price'] ?? null) === 0;
             $counts['free'] += $free ? 1 : 0;
             $in = match ($tab) {
+                'waiting' => $waiting,
                 'published' => $live,
                 'hidden'    => !$live,
                 'free'      => $free,

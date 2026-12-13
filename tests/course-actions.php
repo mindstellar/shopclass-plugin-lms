@@ -285,7 +285,7 @@ $courses = array($mk(10), $mk(11), $mk(12));
 $facts   = CourseList::facts(array(10, 11, 12));
 $v       = CourseList::view($courses, $facts, 'all', '', 1);
 pin('every course is listed, newest product first', array(12, 11, 10), array_map(static fn ($r) => $r['course']->itemId, $v['rows']));
-pin('the tab counts', array('all' => 3, 'published' => 2, 'hidden' => 1, 'free' => 1), $v['counts']);
+pin('the tab counts', array('all' => 3, 'waiting' => 0, 'published' => 2, 'hidden' => 1, 'free' => 1), $v['counts']);
 pin('Hidden shows the hidden product', array(12), array_map(static fn ($r) => $r['course']->itemId, CourseList::view($courses, $facts, 'hidden', '', 1)['rows']));
 pin('Free shows the course whose product price is 0', array(10), array_map(static fn ($r) => $r['course']->itemId, CourseList::view($courses, $facts, 'free', '', 1)['rows']));
 pin('an unknown tab is All', 3, CourseList::view($courses, $facts, 'zzz', '', 1)['total']);

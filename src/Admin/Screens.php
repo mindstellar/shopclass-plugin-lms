@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace mindstellar\lms\Admin;
 
+use mindstellar\lms\CourseReview;
 use mindstellar\lms\Plugin;
 use Params;
 
@@ -23,6 +24,10 @@ use Params;
 final class Screens
 {
     public const COURSES = 'lms-courses';
+
+    public const REVIEW = 'lms-review';
+
+    public const PREVIEW = 'lms-preview';
 
     public const COURSE = 'lms-course';
 
@@ -49,7 +54,7 @@ final class Screens
             self::COURSES,
             'administrator',
             null,
-            array(osc_route_admin_url(self::COURSE), osc_route_admin_url(self::LESSON), osc_route_admin_url(self::QUIZ))
+            array(osc_route_admin_url(self::COURSE), osc_route_admin_url(self::LESSON), osc_route_admin_url(self::QUIZ), osc_route_admin_url(self::REVIEW), osc_route_admin_url(self::PREVIEW))
         );
         osc_add_admin_submenu_page('plugins', __('Students', 'lms'), osc_route_admin_url(self::STUDENTS), self::STUDENTS, 'administrator');
         osc_add_admin_submenu_page('plugins', __('Settings', 'lms'), osc_settings_page_url(Plugin::PAGE), 'settings-page-' . Plugin::PAGE, 'administrator');
@@ -65,6 +70,8 @@ final class Screens
                 echo '<p>' . osc_esc_html(__('A course is a product with sections, lessons and quizzes. Add a course, then build its outline.', 'lms')) . '</p>';
             },
         ));
+        osc_admin_plugin_page(self::REVIEW, array('title' => __('Review a course', 'lms')));
+        osc_admin_plugin_page(self::PREVIEW, array('title' => __('Review preview', 'lms')));
         osc_admin_plugin_page(self::COURSE, array(
             'title' => self::courseName(),
             'help'  => static function () {
@@ -100,24 +107,52 @@ final class Screens
     public static function handlePost(): void
     {
         $route = Params::getParamString('route');
-        if (!in_array($route, array(self::COURSES, self::COURSE, self::LESSON, self::QUIZ, self::STUDENTS), true)
+        if (!in_array($route, array(self::COURSES, self::COURSE, self::REVIEW, self::LESSON, self::QUIZ, self::STUDENTS), true)
             || Params::getServerParam('REQUEST_METHOD') !== 'POST'
             || Params::getParamString(self::DO) === ''
         ) {
             return;
         }
         osc_csrf_check();
-        if (!self::allowed()) {
+        if (!self::allowed() || ($route === self::REVIEW && (int) osc_logged_admin_id() < 1)) {
             osc_add_flash_error_message(__('Only an administrator can manage courses and students.', 'lms'), 'admin');
             osc_redirect_to(osc_admin_base_url(true));
+
+            return;
         }
         $do = Params::getParamString(self::DO);
-        if ($route === self::STUDENTS) {
+        if ($route === self::REVIEW) {
+            self::review($do);
+        } elseif ($route === self::STUDENTS) {
             StudentActions::handle($do);
         } elseif ($route === self::COURSES || $route === self::COURSE) {
             CourseActions::handle($do);
         } else {
             ContentActions::handle($do);
         }
+    }
+
+    private static function review(string $do): void
+    {
+        $id = Params::getParamInt('course');
+        $admin = (int) osc_logged_admin_id();
+        $at = Params::getParamString('submitted_at');
+        $review = CourseReview::real();
+        $result = match ($do) {
+            'approve' => $review->approve($id, $admin, $at),
+            'refuse' => $review->refuse($id, $admin, Params::getParamString('note', false, false, false), $at),
+            'unpublish' => $review->unpublish($id, $admin),
+            default => null,
+        };
+        if ($result === null) {
+            return;
+        }
+        if ($result->ok) {
+            osc_add_flash_ok_message($result->message, 'admin');
+        } else {
+            osc_add_flash_error_message($result->message, 'admin');
+        }
+        $args = $do === 'unpublish' ? array() : array('tab' => 'waiting');
+        osc_redirect_to(osc_route_admin_url(self::COURSES, $args));
     }
 }
