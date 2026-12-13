@@ -27,18 +27,25 @@ final class ContentActions
 {
     private const KEPT = 'lms_teach_content';
 
-    /** @return array<string,mixed>|null */
-    public static function form(string $route, int $id, int $userId, TeacherPolicy $policy): ?array
+    /** @return array{kind:string,to?:string,view?:array<string,mixed>} */
+    public static function resolve(string $route, int $id, int $userId, TeacherPolicy $policy): array
     {
         $review = CourseReview::real();
         $lesson = $review->lesson($id);
         $type   = $route === Routes::QUIZ ? Lesson::QUIZ : Lesson::LESSON;
-        if ($lesson === null || $lesson->type !== $type || $policy->verdict($userId, $lesson->course) !== TeacherPolicy::EDIT) {
-            return null;
+        if ($lesson === null || $lesson->type !== $type) {
+            return array('kind' => 'not_found');
+        }
+        $verdict = $policy->verdict($userId, $lesson->course);
+        if ($verdict === TeacherPolicy::WAITING) {
+            return array('kind' => 'redirect', 'to' => Routes::url(Routes::OUTLINE, array('id' => $lesson->course)));
+        }
+        if ($verdict !== TeacherPolicy::EDIT) {
+            return array('kind' => 'not_found');
         }
         $course = $review->course($lesson->course);
         if ($course === null) {
-            return null;
+            return array('kind' => 'not_found');
         }
 
         $session = \Session::getInstance();
@@ -58,7 +65,7 @@ final class ContentActions
             ? ($review->details($course->itemId)['title'] ?? '')
             : (ListingStore::titles(array($course->itemId))[$course->itemId] ?? '');
 
-        return array(
+        $view = array(
             'page'      => $type,
             'id'        => $id,
             'course'    => $course->itemId,
@@ -71,6 +78,8 @@ final class ContentActions
             'config'    => $type === Lesson::QUIZ ? LessonForm::quizConfig($lesson, $retry) : null,
             'errors'    => $kept['errors'] ?? array(),
         );
+
+        return array('kind' => 'show', 'view' => $view);
     }
 
     /** The stored lesson decides the course. LessonEditor checks ownership and role again at save time. */
