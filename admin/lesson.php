@@ -38,17 +38,7 @@ if ($found === null) {
 [$lesson, $course] = $found;
 $outline = osc_route_admin_url(Screens::COURSE, array('course' => $course->itemId));
 $retry   = Screens::$retry['post'] ?? null;
-$value   = $retry !== null ? LessonForm::shown($retry) : array(
-    'title'   => $lesson->title,
-    'body'    => $lesson->body,
-    'video'   => $lesson->video === null ? '' : ($lesson->video['provider'] === 'vimeo'
-        ? 'https://vimeo.com/' . $lesson->video['id']
-        : 'https://www.youtube.com/watch?v=' . $lesson->video['id']),
-    'length'  => LessonForm::showSeconds($lesson->seconds),
-    'drip'    => (string) $lesson->drip,
-    'preview' => $lesson->preview ? '1' : '',
-    'files'   => $lesson->files,
-);
+$value   = LessonForm::values($lesson, $retry);
 $v     = static fn (string $key): string => (string) ($value[$key] ?? '');
 $where = ContentActions::whereIn($course, $lesson);
 
