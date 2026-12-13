@@ -117,7 +117,7 @@ final class CourseNotices
                 if (!$approved) {
                     $body .= '<blockquote>' . nl2br(osc_esc_html($note)) . '</blockquote>';
                 }
-                $url = Routes::url(Routes::COURSE, array('id' => $id));
+                $url = $approved ? osc_item_url_ns($id, $locale) : Routes::url(Routes::COURSE, array('id' => $id));
                 Mailer::send(array(
                     'from'    => CoreEmails::fromAddress(),
                     'to'      => $row['s_email'],
