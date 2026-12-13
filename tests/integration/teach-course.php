@@ -24,7 +24,8 @@ register_shutdown_function(static function () use ($lmsPlugins, $lmsUploads): vo
     exec('rm -rf ' . escapeshellarg($lmsUploads));
 });
 define('PLUGINS_PATH', $lmsPlugins);
-define('UPLOADS_PATH', $lmsUploads . 'uploads/');
+define('CONTENT_PATH', $lmsUploads);
+define('UPLOADS_PATH', CONTENT_PATH . 'uploads/');
 
 require_once __DIR__ . '/lib/boot.php';
 require_once __DIR__ . '/lib/teacher-kit.php';
@@ -224,9 +225,11 @@ $r = teachc($tess, Routes::COURSE_SAVE, '', 'POST', true, $changed, $cover, [], 
 pin('the shop still shows the approved title', [302, 'Sourdough'], [$r['status'], $text($live)['s_title']]);
 $draft = static fn (): array => (new KvStore())->get('lms_draft', 'c' . $live) ?? [];
 $key = $draft()['product']['cover'] ?? '';
-check('only a relative cover path is stored', str_starts_with($key, '.lms-covers/') && is_file(UPLOADS_PATH . $key));
+$private = osc_plugin_data_path('lms');
+check('only the file name is stored', $key !== '' && basename($key) === $key);
+check('pending covers are in private plugin data', is_file($private . $key) && !file_exists(UPLOADS_PATH . $key));
 pin('a stored key is restricted to its course', null, DraftCover::path($taraC, $key));
-pin('a stored key cannot point outside the cover folder', null, DraftCover::path($live, '.lms-covers/../' . basename($key)));
+pin('a stored key cannot point outside the cover folder', null, DraftCover::path($live, '../' . $key));
 check('the draft holds no image bytes', strlen(json_encode($draft())) < 2048 && (new KvStore())->get('lms_draft', 'p' . $live) === null);
 $image = lms_cover_request($live, $tess);
 pin('the teacher receives the original cover', [200, $digest], [$image['status'], $image['body']]);
@@ -234,10 +237,17 @@ check('the image is never cached', in_array('Cache-Control: private, no-store', 
 pin('a guest cannot see the cover', 404, lms_cover_request($live, 0)['status']);
 pin('another teacher cannot see the cover', 404, lms_cover_request($live, $tara)['status']);
 pin('an admin cannot see an unsent cover', 404, lms_cover_request($live, 0, $boss)['status']);
+$fake = $jpeg();
+file_put_contents($fake['tmp_name'], 'plain text');
+pin('a non-image cannot be stored', null, DraftCover::store($live, $fake['tmp_name']));
+pin('a non-image cannot become a working copy', null, DraftCover::workingCopy($fake['tmp_name']));
+$r = teachc($tess, Routes::COURSE_SAVE, '', 'POST', true, $changed, $fake, [], UPLOADS_PATH);
+check('a fake JPG warns the teacher and keeps the valid cover', in_array('The photo could not be uploaded. Try again.', $r['flash'], true)
+    && ($draft()['product']['cover'] ?? '') === $key);
 teachc($tess, Routes::COURSE_SAVE, '', 'POST', true, $changed, [], [], UPLOADS_PATH);
 pin('saving text keeps the cover', $digest, lms_cover_request($live, $tess)['body']);
 teachc($tess, Routes::COURSE_SAVE, '', 'POST', true, $changed, $jpeg(), [], UPLOADS_PATH);
-check('a replacement removes the previous file', $key !== '' && !file_exists(UPLOADS_PATH . $key));
+check('a replacement removes the previous file', $key !== '' && !file_exists($private . $key));
 $key = $draft()['product']['cover'] ?? '';
 $r = teachc($tess, Routes::COURSE, (string) $live);
 check('the cover stays private', $photos($live) === 0 && str_contains($r['body'], 'lms-teach-cover') && !str_contains($r['body'], 'data:image/')
@@ -246,7 +256,7 @@ check('the teacher sees the new title and can discard it', str_contains($r['body
 $r = teachc($tess, 'lms-teach-review', '', 'POST', true, array('id' => (string) $live, 'do' => 'discard'), [], [], UPLOADS_PATH);
 pin('discard restores the live course', array(302, Course::LIVE), array($r['status'], $course($live)?->state));
 $r = teachc($tess, Routes::COURSE, (string) $live);
-check('discard removes the pending cover', $key !== '' && !file_exists(UPLOADS_PATH . $key) && !str_contains($r['body'], 'lms-teach-cover'));
+check('discard removes the pending cover', $key !== '' && !file_exists($private . $key) && !str_contains($r['body'], 'lms-teach-cover'));
 check('the new title is gone', str_contains($r['body'], 'Sourdough') && !str_contains($r['body'], 'New title'));
 
 harness_section('review a cover');
@@ -276,7 +286,7 @@ pin('a moderator cannot preview the submitted cover', 404, lms_cover_request($ph
 pin('the owner can preview while waiting', $digest, lms_cover_request($photoCourse, $tess)['body']);
 $result = CourseReview::real()->approve($photoCourse, $boss, $submitted->submittedAt);
 pin('approval applies the cover to the product', [true, 1], [$result->ok, $photos($photoCourse)]);
-check('approval removes the private file', $pending !== '' && !file_exists(UPLOADS_PATH . $pending));
+check('approval removes the private file', $pending !== '' && !file_exists($private . $pending));
 pin('the preview closes', 404, lms_cover_request($photoCourse, 0, $boss)['status']);
 
 harness_section('a refused draft stays private when the setting changes');
@@ -322,14 +332,21 @@ pin('a stale draft save cannot publish', 'Sourdough for beginners', $text($live)
 teachc($tess, Routes::COURSE_SAVE, '', 'POST', true, $fields(['id' => (string) $live, 'title' => 'Unexpected files']), ['dg_files' => ['error' => [UPLOAD_ERR_OK]]]);
 pin('only a cover photo may accompany the form', 'Sourdough for beginners', $text($live)['s_title']);
 
-harness_section('removing cover files');
+harness_section('private cover files');
 $source = $jpeg()['tmp_name'];
+$working = DraftCover::workingCopy($source);
+check('working copies are in private plugin data', $working !== null && dirname($working) . '/' === $private && is_file($working));
+if ($working !== null) {
+    unlink($working);
+}
 $cover = DraftCover::store($live, $source);
-$other = UPLOADS_PATH . '.lms-covers/' . $live . '-' . bin2hex(random_bytes(16)) . '.image';
+$other = $private . 'cover-' . $live . '-' . bin2hex(random_bytes(16)) . '.image';
 symlink($source, $other);
-pin('a stored symlink is never read', null, DraftCover::path($live, '.lms-covers/' . basename($other)));
+pin('a stored symlink is never read', null, DraftCover::path($live, basename($other)));
+$unrelated = $private . 'other.image';
+file_put_contents($unrelated, 'keep');
 Plugin::uninstall();
-check('uninstall removes pending covers only', $cover !== null && !file_exists(UPLOADS_PATH . $cover) && is_link($other) && is_file($source));
+check('uninstall removes pending covers only', $cover !== null && !file_exists($private . $cover) && is_link($other) && is_file($source) && is_file($unrelated));
 unlink($other);
 
 exit(harness_result());

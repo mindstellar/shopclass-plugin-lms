@@ -18,13 +18,12 @@ use mindstellar\lms\Admin\Screens;
 use mindstellar\lms\Front\Pages;
 use mindstellar\lms\Teacher\Routes;
 use mindstellar\lms\Teacher\TeacherPolicy;
-use mindstellar\utility\FileSystem;
 use mindstellar\storage\UploadMimes;
 
 /** Private photos are stored under random names. Only the preview route sends them to a browser. */
 final class DraftCover
 {
-    private const DIRECTORY = '.lms-covers/';
+    private const FILE_PATTERN = '/^cover-([0-9]+)-[0-9a-f]{32}\.image$/D';
     private const ROUTE = 'lms-teach-cover';
 
     public static function register(): void
@@ -70,15 +69,17 @@ final class DraftCover
     /** The listing service writes image variants beside its input file and consumes that input. */
     public static function workingCopy(string $source): ?string
     {
-        $key = self::copy($source, 0);
-
-        return $key === null ? null : UPLOADS_PATH . $key;
+        return self::copy($source, 0);
     }
 
     public static function store(int $id, string $source): ?string
     {
-        $key = self::copy($source, $id);
-        if ($key !== null && Db::inTransaction()) {
+        $path = self::copy($source, $id);
+        if ($path === null) {
+            return null;
+        }
+        $key = basename($path);
+        if (Db::inTransaction()) {
             // If the surrounding transaction rolls back, no draft will point at this file.
             $committed = false;
             Db::afterCommit(static function () use (&$committed): void {
@@ -94,42 +95,48 @@ final class DraftCover
         return $key;
     }
 
+    private static function directory(): ?string
+    {
+        if (!defined('CONTENT_PATH') || CONTENT_PATH === '') {
+            return null;
+        }
+        $dir = osc_plugin_data_path(Plugin::FOLDER);
+
+        return $dir !== '' && !is_link(rtrim($dir, '/')) ? $dir : null;
+    }
+
     private static function copy(string $source, int $id): ?string
     {
-        if (!defined('UPLOADS_PATH') || UPLOADS_PATH === '') {
+        if (is_link($source) || !UploadMimes::isAllowedImage($source)) {
             return null;
         }
-        $dir = UPLOADS_PATH . self::DIRECTORY;
-        if (is_link(rtrim($dir, '/')) || (!is_dir($dir) && !@mkdir($dir, 0700) && !is_dir($dir))) {
+        $dir = self::directory();
+        if ($dir === null) {
             return null;
         }
-        if (is_link($dir . '.htaccess') || is_link($dir . 'index.php')) {
-            return null;
-        }
-        FileSystem::protectFolder($dir);
-        if (!is_file($dir . '.htaccess') || !filesize($dir . '.htaccess')) {
-            return null;
-        }
-        $key = self::DIRECTORY . $id . '-' . bin2hex(random_bytes(16)) . '.image';
-        if (!@copy($source, UPLOADS_PATH . $key)) {
-            self::remove($id, $key);
+        $path = $dir . 'cover-' . $id . '-' . bin2hex(random_bytes(16)) . '.image';
+        if (!@copy($source, $path)) {
+            @unlink($path);
 
             return null;
         }
 
-        return $key;
+        return $path;
     }
 
     /** A stored path can only select a file under this course's prefix. */
     public static function path(int $id, string $key): ?string
     {
-        if (!defined('UPLOADS_PATH') || UPLOADS_PATH === '' || !str_starts_with($key, self::DIRECTORY)
-            || !preg_match('/^' . $id . '-[0-9a-f]{32}\.image$/D', substr($key, strlen(self::DIRECTORY)))) {
+        if (!preg_match(self::FILE_PATTERN, $key, $match) || $match[1] !== (string) $id) {
             return null;
         }
-        $path = UPLOADS_PATH . $key;
+        $dir = self::directory();
+        if ($dir === null) {
+            return null;
+        }
+        $path = $dir . $key;
 
-        return !is_link(dirname($path)) && !is_link($path) && is_file($path) ? $path : null;
+        return !is_link($path) && is_file($path) ? $path : null;
     }
 
     public static function remove(int $id, string $key): void
@@ -142,23 +149,14 @@ final class DraftCover
 
     public static function uninstall(): void
     {
-        if (!defined('UPLOADS_PATH') || UPLOADS_PATH === '') {
-            return;
-        }
-        $dir = rtrim(UPLOADS_PATH . self::DIRECTORY, '/');
-        if (is_link($dir) || !is_dir($dir) || !is_readable($dir)) {
+        $dir = self::directory();
+        if ($dir === null || !is_readable($dir)) {
             return;
         }
         foreach (new \DirectoryIterator($dir) as $file) {
-            if (!$file->isLink() && $file->isFile() && preg_match('/^[0-9]+-[0-9a-f]{32}\.image$/D', $file->getFilename())) {
+            if (!$file->isLink() && $file->isFile() && preg_match(self::FILE_PATTERN, $file->getFilename())) {
                 @unlink($file->getPathname());
             }
-        }
-        if (scandir($dir) === ['.', '..', '.htaccess', 'index.php']
-            && !is_link($dir . '/.htaccess') && !is_link($dir . '/index.php')) {
-            @unlink($dir . '/index.php');
-            @unlink($dir . '/.htaccess');
-            @rmdir($dir);
         }
     }
 }
