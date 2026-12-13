@@ -2,7 +2,12 @@
 
 ## 1.0.0-beta3
 
+### New
+- Teachers make their own courses in My account: the Teacher role, Teaching, Courses I teach, course details, and the order of sections, lessons and quizzes.
+- Settings, Teachers: the teacher's share and the categories teachers can post in.
+
 ### Changed
+- Needs Shopclass 7.2 or later.
 - A course needs an account at checkout: a guest's cart with a course is refused (Shopclass 7.2 and later).
 
 ## 1.0.0-beta2

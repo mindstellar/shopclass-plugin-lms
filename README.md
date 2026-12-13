@@ -36,6 +36,24 @@ Sell courses from a Shopclass shop. A course is a shop product with sections, le
 - A refund of only part of an order does not take the course away. To take it away, refund the whole order.
 - A course is bought once per student, with a quantity of 1. A cart with only courses asks for no delivery address.
 
+## Teachers
+
+A user who holds the **Teacher** role makes and sells their own courses from **My account**. Choose how people get the role in **Users → Settings → Roles**: only the admin gives it, users ask and the admin approves, or open to everyone.
+
+- **Menu:** a teacher sees **Teaching** and **Courses I teach** in My account. **Teaching** shows live courses, students and drafts.
+- **Course details:** title, description (bold, lists and links), category, price, one photo, what students will learn, a "You get" line and the Certificate switch. Only the title is needed to save. The course is a **Draft**: its product is off and nobody else sees it.
+- **Lessons and quizzes:** sections, lessons and quizzes are added and renamed by typing their titles, and put in order with the arrow buttons or the keyboard. Remove one with its Remove button. Lesson text, video and quiz questions are still edited by the admin.
+- **Going live:** an admin turns the product on in **Products**. That makes the course live. A teacher cannot edit a live course or delete a course.
+- **Own courses only:** a teacher reaches only their own courses. Any other course answers "not found". A course the admin gave to a teacher shows as live and cannot be edited by the teacher.
+- **Role taken away:** the teacher keeps the live courses and sees a closed line on the teacher pages.
+
+In **Plugins → LMS → Settings → Teachers**:
+
+- **Teacher's share:** 0 to 100, default 70.
+- **Categories teachers can post in:** none ticked means every category.
+
+Teacher pages work in any theme. Campus styles them; other themes show the plugin's plain look.
+
 ## Students
 
 Open **Plugins → LMS → Students** and pick a course to see everyone enrolled in it, with their progress, the order and the status. Find a student by name or e-mail.
@@ -125,6 +143,15 @@ The plugin prints its own pages and the course box; a theme places and styles th
 Translations: copy `languages/lms.pot` to `languages/<locale>/messages.po`, translate, and compile to `messages.mo`. Rebuild the template with `php tools/make-pot.php`.
 
 Tests: `./tests/run.sh` (unit; needs core and Digital Goods beside the plugin, or `SHOPCLASS_CORE` and `DIGITAL_GOODS`) and `php tests/integration/<file>.php` (needs core's scratch MySQL).
+
+### Teacher pages
+
+- **Role:** `teacher`, registered with `posts_products`. Course posts are made as that role, so core keeps the description's sanitised HTML.
+- **Routes:** `lms-teach` (`teach/`), `lms-teach-courses` (`teach/courses/`), `lms-teach-course` (`teach/course/{id}/`, id 0 is a new course), `lms-teach-outline` (`teach/course/{id}/outline/`). The two posts are `lms-teach-course-save` and `lms-teach-outline-save`.
+- **Account menu:** items with the classes `opt_lms_teach` and `opt_lms_teach_courses`, added to `user_menu_filter` for teachers only.
+- **Markup:** every teacher page sits in `.lms-t`; its parts use `lms-t-*` classes. The plugin ships a plain look in `assets/teach*.css`; a theme restyles them.
+- **Settings:** preferences `teacher_share` and `teacher_categories` in section `lms`.
+- **Course state:** the `lms_course` value has `state`, `draft` or `live`.
 
 ### Demo data
 
