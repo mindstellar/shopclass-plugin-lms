@@ -27,12 +27,12 @@ final class DbItemStore implements ItemStore
             return array();
         }
         $rows = Db::select(
-            'SELECT pk_i_id, fk_i_user_id, b_enabled, COALESCE(dt_mod_date, dt_pub_date) AS edited FROM ' . DB_TABLE_PREFIX . 't_item WHERE pk_i_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')',
+            'SELECT pk_i_id, fk_i_user_id, b_enabled FROM ' . DB_TABLE_PREFIX . 't_item WHERE pk_i_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')',
             $ids
         );
         $out = array();
         foreach ($rows as $row) {
-            $out[(int) $row['pk_i_id']] = array('owner' => (int) $row['fk_i_user_id'], 'enabled' => (int) $row['b_enabled'] === 1, 'edited' => (string) $row['edited']);
+            $out[(int) $row['pk_i_id']] = array('owner' => (int) $row['fk_i_user_id'], 'enabled' => (int) $row['b_enabled'] === 1);
         }
 
         return $out;

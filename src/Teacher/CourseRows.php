@@ -15,11 +15,12 @@ namespace mindstellar\lms\Teacher;
 
 use mindstellar\currency\CurrencyService;
 use mindstellar\lms\Course;
+use mindstellar\lms\Front\PageData;
 use mindstellar\lms\Plugin;
 use mindstellar\lms\Products;
 
 /**
- * A teacher's courses as the pages draw them. Products, students and dates are read for the whole page at once,
+ * A teacher's courses as the pages draw them. Products and students are read for the whole page at once,
  * so the number of queries does not grow with the number of courses.
  */
 final class CourseRows
@@ -60,6 +61,14 @@ final class CourseRows
     ) {
     }
 
+    /** Review timestamps are stored in UTC. */
+    public static function date(string $utc): string
+    {
+        $stamp = $utc === '' ? false : strtotime($utc . ' UTC');
+
+        return $stamp === false ? '' : PageData::date($stamp, (string) osc_date_format() ?: 'j M Y');
+    }
+
     /** The rows that read core and the site's database. */
     public static function real(?TeacherPolicy $policy = null): self
     {
@@ -68,7 +77,7 @@ final class CourseRows
             new DbItemStore(),
             static fn (array $ids): array => Products::many($ids),
             static fn (array $ids): array => Plugin::enrolmentStore()->countActive($ids),
-            static fn (string $date): string => (string) osc_format_date($date),
+            self::date(...),
             static fn (int $micros, string $code): string => CurrencyService::make()->money($micros, $code)
         );
     }
@@ -107,7 +116,7 @@ final class CourseRows
             $open    = $course->state !== '' && $course->published() === $enabled;
             $state   = $open ? $course->status() : ($live ? self::ROW_ON_SHOP : self::ROW_OFF_SHOP);
             $price   = $product['price'] ?? null;
-            $edited  = max($course->editedAt, (string) ($facts[$id]['edited'] ?? ''));
+            $edited  = $course->published() ? $course->editedAt : '';
             $out[]   = array(
                 'id'      => $id,
                 'title'   => (string) ($product['title'] ?? sprintf(__('Course %d', 'lms'), $id)),

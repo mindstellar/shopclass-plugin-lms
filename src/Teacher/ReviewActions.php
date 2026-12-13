@@ -17,7 +17,6 @@ use mindstellar\lms\Course;
 use mindstellar\lms\CourseReview;
 use mindstellar\lms\Editor;
 use mindstellar\lms\EditResult;
-use mindstellar\lms\Front\PageData;
 use mindstellar\lms\Front\Pages as FrontPages;
 
 final class ReviewActions
@@ -60,7 +59,6 @@ final class ReviewActions
     public static function view(Course $course): array
     {
         $state = $course->status();
-        $sent  = $course->submittedAt === '' ? false : strtotime($course->submittedAt . ' UTC');
 
         return array(
             'id'        => $course->itemId,
@@ -68,7 +66,7 @@ final class ReviewActions
             'label'     => CourseRows::label($state, $course->published()),
             'published' => $course->published(),
             'waiting'   => $state === Course::WAITING,
-            'since'     => $sent === false ? '' : PageData::date($sent, (string) osc_date_format() ?: 'j M Y'),
+            'since'     => CourseRows::date($course->submittedAt),
             'note'      => $course->note,
             'discard'   => $course->canDiscard(),
             'immediate' => $course->published() && CourseReview::real()->targetFor($course) === 'live',

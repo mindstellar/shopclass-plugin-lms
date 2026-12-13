@@ -126,7 +126,7 @@ final class TeacherPolicy
         return false;
     }
 
-    /** @return array{owner:int,enabled:bool,edited:string}|null the product when this user owns it */
+    /** @return array{owner:int,enabled:bool}|null the product when this user owns it */
     private function product(int $userId, int $itemId): ?array
     {
         if ($userId < 1 || $itemId < 1) {

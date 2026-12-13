@@ -14,16 +14,16 @@ declare(strict_types=1);
 namespace mindstellar\lms\Teacher;
 
 /**
- * The product rows the teacher pages read: who owns a product, whether it is on the shop and when it was last edited.
+ * The product rows the teacher pages read: who owns each product and whether it is enabled.
  */
 interface ItemStore
 {
     /**
-     * The products that exist among $ids, by id. owner is 0 for none; edited is the stored date.
+     * The products that exist among $ids, by id. owner is 0 for none.
      *
      * @param int[] $ids
      *
-     * @return array<int,array{owner:int,enabled:bool,edited:string}>
+     * @return array<int,array{owner:int,enabled:bool}>
      */
     public function facts(array $ids): array;
 
