@@ -5,14 +5,13 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-/** TeacherPolicy with stand-in role and owner lookups, Editor, and a draft going live when its product is enabled. */
+/** TeacherPolicy with stand-in role and owner lookups, Editor, and waiting courses. */
 
 require __DIR__ . '/lib/bootstrap.php';
 
 use mindstellar\lms\Course;
 use mindstellar\lms\Editor;
 use mindstellar\lms\Plugin;
-use mindstellar\lms\Teacher\Role;
 use mindstellar\lms\Teacher\TeacherPolicy;
 
 const TESS = 7;
@@ -115,13 +114,7 @@ pin('admin', array(true, 0), array(Editor::admin()->isAdmin(), Editor::admin()->
 pin('teacher', array(false, TESS), array(Editor::teacher(TESS)->isAdmin(), Editor::teacher(TESS)->userId()));
 pin('a teacher editor of user 0 is no admin', array(false, 0), array(Editor::teacher(0)->isAdmin(), Editor::teacher(0)->userId()));
 
-harness_section('the product is enabled');
-$before = $store->rows;
-Role::onItemEnabled(12);
-Role::onItemEnabled(11);
-Role::onItemEnabled(40);
-Role::onItemEnabled('31');
-pin('admin courses, approved courses and ordinary products are unchanged', $before, $store->rows);
+harness_section('a submission is locked');
 foreach ([false, true] as $published) {
     $pending = $course($published ? 11 : 10);
     $pending->state = Course::WAITING;

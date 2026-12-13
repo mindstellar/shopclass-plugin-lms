@@ -13,8 +13,7 @@ declare(strict_types=1);
 
 namespace mindstellar\lms\Teacher;
 
-use mindstellar\listing\ListingService;
-use mindstellar\lms\Course;
+use mindstellar\listing\event\ListingEnabling;
 use mindstellar\lms\Plugin;
 
 /**
@@ -43,12 +42,11 @@ final class Role
     }
 
     /** A bulk product action cannot approve a teacher's first submission. */
-    public static function onItemEnabled(mixed $itemId): void
+    public static function beforeEnable(ListingEnabling $event): void
     {
-        $id = (int) $itemId;
-        $course = Plugin::courses()->find($id);
+        $course = Plugin::courses()->find($event->itemId());
         if ($course !== null && $course->state !== '' && !$course->published) {
-            (new ListingService())->disable($id);
+            $event->veto(__('Approve the course in LMS → Courses → Waiting before enabling this product.', 'lms'));
         }
     }
 }

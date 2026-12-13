@@ -81,10 +81,10 @@ osc_add_hook('init_admin', array(Plugin::class, 'upgrade'));
 
 osc_add_hook('delete_item', array(Plugin::class, 'onItemDeleted'), 10);
 
-// The teacher role; a teacher's draft goes live when its product is put live.
+// Course approval runs before the shop enables the product.
 CourseNotices::register();
 osc_add_hook('register_user_roles', array(Role::class, 'register'));
-osc_add_hook('enable_item', array(Role::class, 'onItemEnabled'));
+osc_add_hook('item_enable_before', array(Role::class, 'beforeEnable'));
 
 // A user's enrolments go into their personal data export and are removed with the account.
 osc_add_filter('personal_data_export', array(Privacy::class, 'export'));

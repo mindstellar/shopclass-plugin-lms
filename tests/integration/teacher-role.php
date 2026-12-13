@@ -154,7 +154,14 @@ $withOutline = $draft($tessLive);
 $withOutline->sections = array(array('id' => Plugin::store()->nextId(), 'title' => 'Week one', 'items' => array($lesson->id)));
 $withOutline->learn    = array('Feed a starter');
 $courses->save($withOutline);
-check('the enable action runs', (new ListingService())->enable($tessLive));
+$enabled = [];
+osc_add_hook('enable_item', static function ($id) use (&$enabled): void {
+    $enabled[] = (int) $id;
+});
+$reason = null;
+pin('core reports a refused enable', false, (new ListingService())->enable($tessLive, $reason));
+check('the admin is told where to review the course', str_contains((string) $reason, 'LMS'));
+pin('no publication hooks or alerts run', [], $enabled);
 $after = $draft($tessLive);
 pin('the course still needs approval', Course::DRAFT, $after->state);
 pin('and keeps its outline and points', array(array($lesson->id), array('Feed a starter')), array($after->lessonIds(), $after->learn));
@@ -164,6 +171,7 @@ $admin->query("UPDATE {$p}t_item SET b_enabled = 0 WHERE pk_i_id = {$noOwner}");
 scratchdb_forget_cache();
 $before = $courses->find($noOwner)->toArray();
 check('an admin-made course is enabled', (new ListingService())->enable($noOwner));
+pin('an ordinary enable still fires its hook once', [$noOwner], $enabled);
 pin('and its course is unchanged', $before, $courses->find($noOwner)->toArray());
 pin('a draft whose product is still off stays a draft', Course::DRAFT, $draft($tessDraft)->state);
 
