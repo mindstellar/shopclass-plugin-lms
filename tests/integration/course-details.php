@@ -18,9 +18,11 @@ $cdRoot = sys_get_temp_dir() . '/lms-course-details-' . getmypid() . '/';
 register_shutdown_function(static function () use ($cdRoot): void {
     exec('rm -rf ' . escapeshellarg($cdRoot));
 });
+define('CONTENT_PATH', $cdRoot);
 define('UPLOADS_PATH', $cdRoot . 'uploads/');
 
 require_once __DIR__ . '/lib/boot.php';
+require_once __DIR__ . '/lib/route-url.php';
 require_once __DIR__ . '/lib/teacher-kit.php';
 
 use mindstellar\listing\ListingRole;
@@ -134,13 +136,16 @@ pin('the product is disabled and the teacher\'s', array('0', (string) $tess), ar
 pin('the role is recorded', Role::ID, ListingRole::of($id));
 pin('title, description, category, price and currency', array('Bread at home', '<p>Six lessons on flour, water, salt and time.</p>', (string) $cat, (string) (25 * 1000000), 'USD'), array($text($id)['s_title'] ?? '', $text($id)['s_description'] ?? '', $saved['fk_i_category_id'], $saved['i_price'], $saved['fk_c_currency_code']));
 pin('it is for sale once live', true, VariantStore::isBuyable($id));
-pin('one photo', 1, count($photos($id)));
+$privateCover = static fn (): string => (new \mindstellar\lms\DraftStore(Plugin::store()))->cover($id);
+$private = osc_plugin_data_path('lms');
+check('creating a course keeps its photo private', $photos($id) === [] && $privateCover() !== '' && is_file($private . $privateCover()));
+
 $course = $fresh($id);
 pin('the course is a draft with its points and certificate', array(Course::DRAFT, array('Mix a dough', 'Shape a loaf'), true), array($course?->state, $course?->learn, $course?->certificate));
 pin('no admin mail and no approval row', array(0, 0, null, $waiting), array($fired['hook_email_admin_new_item'], $fired['hook_email_item_validation'], ListingApproval::why($id), ListingReviewQuery::waiting()));
 $read = $details->read($as($tess), $id);
 pin('read gives the form back', array('Bread at home', $cat, '25', 'USD', "Mix a dough\nShape a loaf", true, Course::DRAFT, 70), array($read['title'] ?? null, $read['category'] ?? null, $read['price'] ?? null, $read['currency'] ?? null, $read['learn'] ?? null, $read['certificate'] ?? null, $read['state'] ?? null, $read['share'] ?? null));
-check('with the photo\'s address', str_contains((string) ($read['photo'] ?? ''), '_preview.'), (string) ($read['photo'] ?? ''));
+check('with the photo\'s address', str_contains((string) ($read['photo'] ?? ''), 'lms-teach-cover'), (string) ($read['photo'] ?? ''));
 
 harness_section('who may not make one, and what is refused');
 $before = array($items(), $admin->query("SELECT COUNT(*) FROM {$p}t_key_value WHERE s_group = 'lms_course'")->fetch_row()[0]);
@@ -292,25 +297,27 @@ foreach (array(
 pin('a member naming the draft', EditResult::NOT_FOUND, $details->save($as($member), $id, $in())->code);
 
 harness_section('the photo');
-$first = $photos($id);
+$first = $privateCover();
 $again = $details->save($as($tess), $id, $in(array('title' => 'Bread and butter', 'category' => $cooking, 'photo' => $jpeg(800, 600))));
-$now   = $photos($id);
-pin('a second upload leaves one photo, the new one', array(true, 1, false), array($again->ok, count($now), $now === $first));
+check('a replacement removes the old private file', $again->ok && $privateCover() !== $first && !file_exists($private . $first) && !$photos($id));
 Preference::getInstance()->set('numImages@items', '1');
 scratchdb_forget_cache();
 osc_reset_preferences();
-$full = $photos($id);
+$full = $privateCover();
 $details->save($as($tess), $id, $in(array('title' => 'Bread and butter', 'category' => $cooking, 'photo' => $jpeg(640, 480))));
-$after = $photos($id);
-pin('with a limit of one photo it is still replaced', array(1, false), array(count($after), $after === $full));
+$after = $privateCover();
+check('with a limit of one photo it is still replaced', $after !== '' && $after !== $full && !file_exists($private . $full));
 $fake = $details->save($as($tess), $id, $in(array('title' => 'Fake photo', 'category' => $cooking, 'photo' => $fakeJpeg())));
-pin('a PHP file named .jpg is refused with core\'s message and the draft is saved', array(true, 'The file you tried to upload does not have a valid extension', 'Fake photo', $after), array($fake->ok, $fake->errors['photo'] ?? '', $text($id)['s_title'] ?? '', $photos($id)));
+pin('a PHP file named .jpg is refused with core\'s message and the draft is saved', array(true, 'The file you tried to upload does not have a valid extension', 'Fake photo', $after), array($fake->ok, $fake->errors['photo'] ?? '', $text($id)['s_title'] ?? '', $privateCover()));
 Preference::getInstance()->set('maxSizeKb', '1');
 scratchdb_forget_cache();
 osc_reset_preferences();
 $big = $details->save($as($tess), $id, $in(array('title' => 'Big photo', 'category' => $cooking, 'photo' => $jpeg())));
-pin('an oversize file is refused with core\'s message and the draft is saved', array(true, 'One of the files you tried to upload exceeds the maximum size', 'Big photo', $after), array($big->ok, $big->errors['photo'] ?? '', $text($id)['s_title'] ?? '', $photos($id)));
+pin('an oversize file is refused with core\'s message and the draft is saved', array(true, 'One of the files you tried to upload exceeds the maximum size', 'Big photo', $after), array($big->ok, $big->errors['photo'] ?? '', $text($id)['s_title'] ?? '', $privateCover()));
 $newBig = $details->create($as($tess), $in(array('title' => 'New with a big photo', 'photo' => $jpeg())));
 pin('a new draft with an oversize photo is still made, with no photo', array(true, true, array()), array($newBig->ok, isset($newBig->errors['photo']), $photos($newBig->courseId)));
+
+\mindstellar\lms\CourseReview::real()->remove($id);
+check('deleting a never-approved course clears its private photo', $privateCover() === '' && !file_exists($private . $after));
 
 exit(harness_result());

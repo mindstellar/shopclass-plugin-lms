@@ -16,6 +16,7 @@ namespace mindstellar\lms;
 use mindstellar\auth\Actor;
 use mindstellar\currency\Money;
 use mindstellar\database\Db;
+use mindstellar\exception\ConflictException;
 use mindstellar\exception\ForbiddenException;
 use mindstellar\exception\InvalidException;
 use mindstellar\exception\RefusedException;
@@ -39,6 +40,7 @@ final class CourseDetails
 {
     private ?ListingService $listings;
     private Courses $courses;
+    private DraftStore $drafts;
     private CourseReview $review;
 
     public function __construct(
@@ -48,6 +50,7 @@ final class CourseDetails
         ?ListingService $listings = null,
         ?CourseReview $review = null
     ) {
+        $this->drafts = new DraftStore($store);
         $this->courses = new Courses($store);
         $this->review = $review ?? new CourseReview($store, $policy, $settings);
         $this->listings = $listings;
@@ -97,13 +100,16 @@ final class CourseDetails
         [$photo, $photoError] = self::photo($in['photo'] ?? null);
         $actor = self::actor($userId);
         try {
-            $id = $this->listings()->create(ListingInput::fromArray($this->form($in, $photo), $actor, true), $actor)->id();
+            $id = $this->listings()->create(ListingInput::fromArray($this->form($in, null), $actor, true), $actor)->id();
         } catch (\Throwable $e) {
             return self::refusal($e);
         }
 
         try {
             $this->courses->save(new Course($id, !empty($in['certificate']), array(), self::teacherName($userId), Course::learnFromText((string) ($in['learn'] ?? '')), Course::DRAFT));
+            if ($photo !== null) {
+                $photoError = $this->saveCover($id, $photo);
+            }
         } catch (\Throwable $e) {
             $this->listings()->delete($id, self::secret($id), $actor);
 
@@ -142,15 +148,45 @@ final class CourseDetails
                 }
                 $target->setProduct($product);
             } else {
-                $result = $this->writeProduct($itemId, $in, $photo, self::actor($userId));
+                $result = $this->writeProduct($itemId, $in, $course->published() ? $photo : null, self::actor($userId));
                 if (!$result->ok) {
                     return $result;
+                }
+                if (!$course->published() && $photo !== null) {
+                    $photoError = $this->saveCover($itemId, $photo);
                 }
             }
             $message = $target->immediate($course) ? __('The course is updated.', 'lms') : __('The draft is saved.', 'lms');
 
             return new EditResult(true, EditResult::SAVED, $message, $itemId, 0, $photoError);
         });
+    }
+
+    private function saveCover(int $itemId, string $photo): array
+    {
+        return $this->drafts->saveCover($itemId, $photo) ? [] : ['photo' => __('The photo could not be saved.', 'lms')];
+    }
+
+    /** Called after every plugin has allowed first publication, inside the approval transaction. */
+    public function publishCover(int $id, int $adminId): void
+    {
+        $key = $this->drafts->cover($id);
+        if ($key === '') {
+            return;
+        }
+        $source = DraftCover::path($id, $key);
+        $path = $source === null ? null : DraftCover::workingCopy($source);
+        try {
+            $actor = Actor::admin($adminId, Utils::getClientIp());
+            if ($path === null || !(new PhotoService())->add($id, self::photoFiles($path), $actor)) {
+                throw new ConflictException(__('The photo could not be saved.', 'lms'));
+            }
+            $this->drafts->clearProduct($id);
+        } finally {
+            if ($path !== null && is_file($path)) {
+                unlink($path);
+            }
+        }
     }
 
     private static function draftProduct(int $itemId, array $in, ?string $photo): array|EditResult
@@ -420,13 +456,18 @@ final class CourseDetails
         if (!is_string($path) || $path === '' || !ListingForm::asked('photos')) {
             return array(null, array());
         }
-        $files   = array('name' => array(basename($path)), 'type' => array('image/*'), 'tmp_name' => array($path), 'error' => array(UPLOAD_ERR_OK), 'size' => array(is_file($path) ? (int) filesize($path) : 0));
+        $files = self::photoFiles($path);
         $notices = array();
         if (!PhotoService::checkTypes($files, $notices) || !PhotoService::checkSizes($files, $notices)) {
             return array(null, array('photo' => (string) ($notices[0] ?? _m('Image with an incorrect extension.'))));
         }
 
         return array($path, array());
+    }
+
+    private static function photoFiles(string $path): array
+    {
+        return array('name' => array(basename($path)), 'type' => array('image/*'), 'tmp_name' => array($path), 'error' => array(UPLOAD_ERR_OK), 'size' => array(is_file($path) ? (int) filesize($path) : 0));
     }
 
     private static function actor(int $userId): Actor

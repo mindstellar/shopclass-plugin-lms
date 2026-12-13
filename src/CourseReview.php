@@ -361,8 +361,11 @@ final class CourseReview
         $next->submittedAt = $next->note = '';
         $next->editedAt = '';
         $this->courses->save($next);
-        if (!$live->published() && !(new ListingService())->enable($id)) {
-            throw new ConflictException(__('The shop could not enable this course.', 'lms'));
+        if (!$live->published()) {
+            if (!(new ListingService())->enable($id)) {
+                throw new ConflictException(__('The shop could not enable this course.', 'lms'));
+            }
+            $this->courseDetails()->publishCover($id, $adminId);
         }
 
         return EditResult::ok(EditResult::SAVED, __('The course is live.', 'lms'), $id);
@@ -402,6 +405,8 @@ final class CourseReview
         }
         if ($course->hasDraft()) {
             $this->drafts->clear($this->drafts->course($course));
+        } elseif (!$course->published()) {
+            $this->drafts->clearProduct($id);
         }
         if ($course->waiting() && $this->store->delete(self::GROUP, (string) $id)) {
             Db::afterCommit(static fn () => CourseNotices::changed());

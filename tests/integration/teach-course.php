@@ -166,10 +166,13 @@ pin('it is still a draft owned by the teacher', array(Course::DRAFT, $tess), arr
 
 harness_section('the photo');
 $r = teachc($tess, Routes::COURSE_SAVE, '', 'POST', true, $fields(array('id' => (string) $id, 'title' => 'Bread and butter')), $jpeg(), array(), $lmsUploads . 'uploads/');
-pin('a JPG is stored', array(302, 1), array($r['status'], $photos($id)));
+pin('a draft JPG creates no public listing photo', array(302, 0), array($r['status'], $photos($id)));
 check('and the page shows it', str_contains(teachc($tess, Routes::COURSE, (string) $id)['body'], 'data-photo-preview'));
 $r = teachc($tess, Routes::COURSE_SAVE, '', 'POST', true, $fields(array('id' => (string) $id, 'title' => 'Bread and butter')), $jpeg(), array(), $lmsUploads . 'uploads/');
-pin('a second upload leaves one photo', 1, $photos($id));
+pin('a replacement stays private', 0, $photos($id));
+pin('only the owner can see a draft photo', [200, 404, 404], [
+    lms_cover_request($id, $tess)['status'], lms_cover_request($id, $tara)['status'], lms_cover_request($id, 0)['status'],
+]);
 
 harness_section('posts that must be refused');
 $snapshot = static fn (): array => array($items(), $text($id), $text($taraC), $text($live), $text($given), $course($live)?->state, $course($given)?->state);
@@ -216,6 +219,38 @@ teachc($tess, 'lms-teach-review', '', 'POST', false, $withdraw);
 pin('a token is required', 'waiting', $course($id)?->state);
 $r = teachc($tess, 'lms-teach-review', '', 'POST', true, $withdraw);
 pin('the owner takes it back', array(302, Course::DRAFT), array($r['status'], $course($id)?->state));
+
+harness_section('a new cover stays private until first approval');
+$review = CourseReview::real();
+$teacher = \mindstellar\lms\Editor::teacher($tess);
+$pendingKey = (new \mindstellar\lms\DraftStore(Plugin::store()))->cover($id);
+$review->submit($teacher, $id);
+pin('only the reviewing admin sees the submitted photo outside the teacher account', [200, 404],
+    [lms_cover_request($id, 0, $boss)['status'], lms_cover_request($id, 0)['status']]);
+$review->refuse($id, $boss, 'Change the title', $course($id)->submittedAt);
+pin('refusal keeps the photo private', [0, 200, 404], [$photos($id), lms_cover_request($id, $tess)['status'], lms_cover_request($id, 0, $boss)['status']]);
+$review->submit($teacher, $id);
+$stop = static fn (\mindstellar\listing\event\ListingEnabling $event) => $event->veto('Wait');
+$events = \mindstellar\boot\CoreServices::dispatcher();
+$events->listen(\mindstellar\listing\event\ListingEnabling::class, $stop);
+$result = $review->approve($id, $boss, $course($id)->submittedAt);
+$events->remove(\mindstellar\listing\event\ListingEnabling::class, $stop);
+check('a veto leaves no public files', !$result->ok && !$photos($id) && !glob(UPLOADS_PATH . '*/*_preview.*'));
+$privateFile = DraftCover::path($id, $pendingKey);
+if ($privateFile === null || !rename($privateFile, $privateFile . '.bak')) {
+    throw new RuntimeException('Missing private photo fixture');
+}
+try {
+    $result = $review->approve($id, $boss, $course($id)->submittedAt);
+    pin('a missing cover leaves the course waiting and hidden', [false, Course::WAITING, 0, 0],
+        [$result->ok, $course($id)->state, (int) $row($id)['b_enabled'], $photos($id)]);
+} finally {
+    rename($privateFile . '.bak', $privateFile);
+}
+$result = $review->approve($id, $boss, $course($id)->submittedAt, '29');
+pin('first approval publishes exactly one photo', [true, 1, 1], [$result->ok, $photos($id), (int) $row($id)['b_enabled']]);
+check('first approval closes the private preview and removes the file', $pendingKey !== ''
+    && !file_exists(osc_plugin_data_path('lms') . $pendingKey) && lms_cover_request($id, $tess)['status'] === 404);
 
 harness_section('a teacher edits a live course');
 $changed = $fields(['id' => (string) $live, 'title' => 'New title']);

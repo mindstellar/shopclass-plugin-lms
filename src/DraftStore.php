@@ -66,9 +66,31 @@ final class DraftStore
         if (isset($old['cover'])) {
             $product['cover'] ??= $old['cover'];
         }
-        $this->store->set(self::GROUP, self::courseKey($id), ['course' => $course->toArray(), 'product' => $product]);
-        if (isset($old['cover']) && $old['cover'] !== $product['cover']) {
-            Db::afterCommit(static fn () => DraftCover::remove($id, $old['cover']));
+        $this->replace($id, ['course' => $course->toArray(), 'product' => $product], $old['cover'] ?? '');
+    }
+
+    /** Before first approval only the photo needs separate storage. */
+    public function saveCover(int $id, string $source): bool
+    {
+        $key = DraftCover::store($id, $source);
+        if ($key === null) {
+            return false;
+        }
+        try {
+            $this->replace($id, ['product' => ['cover' => $key]], $this->cover($id));
+        } catch (\Throwable $e) {
+            DraftCover::remove($id, $key);
+            throw $e;
+        }
+
+        return true;
+    }
+
+    private function replace(int $id, array $row, string $previous): void
+    {
+        $this->store->set(self::GROUP, self::courseKey($id), $row);
+        if ($previous !== '' && $previous !== $row['product']['cover']) {
+            Db::afterCommit(static fn () => DraftCover::remove($id, $previous));
         }
     }
 
@@ -83,8 +105,10 @@ final class DraftStore
         if ($product === null) {
             return null;
         }
-        $product['price'] = CourseDetails::priceInput($product['priceMicros'] ?? null, Money::decimals());
-        unset($product['priceMicros']);
+        if (array_key_exists('priceMicros', $product)) {
+            $product['price'] = CourseDetails::priceInput($product['priceMicros'], Money::decimals());
+            unset($product['priceMicros']);
+        }
         if (isset($product['cover'])) {
             $product['photo'] = DraftCover::url($itemId);
         }
@@ -128,10 +152,15 @@ final class DraftStore
         foreach ($this->changed($draft) as $lesson) {
             $this->removeLesson($lesson->id);
         }
-        $cover = $this->cover($draft->itemId);
+        $this->clearProduct($draft->itemId);
+    }
+
+    public function clearProduct(int $id): void
+    {
+        $cover = $this->cover($id);
         if ($cover !== '') {
-            Db::afterCommit(static fn () => DraftCover::remove($draft->itemId, $cover));
+            Db::afterCommit(static fn () => DraftCover::remove($id, $cover));
         }
-        $this->store->delete(self::GROUP, self::courseKey($draft->itemId));
+        $this->store->delete(self::GROUP, self::courseKey($id));
     }
 }
