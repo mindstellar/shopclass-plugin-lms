@@ -37,6 +37,7 @@ use mindstellar\lms\Shop\Cart;
 use mindstellar\lms\Shop\Orders;
 use mindstellar\lms\Shop\Receipt;
 use mindstellar\lms\Teacher\Role;
+use mindstellar\lms\Teacher\Routes as TeacherRoutes;
 
 if (!defined('ABS_PATH')) {
     exit('Direct access is not allowed.');
@@ -112,6 +113,9 @@ CourseBox::register();
 ContinueLearning::register();
 Pages::register();
 Actions::register();
+
+// The teacher pages under teach/ and the menu entries of a teacher.
+TeacherRoutes::register(osc_plugin_folder(__FILE__));
 
 if (!function_exists('lms_course_outline')) {
     /**

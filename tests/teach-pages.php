@@ -1,0 +1,200 @@
+<?php
+/*
+ * This file is part of the LMS plugin for Shopclass.
+ * Copyright (c) 2026 Navjot Tomer (Mindstellar) and contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+/** The teacher pages with stand-in role, owner and shop lookups: the menu, who gets which answer, the home numbers and the list. */
+
+require __DIR__ . '/lib/pages-kit.php';
+
+use mindstellar\lms\Course;
+use mindstellar\lms\Plugin;
+use mindstellar\lms\Teacher\CourseRows;
+use mindstellar\lms\Teacher\Pages;
+use mindstellar\lms\Teacher\Routes;
+use mindstellar\lms\Teacher\TeacherPolicy;
+
+const TEACHER_A = 7;
+const TEACHER_B = 8;
+const MEMBER    = 9;
+const FORMER    = 10;
+
+$store = fresh();
+/** @var array<int,int> $owners product id => owner */
+$owners = array();
+$add    = static function (int $id, int $owner, string $state) use (&$owners): void {
+    Plugin::courses()->save(new Course($id, false, array(), '', array(), $state));
+    $owners[$id] = $owner;
+};
+$add(10, TEACHER_A, Course::DRAFT);
+$add(11, TEACHER_A, Course::DRAFT);
+$add(12, TEACHER_A, Course::LIVE);
+$add(20, TEACHER_B, Course::DRAFT);
+$add(30, TEACHER_A, '');
+$add(40, FORMER, Course::LIVE);
+$owners[50] = TEACHER_A;
+$teachers   = array(TEACHER_A, TEACHER_B);
+$policy     = new TeacherPolicy(
+    $store,
+    static function (int $user) use (&$teachers): bool {
+        return in_array($user, $teachers, true);
+    },
+    static function (int $item) use (&$owners): ?int {
+        return $owners[$item] ?? null;
+    },
+    static function (int $user) use (&$owners): array {
+        $ids = array_keys(array_filter($owners, static fn (int $owner): bool => $owner === $user));
+        rsort($ids);
+
+        return $ids;
+    }
+);
+Pages::$policy = $policy;
+
+$reads = array('products' => 0, 'students' => 0, 'edited' => 0);
+$shop  = array(
+    10 => array('title' => 'Draft <b>one</b>', 'price' => null, 'currency' => 'EUR', 'live' => false, 'url' => 'https://example.test/p/10', 'image' => ''),
+    11 => array('title' => 'Draft two', 'price' => 25000000, 'currency' => 'EUR', 'live' => false, 'url' => 'https://example.test/p/11', 'image' => ''),
+    12 => array('title' => 'Live one', 'price' => 39000000, 'currency' => 'EUR', 'live' => true, 'url' => 'https://example.test/p/12', 'image' => 'https://example.test/i/12.jpg'),
+    20 => array('title' => 'OTHER TEACHER TITLE', 'price' => 0, 'currency' => 'EUR', 'live' => false, 'url' => '', 'image' => ''),
+    30 => array('title' => 'Admin made', 'price' => 0, 'currency' => 'EUR', 'live' => false, 'url' => 'https://example.test/p/30', 'image' => ''),
+    40 => array('title' => 'FORMER TEACHER COURSE', 'price' => 1000000, 'currency' => 'EUR', 'live' => true, 'url' => 'https://example.test/p/40', 'image' => ''),
+);
+$seats = array(12 => 3);
+$rows  = new CourseRows(
+    $policy,
+    $store,
+    static function (array $ids) use (&$reads, &$shop): array {
+        $reads['products']++;
+
+        return array_intersect_key($shop, array_flip($ids));
+    },
+    static function (array $ids) use (&$reads, &$seats): array {
+        $reads['students']++;
+
+        return array_intersect_key($seats, array_flip($ids));
+    },
+    static function (array $ids) use (&$reads): array {
+        $reads['edited']++;
+
+        return array_fill_keys($ids, '9 Dec');
+    },
+    static fn (int $micros, string $code): string => $code . ' ' . number_format($micros / 1000000, 2)
+);
+Pages::$rows = $rows;
+
+$login = static fn (string $route, int $id = 0): array => Pages::resolve($route, $id, 0);
+$as    = static fn (int $user, string $route, int $id = 0, int $number = 1): array => Pages::resolve($route, $id, $user, $number);
+
+harness_section('the account menu');
+$GLOBALS['lmsUser'] = TEACHER_A;
+$menu = Routes::menu(array(array('name' => 'Dashboard', 'class' => 'opt_dashboard')));
+pin('a teacher sees both entries after the others', array('opt_dashboard', 'opt_lms_teach', 'opt_lms_teach_courses'), array_column($menu, 'class'));
+pin('and their addresses', array('https://example.test/lms-teach', 'https://example.test/lms-teach-courses'), array_column($menu, 'url'));
+$GLOBALS['lmsUser'] = MEMBER;
+pin('a member sees none', 1, count(Routes::menu(array(array('class' => 'opt_dashboard')))));
+$GLOBALS['lmsUser'] = 0;
+pin('a signed-out visitor sees none', 1, count(Routes::menu(array(array('class' => 'opt_dashboard')))));
+$teachers = array(TEACHER_B);
+$GLOBALS['lmsUser'] = TEACHER_A;
+pin('a user whose role is not held (asked, refused or taken away) sees none', 1, count(Routes::menu(array(array('class' => 'opt_dashboard')))));
+$teachers = array(TEACHER_A, TEACHER_B);
+pin('a menu that is not a list is returned as it came', 'x', Routes::menu('x'));
+
+harness_section('who gets which answer');
+foreach (array(Routes::HOME, Routes::COURSES, Routes::COURSE, Routes::OUTLINE) as $route) {
+    $r = $login($route, 10);
+    check($route . ': signed out goes to sign in', $r['kind'] === 'redirect' && str_contains($r['to'], 'login?return='), json_encode($r));
+    pin($route . ': a member gets 404', 'not_found', $as(MEMBER, $route, 10)['kind']);
+    pin($route . ': a former teacher with no course gets 404', 'not_found', $as(99, $route, 10)['kind']);
+    $r = $as(FORMER, $route, 40);
+    pin($route . ': the role taken away with a course shows the closed page', array('show', 'closed'), array($r['kind'], $r['view']['page'] ?? ''));
+    check($route . ': and not the course', !str_contains(json_encode($r), 'FORMER TEACHER COURSE'), json_encode($r));
+}
+pin('the home shows for a teacher', 'home', $as(TEACHER_A, Routes::HOME)['view']['page']);
+pin('the list shows for a teacher', 'courses', $as(TEACHER_A, Routes::COURSES)['view']['page']);
+pin('a new course form shows for a teacher', array('show', 'course', 0), array_values(array($as(TEACHER_A, Routes::COURSE, 0)['kind'], $as(TEACHER_A, Routes::COURSE, 0)['view']['page'], $as(TEACHER_A, Routes::COURSE, 0)['view']['id'])));
+pin('there is no new outline', 'not_found', $as(TEACHER_A, Routes::OUTLINE, 0)['kind']);
+foreach (array(Routes::COURSE, Routes::OUTLINE) as $route) {
+    pin($route . ': an own draft shows', array('show', 10), array($as(TEACHER_A, $route, 10)['kind'], $as(TEACHER_A, $route, 10)['view']['id']));
+    pin($route . ': another teacher\'s draft is 404, not refused', 'not_found', $as(TEACHER_A, $route, 20)['kind']);
+    pin($route . ': a course of nobody the teacher knows is 404', 'not_found', $as(TEACHER_B, $route, 10)['kind']);
+    pin($route . ': a product that is no course is 404', 'not_found', $as(TEACHER_A, $route, 50)['kind']);
+    pin($route . ': an id that is not there is 404', 'not_found', $as(TEACHER_A, $route, 999999)['kind']);
+    $r = $as(TEACHER_A, $route, 12);
+    pin($route . ': an own live course goes back to the list with a line', array('redirect', 'https://example.test/lms-teach-courses', 'This course is live. It cannot be edited here.'), array($r['kind'], $r['to'], $r['flash']));
+    pin($route . ': an own admin-made course is read only too', 'redirect', $as(TEACHER_A, $route, 30)['kind']);
+}
+$add(60, 0, '');
+pin('an admin-made course with no owner is 404', 'not_found', $as(TEACHER_A, Routes::COURSE, 60)['kind']);
+
+harness_section('home numbers');
+$home = $as(TEACHER_B, Routes::HOME)['view'];
+pin('one draft: no live course, no student', array(0, 0, 1, false), array($home['live'], $home['students'], count($home['needs']), $home['first']));
+$home = $as(TEACHER_A, Routes::HOME)['view'];
+pin('two drafts and a live course: 1 live, 3 students, 2 need you', array(1, 3, array(11, 10)), array($home['live'], $home['students'], array_column($home['needs'], 'id')));
+$teachers[] = 55;
+$home = $as(55, Routes::HOME)['view'];
+pin('a teacher with no course is new and has nothing to do', array(true, 0, 0, array()), array($home['first'], $home['live'], $home['students'], $home['needs']));
+$seats = array(12 => 0);
+pin('seats that are not active are not counted', 0, $as(TEACHER_A, Routes::HOME)['view']['students']);
+$seats = array(12 => 3);
+
+harness_section('the list');
+$list = $as(TEACHER_A, Routes::COURSES)['view'];
+pin('only the teacher\'s own courses, newest first', array(30, 12, 11, 10), array_column($list['rows'], 'id'));
+check('another teacher\'s title is nowhere', !str_contains(json_encode($list), 'OTHER TEACHER TITLE'));
+$byId = array_column($list['rows'], null, 'id');
+pin('chips', array('draft', 'live', 'off'), array($byId[10]['state'], $byId[12]['state'], $byId[30]['state']));
+pin('a draft without a price says so', 'No price yet', $byId[10]['price']);
+pin('a priced course shows the price', 'EUR 39.00', $byId[12]['price']);
+pin('a free course says Free', 'Free', $byId[30]['price']);
+pin('Edit only on drafts', array(true, false, false), array($byId[10]['editUrl'] !== '', $byId[12]['editUrl'] !== '', $byId[30]['editUrl'] !== ''));
+pin('View only on live courses that are on the shop', array(false, true, false), array($byId[10]['viewUrl'] !== '', $byId[12]['viewUrl'] !== '', $byId[30]['viewUrl'] !== ''));
+pin('students and date', array(3, '9 Dec'), array($byId[12]['students'], $byId[12]['edited']));
+
+harness_section('pages and queries');
+$ids = array();
+for ($i = 100; $i < 121; $i++) {
+    $add($i, TEACHER_B, Course::DRAFT);
+    $shop[$i] = array('title' => 'Course ' . $i, 'price' => null, 'currency' => 'EUR', 'live' => false, 'url' => '', 'image' => '');
+}
+$store->reads = array('get' => 0, 'getMany' => 0);
+$reads        = array('products' => 0, 'students' => 0, 'edited' => 0);
+$page1        = $as(TEACHER_B, Routes::COURSES)['view'];
+$readsMany    = $store->reads['getMany'] + array_sum($reads);
+pin('21 courses: 20 on the first page, two pages', array(20, 22, 2, ''), array(count($page1['rows']), $page1['total'], $page1['last'], $page1['prev']));
+check('and a link to the next', str_contains($page1['next'], 'iPage=2'), $page1['next']);
+$page2 = $as(TEACHER_B, Routes::COURSES, 0, 2)['view'];
+pin('page 2 holds the rest', array(2, 2), array(count($page2['rows']), $page2['number']));
+pin('a page past the end shows the last', 2, $as(TEACHER_B, Routes::COURSES, 0, 9)['view']['number']);
+$store->reads = array('get' => 0, 'getMany' => 0);
+$reads        = array('products' => 0, 'students' => 0, 'edited' => 0);
+$as(TEACHER_A, Routes::COURSES);
+$readsFew = $store->reads['getMany'] + array_sum($reads);
+pin('the same number of reads for 4 courses as for 22', $readsFew, $readsMany);
+
+harness_section('the view files');
+$print = static function (array $view, string $file): string {
+    Pages::$view = $view;
+    ob_start();
+    require dirname(__DIR__) . '/views/teach/' . $file . '.php';
+
+    return (string) ob_get_clean();
+};
+$html = $print($as(TEACHER_A, Routes::COURSES)['view'], 'courses');
+check('a title with markup is escaped', str_contains($html, 'Draft &lt;b&gt;one&lt;/b&gt;') && !str_contains($html, 'Draft <b>one</b>'), $html);
+check('the list shows the three chips', str_contains($html, 'Draft') && str_contains($html, 'Live') && str_contains($html, 'Off the shop'));
+check('Edit once for each draft', substr_count($html, '>Edit<') === 2, (string) substr_count($html, '>Edit<'));
+$html = $print($as(TEACHER_A, Routes::HOME)['view'], 'home');
+check('the home prints its numbers and the drafts', str_contains($html, 'Needs you') && str_contains($html, 'Draft two'), $html);
+$html = $print($as(FORMER, Routes::HOME)['view'], 'home');
+check('the closed page names no course', str_contains($html, 'no longer have the teacher role') && !str_contains($html, 'FORMER TEACHER COURSE'), $html);
+$html = $print($as(FORMER, Routes::COURSES)['view'], 'courses');
+check('the list route closes the same way', str_contains($html, 'no longer have the teacher role'), $html);
+$html = $print($as(55, Routes::COURSES)['view'], 'courses');
+check('a teacher with no course gets the quiet line', str_contains($html, 'You have no courses yet.'), $html);
+
+exit(harness_result());

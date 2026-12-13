@@ -1,0 +1,101 @@
+<?php
+
+/*
+ * This file is part of the LMS plugin for Shopclass.
+ * Copyright (c) 2026 Navjot Tomer (Mindstellar) and contributors
+ *
+ * Distributed under the GNU General Public License v3.0 or later. See LICENSE.
+ *
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+declare(strict_types=1);
+
+namespace mindstellar\lms\Teacher;
+
+/**
+ * The teacher pages under teach/, the account menu entries that lead to them and the init hook that gates them. The admin screens own the lms/ paths.
+ */
+final class Routes
+{
+    public const HOME    = Role::HOME;
+    public const COURSES = 'lms-teach-courses';
+
+    /** The details of one course; id 0 is a new one. */
+    public const COURSE = 'lms-teach-course';
+
+    public const OUTLINE = 'lms-teach-outline';
+
+    /** The post of the details form. */
+    public const COURSE_SAVE = 'lms-teach-course-save';
+
+    /** The post of the outline page. */
+    public const OUTLINE_SAVE = 'lms-teach-outline-save';
+
+    /** The routes that draw a page. */
+    public const PAGES = array(self::HOME, self::COURSES, self::COURSE, self::OUTLINE);
+
+    /** Route values that go into the path; the rest go in the query string. */
+    private const PATH_ARGS = array(
+        self::COURSE  => array('id'),
+        self::OUTLINE => array('id'),
+    );
+
+    /** Replaces the request's route in tests. */
+    public static ?string $current = null;
+
+    public static function register(string $folder): void
+    {
+        $end = '(?:\?.*)?$';
+        osc_add_route(self::HOME, 'teach/?' . $end, 'teach', $folder . 'views/teach/home.php', true, 'custom', 'custom', __('Teaching', 'lms'));
+        osc_add_route(self::COURSES, 'teach/courses/?' . $end, 'teach/courses', $folder . 'views/teach/courses.php', true, 'custom', 'custom', __('Courses I teach', 'lms'));
+        osc_add_route(self::COURSE, 'teach/course/([0-9]+)/?' . $end, 'teach/course/{id}', $folder . 'views/teach/course.php', true, 'custom', 'custom', __('Course details', 'lms'));
+        osc_add_route(self::OUTLINE, 'teach/course/([0-9]+)/outline/?' . $end, 'teach/course/{id}/outline', $folder . 'views/teach/outline.php', true, 'custom', 'custom', __('Lessons and quizzes', 'lms'));
+        osc_add_route_hook(self::COURSE_SAVE, 'teach/course/save/?' . $end, 'teach/course/save');
+        osc_add_route_hook(self::OUTLINE_SAVE, 'teach/outline/save/?' . $end, 'teach/outline/save');
+        osc_add_filter('user_menu_filter', array(self::class, 'menu'));
+        Pages::register();
+    }
+
+    /**
+     * A route's address with $args added, encoded.
+     *
+     * @param array<string,scalar> $args
+     */
+    public static function url(string $route, array $args = array()): string
+    {
+        $path = array();
+        foreach (self::PATH_ARGS[$route] ?? array() as $name) {
+            if (isset($args[$name])) {
+                $path[$name] = rawurlencode((string) $args[$name]);
+                unset($args[$name]);
+            }
+        }
+        $url = (string) osc_route_url($route, $path);
+        if ($args === array() || $url === '') {
+            return $url;
+        }
+
+        return $url . (str_contains($url, '?') ? '&' : '?') . http_build_query($args, '', '&', PHP_QUERY_RFC3986);
+    }
+
+    /** The teacher route of this request, or ''. */
+    public static function current(): string
+    {
+        $route = self::$current ?? (class_exists('Params') ? \Params::getParamString('route') : '');
+
+        return in_array($route, array_merge(self::PAGES, array(self::COURSE_SAVE, self::OUTLINE_SAVE)), true) ? $route : '';
+    }
+
+    /** The account menu entries of a teacher; nobody else sees them. */
+    public static function menu(mixed $items): mixed
+    {
+        if (!is_array($items) || !osc_is_web_user_logged_in() || !Pages::policy()->isTeacher((int) osc_logged_user_id())) {
+            return $items;
+        }
+        $items[] = array('name' => __('Teaching', 'lms'), 'url' => self::url(self::HOME), 'class' => 'opt_lms_teach');
+        $items[] = array('name' => __('Courses I teach', 'lms'), 'url' => self::url(self::COURSES), 'class' => 'opt_lms_teach_courses');
+
+        return $items;
+    }
+}
