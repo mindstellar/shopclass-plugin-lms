@@ -17,7 +17,6 @@ use mindstellar\currency\Money;
 use mindstellar\lms\Course;
 use mindstellar\lms\CourseDetails;
 use mindstellar\lms\CourseReview;
-use mindstellar\lms\Editor;
 use mindstellar\lms\Lesson;
 use mindstellar\lms\Plugin;
 use mindstellar\lms\Quiz;
@@ -64,7 +63,7 @@ final readonly class ReviewView
             $review->lessons($course),
             $teacher,
             $live,
-            $live ? CourseDetails::real()->read(Editor::admin(), $id) ?? array() : array(),
+            $live ? CourseDetails::real()->live($id) ?? array() : array(),
             array_filter($old, static fn (Lesson $lesson): bool => $lesson->course === $id)
         );
     }
