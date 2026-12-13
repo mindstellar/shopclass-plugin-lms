@@ -1,0 +1,181 @@
+<?php
+/*
+ * This file is part of the LMS plugin for Shopclass.
+ * Copyright (c) 2026 Navjot Tomer (Mindstellar) and contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+/**
+ * The course details page and its save route against real core: the form, a new draft, errors that keep what was typed,
+ * an edit, and every post that must be refused. Each request runs in a process of its own (lib/teach-child.php).
+ *
+ * Needs core's scratch MySQL. Usage:
+ *   SHOPCLASS_CORE=/path/to/core php tests/integration/teach-course.php
+ */
+
+$lmsPlugins = sys_get_temp_dir() . '/lms-plugins-' . getmypid() . '/';
+$lmsUploads = sys_get_temp_dir() . '/lms-teach-course-' . getmypid() . '/';
+@mkdir($lmsPlugins, 0700, true);
+@mkdir($lmsUploads . 'uploads', 0700, true);
+@symlink(dirname(__DIR__, 2), $lmsPlugins . 'lms');
+register_shutdown_function(static function () use ($lmsPlugins, $lmsUploads): void {
+    @unlink($lmsPlugins . 'lms');
+    @rmdir($lmsPlugins);
+    exec('rm -rf ' . escapeshellarg($lmsUploads));
+});
+define('PLUGINS_PATH', $lmsPlugins);
+
+require_once __DIR__ . '/lib/boot.php';
+require_once __DIR__ . '/lib/teacher-kit.php';
+require_once __DIR__ . '/lib/route-url.php';
+require_once __DIR__ . '/lib/teach-request.php';
+
+use mindstellar\listing\PhotoStore;
+use mindstellar\lms\Course;
+use mindstellar\lms\Courses;
+use mindstellar\lms\KvStore;
+use mindstellar\lms\Plugin;
+use mindstellar\lms\Teacher\Routes;
+
+$database = 'osc_lms_teach_course_' . getmypid();
+$admin    = lms_boot($database);
+ini_set('display_errors', 'stderr');
+$p = DB_TABLE_PREFIX;
+
+Plugin::upgrade();
+$cat    = lms_teacher_site($admin);
+$closed = seed_category($admin, 'Closed to teachers');
+foreach (array(
+    'enableField#images@items' => '1',
+    'numImages@items'          => '3',
+    'maxSizeKb'                => '2048',
+    'allowedExt'               => 'png,gif,jpg,jpeg,webp',
+    'dimNormal'                => '640x480',
+    'dimPreview'               => '480x340',
+    'dimThumbnail'             => '240x200',
+) as $name => $value) {
+    osc_set_preference($name, $value);
+}
+// The kit sets the site's posting preferences in memory; the request processes read them from the database.
+foreach (array('currency' => 'USD', 'enableField#f_price@items' => '1', 'moderate_items' => '0', 'logged_user_item_validation' => '0', 'items_wait_time' => '0', 'description_character_length' => '5000', 'language' => 'en_US') as $name => $value) {
+    osc_set_preference($name, $value);
+}
+osc_set_preference('teacher_categories', (string) $cat, Plugin::PAGE);
+scratchdb_forget_cache();
+osc_reset_preferences();
+Plugin::reset();
+
+$boss  = api_admin_seed_admin($admin, 'boss');
+$tess  = seed_user($admin, 'tess', 'tess@example.test');
+$tara  = seed_user($admin, 'tara', 'tara@example.test');
+$mo    = seed_user($admin, 'mo', 'mo@example.test');
+foreach (array($tess, $tara) as $id) {
+    lms_teacher_give($id, $boss);
+}
+$taraC = lms_teacher_draft($tara, $cat, 'Knife skills');
+$live  = lms_teacher_draft($tess, $cat, 'Sourdough');
+(new \mindstellar\listing\ListingService())->enable($live);
+$given = seed_item($admin, $cat, $tess, 'Given by the admin', 9.0);
+Plugin::courses()->create($given);
+scratchdb_forget_cache();
+
+$row     = static fn (int $id): array => (array) $admin->query("SELECT * FROM {$p}t_item WHERE pk_i_id = $id")->fetch_assoc();
+$text    = static fn (int $id): array => (array) $admin->query("SELECT s_title, s_description FROM {$p}t_item_description WHERE fk_i_item_id = $id")->fetch_assoc();
+$course  = static fn (int $id): ?Course => (new Courses(new KvStore()))->find($id);
+$items   = static fn (): int => (int) $admin->query("SELECT COUNT(*) FROM {$p}t_item")->fetch_row()[0];
+$photos  = static fn (int $id): int => count(PhotoStore::ofItems(array($id)));
+$newest  = static fn (): int => (int) $admin->query("SELECT MAX(pk_i_id) FROM {$p}t_item")->fetch_row()[0];
+$jpeg    = static function () use ($lmsUploads): array {
+    $file = $lmsUploads . bin2hex(random_bytes(4)) . '.jpg';
+    $img  = imagecreatetruecolor(1280, 720);
+    imagefilledrectangle($img, 0, 0, 1279, 719, imagecolorallocate($img, 200, 120, 30));
+    imagejpeg($img, $file, 80);
+
+    return array('name' => 'cover.jpg', 'type' => 'image/jpeg', 'tmp_name' => $file, 'error' => UPLOAD_ERR_OK, 'size' => (int) filesize($file));
+};
+$fields = static fn (array $extra = array()): array => $extra + array(
+    'id' => '0', 'title' => 'Bread at home', 'description' => '<p>Six lessons on <b>flour</b>.</p>', 'category' => (string) $cat,
+    'price' => '25', 'learn' => "Mix a dough\nShape a loaf", 'certificate' => '1',
+);
+
+harness_section('the new course form');
+$r = teachc($tess, Routes::COURSE, '0');
+pin('a teacher gets the form', 200, $r['status']);
+check('it offers the allowed category and not the closed one', str_contains($r['body'], '>Courses</option>') && !str_contains($r['body'], 'Closed to teachers'), $r['body']);
+check('it states the site\'s share', str_contains($r['body'], 'You get 70 % of each sale, before tax.'), $r['body']);
+check('it posts to the save route with a token and a hidden id of 0', str_contains($r['body'], 'name="id" value="0"') && str_contains($r['body'], 'CSRFToken') && str_contains($r['body'], 'multipart/form-data'), $r['body']);
+check('the certificate is on by default and no Send for review button exists', str_contains($r['body'], 'name="certificate" value="1" checked') && !str_contains($r['body'], 'Send for review'));
+osc_set_preference('teacher_share', '55', Plugin::PAGE);
+scratchdb_forget_cache();
+check('the share follows the setting', str_contains(teachc($tess, Routes::COURSE, '0')['body'], 'You get 55 % of each sale'));
+osc_set_preference('teacher_share', '70', Plugin::PAGE);
+scratchdb_forget_cache();
+
+harness_section('a new draft');
+$before = $items();
+$r      = teachc($tess, Routes::COURSE_SAVE, '', 'POST', true, $fields());
+pin('the post redirects', 302, $r['status']);
+$id = $newest();
+pin('one product was made', $before + 1, $items());
+check('it says it is saved', in_array('The draft is saved.', $r['flash'], true), json_encode($r['flash']));
+pin('it is the teacher\'s, disabled', array($tess, 0), array((int) $row($id)['fk_i_user_id'], (int) $row($id)['b_enabled']));
+pin('with the typed title and the learn lines', array('Bread at home', array('Mix a dough', 'Shape a loaf'), Course::DRAFT, true), array($text($id)['s_title'], $course($id)?->learn, $course($id)?->state, $course($id)?->certificate));
+check('the description keeps bold and loses nothing else', str_contains($text($id)['s_description'], '<b>flour</b>'), $text($id)['s_description']);
+$r = teachc($tess, Routes::COURSES);
+check('it shows in Courses I teach', str_contains($r['body'], 'Bread at home'), $r['body']);
+$r = teachc($tess, Routes::COURSE, (string) $id);
+check('and its details page has the values filled', $r['status'] === 200 && str_contains($r['body'], 'value="Bread at home"') && str_contains($r['body'], 'value="25"') && str_contains($r['body'], 'Mix a dough') && str_contains($r['body'], 'You get <b>'), $r['body']);
+check('with the Lessons tab as a link', str_contains($r['body'], 'teach/course/' . $id . '/outline') || str_contains($r['body'], 'lms-teach-outline'), $r['body']);
+
+harness_section('errors keep what was typed');
+$before = $items();
+$r      = teachc($tess, Routes::COURSE_SAVE, '', 'POST', true, $fields(array('title' => '', 'price' => '25', 'category' => (string) $closed, 'description' => '<p>Kept <i>text</i></p>', 'learn' => "Kept one\nKept two")));
+pin('the post goes back to the form', 302, $r['status']);
+pin('no product was made', $before, $items());
+pin('the refused fields are kept for the page', array('title', 'category'), is_array($r['kept']) ? array_keys($r['kept']['errors'] ?? array()) : null);
+$page = teachc($tess, Routes::COURSE, '0', 'GET', true, array(), array(), (array) $r['kept']);
+check('the page lists the fixes and keeps every typed value', $page['status'] === 200 && str_contains($page['body'], '2 things to fix') && str_contains($page['body'], 'value="25"') && str_contains($page['body'], 'Kept one') && str_contains($page['body'], 'Kept &lt;i&gt;text&lt;/i&gt;') && str_contains($page['body'], 'Add a title.'), $page['body']);
+$stale = teachc($tess, Routes::COURSE, (string) $id, 'GET', true, array(), array(), (array) $r['kept']);
+check('what was kept for another course is not shown on this one', !str_contains($stale['body'], 'Kept one') && !str_contains($stale['body'], 'things to fix'), $stale['body']);
+
+$r = teachc($tess, Routes::COURSE_SAVE, '', 'POST', true, $fields(array('price' => '-5')));
+pin('a negative price is refused with core\'s message and kept', array('price'), is_array($r['kept']) ? array_keys($r['kept']['errors'] ?? array()) : null);
+pin('and still no product was made', $before, $items());
+
+harness_section('edit an own draft');
+$r = teachc($tess, Routes::COURSE_SAVE, '', 'POST', true, $fields(array('id' => (string) $id, 'title' => 'Bread and butter', 'price' => '30', 'learn' => 'One thing', 'certificate' => '')));
+pin('the save goes back to the details', 302, $r['status']);
+pin('the values changed', array('Bread and butter', array('One thing'), false), array($text($id)['s_title'], $course($id)?->learn, $course($id)?->certificate));
+check('the saved page shows 70 % of 30', str_contains(teachc($tess, Routes::COURSE, (string) $id)['body'], '21'), '');
+pin('it is still a draft owned by the teacher', array(Course::DRAFT, $tess), array($course($id)?->state, (int) $row($id)['fk_i_user_id']));
+
+harness_section('the photo');
+$r = teachc($tess, Routes::COURSE_SAVE, '', 'POST', true, $fields(array('id' => (string) $id, 'title' => 'Bread and butter')), $jpeg(), array(), $lmsUploads . 'uploads/');
+pin('a JPG is stored', array(302, 1), array($r['status'], $photos($id)));
+check('and the page shows it', str_contains(teachc($tess, Routes::COURSE, (string) $id)['body'], 'data-photo-preview'));
+$r = teachc($tess, Routes::COURSE_SAVE, '', 'POST', true, $fields(array('id' => (string) $id, 'title' => 'Bread and butter')), $jpeg(), array(), $lmsUploads . 'uploads/');
+pin('a second upload leaves one photo', 1, $photos($id));
+
+harness_section('posts that must be refused');
+$snapshot = static fn (): array => array($items(), $text($id), $text($taraC), $text($live), $text($given), $course($live)?->state, $course($given)?->state);
+$base     = $snapshot();
+$r        = teachc($tess, Routes::COURSE_SAVE, '', 'POST', false, $fields(array('id' => (string) $id, 'title' => 'No token')));
+check('no token: refused, nothing saved', !in_array('The draft is saved.', $r['flash'], true) && $snapshot() === $base && ($text($id)['s_title'] ?? '') === 'Bread and butter', json_encode(array($r['status'], $r['body'])));
+$r = teachc($tess, Routes::COURSE_SAVE, '', 'GET', true, $fields(array('id' => (string) $id, 'title' => 'By GET')));
+check('a GET to the save route changes nothing', $snapshot() === $base && ($text($id)['s_title'] ?? '') === 'Bread and butter', json_encode($r['status']));
+foreach (array('another teacher\'s draft' => $taraC, 'an own live course' => $live, 'an admin-made course' => $given, 'a course that is not there' => 999999) as $label => $other) {
+    $r = teachc($tess, Routes::COURSE_SAVE, '', 'POST', true, $fields(array('id' => (string) $other, 'title' => 'Taken over', 'price' => '1', 'learn' => 'Mine')));
+    pin($label . ': 404', 404, $r['status']);
+    check($label . ': nothing changed', $snapshot() === $base && $course($other)?->learn !== array('Mine'), '');
+}
+$r = teachc($mo, Routes::COURSE_SAVE, '', 'POST', true, $fields());
+check('a member: 404 and no product', $r['status'] === 404 && $snapshot() === $base, (string) $r['status']);
+$r = teachc($mo, Routes::COURSE_SAVE, '', 'POST', true, $fields(array('id' => (string) $id)));
+check('a member posting to a draft: 404', $r['status'] === 404 && $snapshot() === $base, (string) $r['status']);
+$r = teachc(0, Routes::COURSE_SAVE, '', 'POST', true, $fields());
+check('signed out: sent to sign in, nothing made', $r['status'] === 302 && $snapshot() === $base, (string) $r['status']);
+$r = teachc($tess, Routes::COURSE_SAVE, '', 'POST', true, $fields(array('id' => (string) $id, 'user' => (string) $tara, 'fk_i_user_id' => (string) $tara, 'b_enabled' => '1', 'state' => 'live', 'seller' => (string) $tara)));
+pin('posted owner, enabled and state fields change nothing', array($tess, 0, Course::DRAFT), array((int) $row($id)['fk_i_user_id'], (int) $row($id)['b_enabled'], $course($id)?->state));
+check('another teacher\'s details page is still not theirs', teachc($tess, Routes::COURSE, (string) $taraC)['status'] === 404);
+
+exit(harness_result());

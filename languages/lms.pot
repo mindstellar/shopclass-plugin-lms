@@ -104,6 +104,7 @@ msgstr ""
 
 #: admin/course.php:134
 #: src/Front/PageData.php:204
+#: src/Teacher/OutlineView.php:81
 #: views/box.php:142
 msgid "%s read"
 msgstr ""
@@ -433,6 +434,7 @@ msgstr ""
 
 #: src/Admin/ContentActions.php:129
 #: src/Teacher/CourseRows.php:107
+#: src/Teacher/OutlineView.php:60
 msgid "Course %d"
 msgstr ""
 
@@ -470,7 +472,7 @@ msgid "Courses"
 msgstr ""
 
 #: src/Teacher/Routes.php:51
-#: src/Teacher/Routes.php:97
+#: src/Teacher/Routes.php:99
 msgid "Courses I teach"
 msgstr ""
 
@@ -1481,8 +1483,12 @@ msgid "Teachers pick from these when they make a course. None ticked means every
 msgstr ""
 
 #: src/Teacher/Routes.php:50
-#: src/Teacher/Routes.php:96
+#: src/Teacher/Routes.php:98
 msgid "Teaching"
+msgstr ""
+
+#: src/Teacher/OutlineView.php:77
+msgid "Text"
 msgstr ""
 
 #: admin/course.php:40
@@ -1552,6 +1558,10 @@ msgstr ""
 msgid "The draft is saved."
 msgstr ""
 
+#: src/Teacher/OutlineActions.php:111
+msgid "The lesson is added."
+msgstr ""
+
 #: src/CourseEditor.php:140
 msgid "The lesson is added. Write it."
 msgstr ""
@@ -1584,6 +1594,10 @@ msgstr ""
 msgid "The pass mark is a number from 1 to 100."
 msgstr ""
 
+#: src/Teacher/DetailsActions.php:249
+msgid "The photo could not be uploaded. Try again."
+msgstr ""
+
 #: src/Admin/StudentActions.php:125
 msgid "The product of this course is gone, so no one can be enrolled."
 msgstr ""
@@ -1594,6 +1608,10 @@ msgstr ""
 
 #: src/Admin/LessonForm.php:103
 msgid "The questions could not be read. Reload the page and try again."
+msgstr ""
+
+#: src/Teacher/OutlineActions.php:112
+msgid "The quiz is added."
 msgstr ""
 
 #: src/CourseEditor.php:140
@@ -1779,6 +1797,7 @@ msgid "Valid certificate"
 msgstr ""
 
 #: admin/lesson.php:83
+#: src/Teacher/OutlineView.php:77
 msgid "Video"
 msgstr ""
 
@@ -1801,6 +1820,10 @@ msgstr ""
 
 #: views/lesson.php:123
 msgid "Video on YouTube · loads when you press play"
+msgstr ""
+
+#: src/Teacher/OutlineView.php:81
+msgid "Video · %s"
 msgstr ""
 
 #: admin/courses.php:158
@@ -1967,6 +1990,7 @@ msgstr[1] ""
 
 #: admin/course.php:131
 #: src/Front/PageData.php:186
+#: src/Teacher/OutlineView.php:74
 msgid "%d question"
 msgid_plural "%d questions"
 msgstr[0] ""

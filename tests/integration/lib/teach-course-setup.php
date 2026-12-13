@@ -1,0 +1,37 @@
+<?php
+/*
+ * This file is part of the LMS plugin for Shopclass.
+ * Copyright (c) 2026 Navjot Tomer (Mindstellar) and contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+/**
+ * What the details form needs in a teach-child.php process. teach-child.php loads it after the plugin when
+ * LMS_CHILD_SETUP names it: a photo upload (LMS_UPLOAD, a $_FILES entry as JSON, with the uploads folder in LMS_UPLOADS)
+ * and the values a refused form left for the page (LMS_KEPT, as JSON). It prints what the form left behind
+ * as a line starting "LMS_KEPT".
+ */
+
+use mindstellar\lms\Teacher\DetailsActions;
+
+if (is_string($uploads = getenv('LMS_UPLOADS')) && $uploads !== '' && !defined('UPLOADS_PATH')) {
+    define('UPLOADS_PATH', $uploads);
+}
+if (!function_exists('osc_base_path')) {
+    function osc_base_path()
+    {
+        return ABS_PATH;
+    }
+}
+if (is_string($upload = getenv('LMS_UPLOAD')) && $upload !== '') {
+    $_FILES['photo']          = json_decode($upload, true);
+    DetailsActions::$uploaded = static fn (string $path): bool => is_file($path);
+}
+if (is_string($kept = getenv('LMS_KEPT')) && $kept !== '') {
+    Session::getInstance()->_set('lms_teach_form', json_decode($kept, true));
+}
+register_shutdown_function(static function (): void {
+    register_shutdown_function(static function (): void {
+        echo 'LMS_KEPT ' . json_encode(Session::getInstance()->_get('lms_teach_form')) . "\n";
+    });
+});

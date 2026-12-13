@@ -55,6 +55,7 @@ final class Routes
         osc_add_route_hook(self::OUTLINE_SAVE, 'teach/outline/save/?' . $end, 'teach/outline/save');
         osc_add_filter('user_menu_filter', array(self::class, 'menu'));
         Pages::register();
+        DetailsActions::register();
     }
 
     /**

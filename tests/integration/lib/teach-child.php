@@ -110,6 +110,9 @@ if ($method === 'POST' && $withToken === '1') {
 Params::init();
 lms_load_plugin();
 lms_teacher_roles();
+if (is_string($setup = getenv('LMS_CHILD_SETUP')) && $setup !== '') {
+    require $setup;
+}
 
 $before = teach_questions();
 if ($method === 'MENU') {
