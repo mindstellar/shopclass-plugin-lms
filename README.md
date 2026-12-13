@@ -44,7 +44,7 @@ A user who holds the **Teacher** role makes and sells their own courses from **M
 - **Course details:** title, description (bold, lists and links), category, price, one photo, what students will learn, a "Planned share" line and the Certificate switch. Choose a category and enter a title to save. The course is a **Draft**: its product is off and nobody else sees it.
 - Teachers can write lessons, add videos, choose how many days after enrolment a lesson opens, enable previews, and build quizzes. Admins manage downloadable files.
 - To send a course for review, add a title, description, category, price and at least one lesson or quiz. Fill in every lesson and quiz. Enter 0 for a free course.
-- New courses stay hidden until an admin approves them. Teachers can withdraw a submission to edit it.
+- New courses and their photos stay private until approval. Lesson and quiz links open the read-only outline while the course waits. Withdraw the submission to edit it.
 - Under **Plugins → LMS → Courses → Waiting**, admins can compare changes, preview the course, adjust the price and approve it, or return it with a note.
 - The teacher receives the decision by email. If the teacher loses access, an admin can return the course to drafts. The builder can discard unpublished changes after role removal.
 - **Teacher name:** a new course shows the teacher's account name on the course page. The admin can change it in the builder.

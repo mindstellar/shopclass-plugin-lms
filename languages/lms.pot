@@ -175,7 +175,7 @@ msgstr ""
 msgid "Add a course"
 msgstr ""
 
-#: src/CourseDetails.php:166
+#: src/CourseDetails.php:202
 msgid "Add a course description."
 msgstr ""
 
@@ -203,7 +203,7 @@ msgstr ""
 msgid "Add a title, description, category and price before sending the course."
 msgstr ""
 
-#: src/CourseDetails.php:332
+#: src/CourseDetails.php:368
 msgid "Add a title."
 msgstr ""
 
@@ -298,7 +298,7 @@ msgstr ""
 msgid "Approve"
 msgstr ""
 
-#: src/Teacher/Role.php:49
+#: src/Teacher/Role.php:51
 msgid "Approve the course in LMS → Courses → Waiting before enabling this product."
 msgstr ""
 
@@ -442,7 +442,7 @@ msgstr ""
 msgid "Changes discarded. The published course is unchanged."
 msgstr ""
 
-#: src/Teacher/CourseRows.php:41
+#: src/Teacher/CourseRows.php:42
 msgid "Changes not sent"
 msgstr ""
 
@@ -450,7 +450,7 @@ msgstr ""
 msgid "Changes to a live course"
 msgstr ""
 
-#: src/Teacher/CourseRows.php:39
+#: src/Teacher/CourseRows.php:40
 msgid "Changes waiting"
 msgstr ""
 
@@ -462,7 +462,7 @@ msgstr ""
 msgid "Check this certificate at"
 msgstr ""
 
-#: src/CourseDetails.php:170
+#: src/CourseDetails.php:206
 msgid "Choose a photo under 10 MB."
 msgstr ""
 
@@ -556,8 +556,8 @@ msgstr ""
 
 #: src/Admin/ContentActions.php:120
 #: src/Admin/CourseNotices.php:136
-#: src/Teacher/ContentActions.php:65
-#: src/Teacher/CourseRows.php:113
+#: src/Teacher/ContentActions.php:72
+#: src/Teacher/CourseRows.php:122
 #: src/Teacher/OutlineView.php:73
 msgid "Course %d"
 msgstr ""
@@ -607,7 +607,7 @@ msgstr ""
 msgid "Course sent for review."
 msgstr ""
 
-#: src/CourseReview.php:388
+#: src/CourseReview.php:391
 msgid "Course unpublished."
 msgstr ""
 
@@ -712,7 +712,7 @@ msgstr ""
 msgid "Download"
 msgstr ""
 
-#: src/Teacher/CourseRows.php:38
+#: src/Teacher/CourseRows.php:39
 msgid "Draft"
 msgstr ""
 
@@ -888,7 +888,7 @@ msgstr ""
 #: admin/courses.php:105
 #: admin/courses.php:201
 #: src/Admin/ReviewView.php:111
-#: src/Teacher/CourseRows.php:120
+#: src/Teacher/CourseRows.php:129
 msgid "Free"
 msgstr ""
 
@@ -917,7 +917,7 @@ msgstr ""
 msgid "Go to Courses"
 msgstr ""
 
-#: src/Teacher/Role.php:39
+#: src/Teacher/Role.php:40
 msgid "Go to Teaching"
 msgstr ""
 
@@ -1026,7 +1026,7 @@ msgstr ""
 msgid "Link copied"
 msgstr ""
 
-#: src/Teacher/CourseRows.php:43
+#: src/Teacher/CourseRows.php:44
 #: views/teach/status.php:22
 msgid "Live"
 msgstr ""
@@ -1043,7 +1043,7 @@ msgstr ""
 msgid "Logo"
 msgstr ""
 
-#: src/Teacher/Role.php:34
+#: src/Teacher/Role.php:35
 msgid "Make and sell your own courses."
 msgstr ""
 
@@ -1220,7 +1220,7 @@ msgstr ""
 msgid "No photo yet"
 msgstr ""
 
-#: src/Teacher/CourseRows.php:120
+#: src/Teacher/CourseRows.php:129
 msgid "No price yet"
 msgstr ""
 
@@ -1325,7 +1325,7 @@ msgstr ""
 msgid "Off"
 msgstr ""
 
-#: src/Teacher/CourseRows.php:42
+#: src/Teacher/CourseRows.php:43
 msgid "Off the shop"
 msgstr ""
 
@@ -1482,7 +1482,7 @@ msgstr ""
 msgid "Pick a category"
 msgstr ""
 
-#: src/CourseDetails.php:340
+#: src/CourseDetails.php:376
 msgid "Pick a category."
 msgstr ""
 
@@ -1655,7 +1655,7 @@ msgstr ""
 msgid "Refuse and send note"
 msgstr ""
 
-#: src/Teacher/CourseRows.php:40
+#: src/Teacher/CourseRows.php:41
 msgid "Refused"
 msgstr ""
 
@@ -2071,7 +2071,7 @@ msgstr ""
 #: admin/course.php:191
 #: admin/courses.php:132
 #: admin/courses.php:184
-#: src/Teacher/Role.php:33
+#: src/Teacher/Role.php:34
 msgid "Teacher"
 msgstr ""
 
@@ -2108,9 +2108,9 @@ msgid "That course does not exist"
 msgstr ""
 
 #: src/Admin/StudentActions.php:66
-#: src/CourseDetails.php:506
+#: src/CourseDetails.php:547
 #: src/CourseEditor.php:215
-#: src/CourseReview.php:432
+#: src/CourseReview.php:437
 msgid "That course does not exist."
 msgstr ""
 
@@ -2146,7 +2146,7 @@ msgstr ""
 msgid "The course and its lessons are removed. The product stays, and its students keep access with their progress and certificates cleared."
 msgstr ""
 
-#: src/CourseDetails.php:110
+#: src/CourseDetails.php:116
 msgid "The course could not be saved. Try again."
 msgstr ""
 
@@ -2162,11 +2162,11 @@ msgstr ""
 msgid "The course is back in drafts."
 msgstr ""
 
-#: src/CourseReview.php:368
+#: src/CourseReview.php:371
 msgid "The course is live."
 msgstr ""
 
-#: src/CourseDetails.php:150
+#: src/CourseDetails.php:159
 msgid "The course is updated."
 msgstr ""
 
@@ -2178,8 +2178,8 @@ msgstr ""
 msgid "The details above are what the certificate said. If you think this is a mistake, contact the academy."
 msgstr ""
 
-#: src/CourseDetails.php:113
-#: src/CourseDetails.php:150
+#: src/CourseDetails.php:119
+#: src/CourseDetails.php:159
 msgid "The draft is saved."
 msgstr ""
 
@@ -2219,8 +2219,10 @@ msgstr ""
 msgid "The pass mark is a number from 1 to 100."
 msgstr ""
 
-#: src/CourseDetails.php:174
-#: src/CourseDetails.php:195
+#: src/CourseDetails.php:167
+#: src/CourseDetails.php:182
+#: src/CourseDetails.php:210
+#: src/CourseDetails.php:231
 msgid "The photo could not be saved."
 msgstr ""
 
@@ -2264,7 +2266,7 @@ msgstr ""
 msgid "The section is added."
 msgstr ""
 
-#: src/CourseReview.php:365
+#: src/CourseReview.php:366
 msgid "The shop could not enable this course."
 msgstr ""
 
@@ -2286,6 +2288,14 @@ msgstr ""
 
 #: admin/review.php:77
 msgid "The teacher keeps the draft and gets this note by email and on their Teaching page."
+msgstr ""
+
+#: src/Teacher/Role.php:52
+msgid "The teacher must resubmit this course for approval before you can enable it."
+msgstr ""
+
+#: src/Teacher/Role.php:53
+msgid "The teacher must submit this draft for approval before you can enable it."
 msgstr ""
 
 #: admin/review.php:29
@@ -2325,7 +2335,7 @@ msgstr ""
 msgid "They can take the quiz again. Their best score is kept."
 msgstr ""
 
-#: src/Teacher/Pages.php:133
+#: src/Teacher/Pages.php:131
 msgid "This course cannot be edited here."
 msgstr ""
 
@@ -2539,7 +2549,7 @@ msgstr ""
 msgid "Waiting"
 msgstr ""
 
-#: src/Teacher/CourseRows.php:39
+#: src/Teacher/CourseRows.php:40
 #: views/teach/review-bar.php:23
 msgid "Waiting for review"
 msgstr ""
@@ -2576,7 +2586,7 @@ msgstr ""
 msgid "What visitors read before they enrol"
 msgstr ""
 
-#: src/Teacher/Role.php:40
+#: src/Teacher/Role.php:41
 msgid "What you teach and for how long."
 msgstr ""
 

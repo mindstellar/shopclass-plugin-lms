@@ -3,7 +3,7 @@
 ## 1.0.0-beta3
 
 ### New
-- New courses need approval before the shop can enable them. Refused edits stay private until approval or discard.
+- New courses and their photos stay private until approval. Refused edits stay private until approval or discard.
 - Teachers can edit lessons and quizzes and send courses for approval.
 - Admins can preview submissions, set the final price and return a course with a note.
 - Changes to live courses wait for approval by default. Admins can allow immediate edits.
