@@ -5,10 +5,15 @@
 ### New
 - Teachers make their own courses in My account: the Teacher role, Teaching, Courses I teach, course details, and the order of sections, lessons and quizzes.
 - Settings, Teachers: the teacher's share and the categories teachers can post in.
+- A teacher's course description keeps bold, lists and links.
+- The admin course builder marks lessons and quizzes with no content as Empty.
 
 ### Changed
 - Needs Shopclass 7.2 or later.
 - A course needs an account at checkout: a guest's cart with a course is refused (Shopclass 7.2 and later).
+
+### For developers
+- The admin and the teacher pages share one course editor and one lesson editor.
 
 ## 1.0.0-beta2
 
