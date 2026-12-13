@@ -204,3 +204,57 @@
   .lms-step-act { justify-self: start; }
   .osc-table-stack .lms-st-bar { display: inline-grid; inline-size: 8rem; vertical-align: middle; }
 }
+
+/* Course review */
+.lms-review { overflow-wrap: anywhere; }
+.lms-review h2 { color: var(--osc-ink-emphasis); font-size: 1.125rem; margin: 1.5rem 0 .75rem; }
+.lms-review h3 { font-size: .975rem; margin: 0; }
+.lms-review small { color: var(--osc-ink-muted); font-size: .8125rem; }
+.lms-review-head { align-items: center; display: flex; flex-wrap: wrap; gap: .5rem; margin-block: 1rem; }
+.lms-review-head .lms-course-thumb { inline-size: 6.5rem; margin-inline-end: .5rem; object-fit: cover; }
+.lms-review-title { color: var(--osc-ink-muted); flex: 1 1 20rem; font-size: .875rem; min-inline-size: 0; }
+.lms-review-title h2 { margin: .25rem 0; }
+.lms-review-title .lms-flag { vertical-align: middle; }
+.lms-review-head form { margin: 0; }
+.lms-review-note, .lms-review-list, .lms-preview {
+  background: var(--bs-body-bg);
+  border: 1px solid var(--osc-rule);
+  border-radius: .375rem;
+  margin-block-end: 1rem;
+}
+.lms-review-note { background: var(--osc-bench-warm); max-inline-size: 46rem; padding: 1rem; }
+.lms-review-note textarea { margin-block: .5rem; }
+.lms-review-note p { font-size: .875rem; margin-block-end: .5rem; }
+.lms-review-details { display: grid; grid-template-columns: minmax(8rem, 16%) minmax(0, 1fr); }
+.lms-review-details > * { border-block-end: 1px solid var(--osc-rule); margin: 0; padding-block: .625rem; }
+.lms-review-details dt { color: var(--osc-ink-muted); font-size: .875rem; font-weight: 500; }
+.lms-review-details dd > :last-child { margin-block-end: 0; }
+.lms-review img { max-inline-size: 100%; }
+.lms-review-list > * { align-items: center; display: flex; flex-wrap: wrap; gap: .375rem .75rem; padding: .65rem .875rem; }
+.lms-review-list > * + * { border-block-start: 1px solid var(--osc-rule); }
+.lms-review-list h3 { background: var(--osc-bench-warm); }
+.lms-review-list strong { color: var(--osc-ink-muted); font-size: .8125rem; min-inline-size: 8rem; }
+.lms-review-list small { margin-inline-start: auto; }
+
+/* Read-only lesson and quiz preview */
+.lms-preview-bar { background: var(--osc-warning-tint); border-radius: .375rem; padding: .75rem 1rem; }
+.lms-preview-bar .lms-review-title { color: var(--osc-warning-deep); }
+.lms-preview { display: grid; grid-template-columns: minmax(14rem, 24%) minmax(0, 1fr); }
+.lms-preview nav { border-inline-end: 1px solid var(--osc-rule); max-block-size: 80vh; overflow: auto; padding: .625rem; }
+.lms-preview nav h3 { padding: .75rem .625rem; }
+.lms-preview nav a { border-radius: .3rem; color: var(--osc-ink); display: block; padding: .625rem; text-decoration: none; }
+.lms-preview nav a:hover { background: var(--osc-bench-warm); }
+.lms-preview nav a[aria-current] { background: var(--osc-bronze-tint); color: var(--osc-bronze); font-weight: 600; }
+.lms-preview nav small { display: block; font-weight: 400; margin-block-start: .25rem; }
+.lms-preview article { line-height: 1.65; overflow: auto; padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; }
+.lms-preview article iframe { aspect-ratio: 16 / 9; border: 0; display: block; inline-size: 100%; }
+.lms-preview article li { margin-block: .5rem; }
+.lms-preview article ol > li { margin-block-end: 1.5rem; }
+
+@media (max-width: 48rem) {
+  .lms-review-details, .lms-preview { grid-template-columns: minmax(0, 1fr); }
+  .lms-review-details dt { border: 0; padding-block-end: 0; }
+  .lms-review-details dd { padding-block-start: .25rem; }
+  .lms-review-list small { flex-basis: 100%; }
+  .lms-preview nav { border-block-end: 1px solid var(--osc-rule); border-inline-end: 0; max-block-size: 14rem; }
+}
