@@ -73,6 +73,27 @@ final class TeacherSettings
     }
 
     /**
+     * How deep each enabled category sits, id => 0 for a top category, for indenting the settings list.
+     *
+     * @return array<int,int>
+     */
+    public function depths(): array
+    {
+        $out  = array();
+        $walk = static function (array $nodes, int $depth) use (&$walk, &$out): void {
+            foreach ($nodes as $node) {
+                $out[(int) $node['pk_i_id']] = $depth;
+                if (!empty($node['categories']) && is_array($node['categories'])) {
+                    $walk($node['categories'], $depth + 1);
+                }
+            }
+        };
+        $walk((array) ($this->tree === null ? \Category::getInstance()->toTree() : ($this->tree)()), 0);
+
+        return $out;
+    }
+
+    /**
      * The ticked ids as saved, whether or not they are still enabled.
      *
      * @return int[]

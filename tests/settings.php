@@ -76,6 +76,7 @@ unset($GLOBALS['prefs']['lms']);
 pin('the share is 70 until one is saved', 70, $teach->share());
 pin('every enabled category is offered until some are ticked', array(1 => 'Languages', 2 => 'Spanish', 3 => 'French', 4 => 'Design'), $teach->categories());
 check('and every one is allowed', $teach->allows(3) && $teach->allows(4));
+pin('each category knows how deep it sits, for the indented list', array(1 => 0, 2 => 1, 3 => 1, 4 => 0), $teach->depths());
 osc_set_preference('teacher_share_percent', '55', 'lms');
 pin('a saved share of 55 is read back', 55, $teach->share());
 foreach (array('-1', '101', 'abc', '5.5', '1000') as $bad) {

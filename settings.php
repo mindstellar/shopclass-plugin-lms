@@ -117,9 +117,10 @@ return array(
                     'render' => static function (): void {
                         $settings = new TeacherSettings();
                         $ticked   = TeacherSettings::ticked();
-                        echo '<div class="lms-pick-list" role="group" aria-label="' . osc_esc_html(__('Categories teachers can post in', 'lms')) . '">';
+                        $depths   = $settings->depths();
+                        echo '<div class="lms-pick-list" role="group" aria-label="' . osc_esc_html(__('Categories teachers can post in', 'lms')) . '" style="max-block-size:16rem;max-inline-size:24rem;overflow:auto;padding:.5rem .75rem;border:1px solid var(--bs-border-color);border-radius:var(--bs-border-radius);background:var(--bs-body-bg)">';
                         foreach ($settings->everyCategory() as $id => $name) {
-                            echo '<div class="form-label-checkbox"><label><input type="checkbox" name="teacher_category_pick[]" value="' . (int) $id . '"'
+                            echo '<div class="form-label-checkbox" style="padding-inline-start:' . (1.25 * ($depths[$id] ?? 0)) . 'rem"><label><input type="checkbox" name="teacher_category_pick[]" value="' . (int) $id . '"'
                                 . (in_array($id, $ticked, true) ? ' checked' : '') . '> ' . osc_esc_html($name) . '</label></div>';
                         }
                         echo '</div>';
