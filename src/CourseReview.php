@@ -151,8 +151,9 @@ final class CourseReview
             $this->courses->save($live);
             $this->store->set(self::GROUP, (string) $id, [
                 'teacher' => $teacher, 'at' => $live->submittedAt, 'what' => $live->published ? 'edit' : 'new',
+                'locale' => osc_current_user_locale(),
             ]);
-            Db::afterCommit(static fn () => CourseNotices::submitted($id, $teacher));
+            Db::afterCommit(static fn () => CourseNotices::submitted($id, $teacher, $live->submittedAt));
 
             return EditResult::ok(EditResult::SAVED, __('Course sent for review.', 'lms'), $id);
         });
@@ -269,7 +270,8 @@ final class CourseReview
         }
 
         return $this->locked($id, function (Course $live) use ($id, $adminId, $at, $note, $price): EditResult {
-            $teacher = (int) ($this->store->get(self::GROUP, (string) $id)['teacher'] ?? 0);
+            $submission = $this->store->get(self::GROUP, (string) $id);
+            $teacher = (int) ($submission['teacher'] ?? 0);
             if (!$this->waiting($live, $teacher, $at)) {
                 return self::missing();
             }
@@ -286,7 +288,7 @@ final class CourseReview
                 $result = EditResult::ok(EditResult::SAVED, __('Course returned to the teacher.', 'lms'), $id);
             }
             $this->store->delete(self::GROUP, (string) $id);
-            Db::afterCommit(static fn () => CourseNotices::decided($id, $teacher, $note === null, $note ?? ''));
+            Db::afterCommit(static fn () => CourseNotices::decided($id, $teacher, $note === null, $note ?? '', $submission['locale'] ?? ''));
 
             return $result;
         });
@@ -297,19 +299,6 @@ final class CourseReview
         return $course->state === Course::WAITING && $at !== '' && $course->submittedAt === $at
             && $this->policy->isTeacher($teacher) && $this->policy->owns($teacher, $course->itemId)
             && ($this->store->get(self::GROUP, (string) $course->itemId)['teacher'] ?? null) === $teacher;
-    }
-
-    /** After a switch to immediate edits a refused copy needs a deliberate publish or discard. */
-    public function publish(Editor $by, int $id): EditResult
-    {
-        return $this->locked($id, function (Course $live) use ($by): EditResult {
-            if (!$live->published || $live->state !== Course::REFUSED || !(new TeacherSettings())->immediate()
-                || !$this->policy->mayEdit($by->userId(), $live)) {
-                return self::missing();
-            }
-
-            return $this->release($live, 0, $by->userId());
-        });
     }
 
     private function release(Course $live, int $adminId, int $teacher, string $price = ''): EditResult
@@ -349,11 +338,7 @@ final class CourseReview
         $next->state = Course::LIVE;
         $next->published = true;
         $next->submittedAt = $next->note = '';
-        if ($adminId === 0) {
-            $this->edited($next, $teacher);
-        } else {
-            $next->editedAt = '';
-        }
+        $next->editedAt = '';
         $this->courses->save($next);
         if (!$live->published && !(new ListingService())->enable($id)) {
             throw new \RuntimeException('Could not enable the approved course.');

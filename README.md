@@ -55,7 +55,7 @@ In **Plugins → LMS → Settings → Teachers**:
 
 - **Changes to a live course** defaults to **Wait for approval**. Students see the published version until an admin approves the draft.
 - **Go live at once** publishes edits immediately. The admin gets an edit notice and can unpublish the course from **Courses**.
-- An open draft stays private when the setting changes. After a refusal the teacher can publish it explicitly if immediate edits are on.
+- An open draft stays private when the setting changes. After a refusal the teacher can revise and resubmit the draft or discard it.
 - **Teacher's share:** 0 to 100, default 70. Teachers see it as their planned share. Nothing pays it out yet.
 - **Categories teachers can post in:** none ticked means every category.
 

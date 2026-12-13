@@ -72,7 +72,6 @@ final class ReviewActions
             'note'      => $course->note,
             'discard'   => $course->published && in_array($state, array(Course::CHANGES, Course::REFUSED), true),
             'immediate' => $course->published && CourseReview::real()->targetFor($course) === 'live',
-            'publish'   => $course->published && $state === Course::REFUSED && (new TeacherSettings())->immediate(),
             'url'       => Routes::url(self::ROUTE),
         );
     }

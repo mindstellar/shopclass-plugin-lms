@@ -234,10 +234,25 @@ osc_set_preference('teacher_live_edits', 'live', Plugin::PAGE);
 $decision = CourseReview::real()->refuse($live, $boss, 'Check <b>title</b> & price', $pending->submittedAt);
 check('the admin refuses the waiting edit', $decision->ok);
 $r = teachc($tess, Routes::COURSE, (string) $live);
-check('the teacher sees an escaped note and a publish button', str_contains($r['body'], 'Check title &amp; price') && str_contains($r['body'], 'Publish changes'));
-pin('a refused draft stays private', 'Sourdough', $text($live)['s_title']);
-teachc($tess, Routes::COURSE_SAVE, '', 'POST', true, $changes + array('publish' => '1'));
-pin('only a deliberate publish changes the title', 'Sourdough for beginners', $text($live)['s_title']);
+check('refusal offers resubmission and discard', str_contains($r['body'], 'Check title &amp; price')
+    && str_contains($r['body'], 'name="send"') && str_contains($r['body'], 'Discard changes') && !str_contains($r['body'], 'name="publish"'));
+$r = teachc($tara, 'lms-teach-review', '', 'POST', true, ['id' => $live, 'do' => 'discard']);
+pin('foreign discard returns 404', 404, $r['status']);
+foreach (['wait', 'live'] as $mode) {
+    osc_set_preference('teacher_live_edits', $mode, Plugin::PAGE);
+    foreach ([$tara, $tess] as $actor) {
+        $r = teachc($actor, Routes::COURSE_SAVE, '', 'POST', true, ['publish' => '1', 'title' => 'Wrong'] + $changes);
+        pin('obsolete publish request returns 404 in ' . $mode, 404, $r['status']);
+    }
+    pin('the shop keeps the old title', 'Sourdough', $text($live)['s_title']);
+    $r = teachc($tess, Routes::COURSE, (string) $live);
+    check('the edit and refusal note stay intact', str_contains($r['body'], 'Sourdough for beginners') && str_contains($r['body'], 'Check title &amp; price'));
+}
+teachc($tess, Routes::COURSE_SAVE, '', 'POST', true, $changes + ['send' => '1']);
+$pending = $course($live);
+pin('resubmission does not publish', 'Sourdough', $text($live)['s_title']);
+check('an admin must approve the edit', CourseReview::real()->approve($live, $boss, $pending->submittedAt)->ok);
+pin('approved title', 'Sourdough for beginners', $text($live)['s_title']);
 
 $stale = $fields(['id' => (string) $live, 'title' => 'Not approved']);
 teachc($tess, Routes::COURSE_SAVE, '', 'POST', true, $stale + ['send' => '1']);

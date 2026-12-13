@@ -28,6 +28,7 @@ use mindstellar\lms\Course;
 use mindstellar\lms\CourseDetails;
 use mindstellar\lms\CourseEditor;
 use mindstellar\lms\CourseReview;
+use mindstellar\lms\EditResult;
 use mindstellar\lms\Editor;
 use mindstellar\lms\Lesson;
 use mindstellar\lms\LessonEditor;
@@ -39,6 +40,13 @@ require_once $lmsCore . '/oc-includes/osclass/helpers/hAdminNotices.php';
 Plugin::upgrade();
 $cat = lms_teacher_site($admin);
 require_once __DIR__ . '/lib/review-mail.php';
+seed_locale($admin, 'fr_FR', 'French');
+$mailLocale = '';
+osc_add_filter('pre_send_mail', static function ($mail, $params) use (&$mailLocale) {
+    $mailLocale = $params['locale'] ?? '';
+
+    return $mail;
+});
 $boss = api_admin_seed_admin($admin, 'boss');
 $teacher = seed_user($admin, 'tess', 'tess@example.test');
 $other = seed_user($admin, 'tom', 'tom@example.test');
@@ -80,22 +88,29 @@ foreach (['wait', 'live'] as $setting) {
     check('submit', $review->submit($by, $id)->ok);
     check('submission sends the course to the admin', str_contains(TestMailer::$sent[0]['body'] ?? '', 'Bread ' . $setting));
     check('no double submission', !$review->submit($by, $id)->ok && $count() === 1);
+    pin('one bell entry and one email per submission', [1, 1], [\mindstellar\admin\review\ReviewQueue::getInstance()->counts()['lms.course'], count(TestMailer::$sent)]);
     $at = $review->course($id)->submittedAt;
     check('a waiting course is locked', !$lessons->save($by, $lesson, Lesson::LESSON, $body('Changed'))->ok);
     check('the product stays disabled', !$enabled($id));
     check('cannot approve a different revision', !$review->approve($id, $boss, 'stale')->ok);
     check('withdraw', $review->withdraw($by, $id)->ok && $count() === 0);
+    $_COOKIE['oc_userLocale'] = 'fr_FR';
+    test_record_mail();
     $review->submit($by, $id);
+    unset($_COOKIE['oc_userLocale']);
+    pin('a new submission on the same day gets its own email', 1, count(TestMailer::$sent));
     check('an old approval cannot apply to a resubmission', !$review->approve($id, $boss, $at)->ok);
     test_record_mail();
     check('a bad price cannot publish', !$review->approve($id, $boss, $review->course($id)->submittedAt, 'oops')->ok);
     check('approve new', $review->approve($id, $boss, $review->course($id)->submittedAt, '28.25')->ok);
     pin('the approved price is used', '28.25', $details->live($id)['price']);
     pin('the teacher gets the decision', 'tess@example.test', TestMailer::$sent[0]['to'] ?? null);
+    pin('decision uses the language the teacher submitted in', 'fr_FR', $mailLocale);
     check('live after approval', $enabled($id) && $count() === 0 && $review->course($id)->published);
     if ($setting === 'live') {
         test_record_mail();
         check('immediate edits save', $details->save($by, $id, $fields('Today', '32'))->ok);
+        pin('one edit mail and no bell entry', [1, 0], [count(TestMailer::$sent), \mindstellar\admin\review\ReviewQueue::getInstance()->counts()['lms.course'] ?? 0]);
         check('the admin gets the edit mail', str_contains(TestMailer::$sent[0]['body'] ?? '', 'Course edited'));
         pin('students see immediate edits', 'Today', $details->live($id)['title']);
         check('edited flag, no bell', $review->course($id)->editedAt !== '' && $count() === 0 && $enabled($id));
@@ -127,7 +142,19 @@ foreach (['wait', 'live'] as $setting) {
     check('refuse with note', $review->refuse($id, $boss, 'Fix the timing', $at)->ok);
     pin('teacher receives the note', 'Fix the timing', $review->course($id)->note);
     check('the refused draft did not go live', Plugin::lessons()->find($added) === null && $count() === 0);
-    check('explicit publish after switch', $review->publish($by, $id)->ok && Plugin::lessons()->find($added) !== null);
+    foreach (['wait', 'live'] as $modeName) {
+        $mode($modeName);
+        pin('another teacher cannot discard', EditResult::NOT_FOUND, $review->discard($foreign, $id)->code);
+        foreach ([$by, $foreign] as $actor) {
+            pin('publish is unavailable after refusal in ' . $modeName, EditResult::NOT_FOUND,
+                $details->saveForm($actor, $id, $fields('Wrong title'), 'publish')->code);
+        }
+        pin('both copies stay intact', ['Bread wait', 'Later', 'Proof', 'Rest'], [
+            $details->live($id)['title'], $review->details($id)['title'], Plugin::lessons()->find($lesson)->title, $review->lesson($lesson)->title,
+        ]);
+    }
+    check('resubmit the refused edit', $review->submit($by, $id)->ok && $count() === 1);
+    check('only approval releases the changes', $review->approve($id, $boss, $review->course($id)->submittedAt)->ok && Plugin::lessons()->find($added) !== null);
     pin('published lesson', 'Rest', Plugin::lessons()->find($lesson)->title);
     pin('published price', '37', $details->live($id)['price']);
     $mode('wait');

@@ -167,11 +167,7 @@ $share = (int) $f['share'];
                 <button class="lms-btn" type="submit"><?php echo $say($new ? __('Save draft', 'lms') : __('Save', 'lms')); ?></button>
             <?php } else { ?>
                 <button class="lms-btn lms-btn-2" type="submit"><?php echo $say($review['published'] ? __('Save', 'lms') : __('Save draft', 'lms')); ?></button>
-                <?php if ($review['publish']) { ?>
-                    <button class="lms-btn" type="submit" name="publish" value="1"><?php echo $say(__('Publish changes', 'lms')); ?></button>
-                <?php } else { ?>
-                    <button class="lms-btn" type="submit" name="send" value="1"><?php echo $say(__('Send for review', 'lms')); ?></button>
-                <?php } ?>
+                <button class="lms-btn" type="submit" name="send" value="1"><?php echo $say(__('Send for review', 'lms')); ?></button>
             <?php } ?>
         </div>
     </form>

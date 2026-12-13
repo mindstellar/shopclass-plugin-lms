@@ -128,10 +128,10 @@ final class DetailsActions
             'certificate' => ($post['certificate'] ?? '') === '1',
             'photo'       => $photo,
         );
-        $private = !empty($post['private_copy']) || !empty($post['send']) || !empty($post['publish']);
-        $by = Editor::teacher($userId, $private);
+        $by = Editor::teacher($userId, !empty($post['private_copy']));
+        $action = !empty($post['publish']) ? 'publish' : (!empty($post['send']) ? 'send' : 'save');
         try {
-            $result = $id > 0 ? $this->details->save($by, $id, $in) : $this->details->create($by, $in);
+            $result = $this->details->saveForm($by, $id, $in, $action, $photoError);
         } finally {
             if ($photo !== null) {
                 @unlink($photo);
@@ -142,10 +142,6 @@ final class DetailsActions
         }
         if (!$result->ok) {
             $errors = $result->errors !== array() ? $result->errors : array('' => $result->message);
-            if ($photoError !== '') {
-                $errors['photo'] ??= $photoError;
-            }
-
             return array('kind' => 'redirect', 'to' => Routes::url(Routes::COURSE, array('id' => $id)), 'keep' => array(
                 'id'     => $id,
                 'values' => array_diff_key($in, array('photo' => 1)),
@@ -153,21 +149,11 @@ final class DetailsActions
             ));
         }
 
-        $saved = $result->courseId;
-        $warn  = (string) ($result->errors['photo'] ?? $photoError);
-        if ($warn === '' && (($post['send'] ?? '') === '1' || ($post['publish'] ?? '') === '1')) {
-            $review = CourseReview::real();
-            $result = ($post['publish'] ?? '') === '1' ? $review->publish($by, $result->courseId) : $review->submit($by, $result->courseId);
-            if ($result->code === EditResult::NOT_FOUND) {
-                return array('kind' => 'not_found');
-            }
-        }
-
         return array(
             'kind'  => 'redirect',
-            'to'    => Routes::url(Routes::COURSE, array('id' => $saved)),
-            'flash' => $result->ok ? $result->message : '',
-            'warn'  => $result->ok ? $warn : $result->message,
+            'to'    => Routes::url(Routes::COURSE, array('id' => $result->courseId)),
+            'flash' => $result->message,
+            'warn'  => $result->errors['photo'] ?? '',
         );
     }
 

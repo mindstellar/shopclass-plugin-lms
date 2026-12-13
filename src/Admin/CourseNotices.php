@@ -68,10 +68,12 @@ final class CourseNotices
         }
     }
 
-    public static function submitted(int $id, int $teacher): void
+    public static function submitted(int $id, int $teacher, string $submittedAt = ''): void
     {
         try {
-            osc_review_changed(self::KIND, $id, sprintf(
+            // Core deduplicates a subject for a day. A resubmission is a new subject.
+            $subject = crc32($id . ':' . $submittedAt);
+            osc_review_changed(self::KIND, $subject, sprintf(
                 __('%1$s by %2$s is ready for review.', 'lms'),
                 self::title($id),
                 UserStore::displayNames(array($teacher))[$teacher] ?? ''
@@ -91,24 +93,26 @@ final class CourseNotices
         ));
     }
 
-    public static function decided(int $id, int $teacher, bool $approved, string $note): void
+    public static function decided(int $id, int $teacher, bool $approved, string $note, string $locale = ''): void
     {
         self::changed();
         try {
-            $row = Db::selectOne(
-                'SELECT u.s_email FROM ' . DB_TABLE_PREFIX . 't_user u JOIN ' . DB_TABLE_PREFIX . 't_item i ON i.fk_i_user_id = u.pk_i_id'
-                . ' WHERE i.pk_i_id = ? AND u.pk_i_id = ? AND u.b_active = 1 AND u.b_enabled = 1',
-                array($id, $teacher)
-            );
-            if (empty($row['s_email'])) {
+            $item = ListingStore::find($id, ['fk_i_user_id']);
+            if ((int) ($item['fk_i_user_id'] ?? 0) !== $teacher) {
                 return;
             }
-            $locale = (string) osc_language();
+            $row = UserStore::find($teacher);
+            if (!$row || !UserStore::isLive($row) || empty($row['s_email'])) {
+                return;
+            }
+            if ($locale === '' || !in_array($locale, array_column(osc_get_locales(), 'pk_c_code'), true)) {
+                $locale = (string) osc_language();
+            }
             \Translation::inLocale($locale, static function () use ($id, $row, $note, $approved, $locale): void {
                 $subject = $approved ? __('Your course was approved', 'lms') : __('Your course needs changes', 'lms');
                 $line = $approved
                     ? sprintf(__('Your course “%s” is now live.', 'lms'), self::title($id))
-                    : sprintf(__('Please update “%s” and send it for review again.', 'lms'), self::title($id));
+                    : sprintf(__('Update “%s” and send it for review again. Refused edits need approval even when other edits go live immediately.', 'lms'), self::title($id));
                 $body = '<p>' . osc_esc_html($line) . '</p>';
                 if (!$approved) {
                     $body .= '<blockquote>' . nl2br(osc_esc_html($note)) . '</blockquote>';

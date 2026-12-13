@@ -53,6 +53,26 @@ final class CourseDetails
         return new self(Plugin::courses(), TeacherPolicy::real(), new TeacherSettings());
     }
 
+    /** Save the fields first. An incomplete course or a photo warning leaves the work with the teacher. */
+    public function saveForm(Editor $by, int $id, array $fields, string $action, string $photoWarning = ''): EditResult
+    {
+        if (!in_array($action, ['save', 'send'], true) || $by->isAdmin()) {
+            return self::notFound();
+        }
+        if ($action === 'send') {
+            $by = Editor::teacher($by->userId(), true);
+        }
+        $saved = $id > 0 ? $this->save($by, $id, $fields) : $this->create($by, $fields);
+        if ($photoWarning !== '' && !isset($saved->errors['photo'])) {
+            return new EditResult($saved->ok, $saved->code, $saved->message, $saved->courseId, 0, $saved->errors + ['photo' => $photoWarning]);
+        }
+        if (!$saved->ok || $action !== 'send' || $saved->errors) {
+            return $saved;
+        }
+
+        return (new CourseReview($this->courses->store(), $this->policy))->submit($by, $saved->courseId);
+    }
+
     /**
      * Make a draft course: the product posted as the teacher role, then its course row.
      *
@@ -255,6 +275,7 @@ final class CourseDetails
         $price    = is_numeric($row['i_price']) ? (int) $row['i_price'] : null;
 
         return array(
+            'locale'      => (string) ($text['fk_c_locale_code'] ?? self::locale()),
             'title'       => (string) ($text['s_title'] ?? ''),
             'description' => (string) ($text['s_description'] ?? ''),
             'category'    => (int) $row['fk_i_category_id'],
