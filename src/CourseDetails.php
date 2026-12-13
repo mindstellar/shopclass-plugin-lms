@@ -38,19 +38,23 @@ use mindstellar\utility\Utils;
 final class CourseDetails
 {
     private ?ListingService $listings;
+    private Courses $courses;
+    private CourseReview $review;
 
     public function __construct(
-        private Courses $courses,
+        Store $store,
         private TeacherPolicy $policy,
         private TeacherSettings $settings,
         ?ListingService $listings = null
     ) {
+        $this->courses = new Courses($store);
+        $this->review = new CourseReview($store, $policy, $settings);
         $this->listings = $listings;
     }
 
     public static function real(): self
     {
-        return new self(Plugin::courses(), TeacherPolicy::real(), new TeacherSettings());
+        return new self(Plugin::store(), TeacherPolicy::real(), new TeacherSettings());
     }
 
     /** Save the fields first. An incomplete course or a photo warning leaves the work with the teacher. */
@@ -70,7 +74,7 @@ final class CourseDetails
             return $saved;
         }
 
-        return (new CourseReview($this->courses->store(), $this->policy))->submit($by, $saved->courseId);
+        return $this->review->submit($by, $saved->courseId);
     }
 
     /**
@@ -127,53 +131,33 @@ final class CourseDetails
         }
         [$photo, $photoError] = self::photo($in['photo'] ?? null);
 
-        $review = new CourseReview($this->courses->store(), $this->policy);
-
-        return $review->edit($by, $itemId, function (Course $course, ?DraftStore $draft) use ($userId, $itemId, $in, $photo, $photoError): EditResult {
+        return $this->review->edit($by, $itemId, function (Course $course, EditTarget $target) use ($userId, $itemId, $in, $photo, $photoError): EditResult {
             $course->certificate = !empty($in['certificate']);
             $course->learn = Course::learnFromText((string) ($in['learn'] ?? ''));
-            if ($draft !== null) {
-                $product = [
-                    'title' => trim(strip_tags((string) $in['title'])),
-                    'description' => osc_sanitize_html((string) ($in['description'] ?? '')),
-                    'category' => (int) $in['category'],
-                    'price' => trim((string) $in['price']),
-                    'locale' => self::locale(),
-                ];
-                if (mb_strlen(trim(strip_tags($product['description']))) < 3) {
-                    return self::invalid(['description' => __('Add a course description.', 'lms')], $itemId);
-                }
-                if ($photo !== null) {
-                    if (filesize($photo) > 10 * 1024 * 1024) {
-                        return self::invalid(['photo' => __('Choose a photo under 10 MB.', 'lms')], $itemId);
-                    }
-                    $product['cover'] = DraftCover::store($itemId, $photo);
-                    if ($product['cover'] === null) {
-                        return self::invalid(['photo' => __('The photo could not be saved.', 'lms')], $itemId);
-                    }
-                }
-                $draft->stageProduct($product);
-            } else {
-                $result = $this->writeProduct($itemId, $in, $photo, self::actor($userId));
-                if (!$result->ok) {
-                    return $result;
-                }
+            $result = $target->saveProduct(
+                $itemId,
+                $in,
+                $photo,
+                fn () => $this->writeProduct($itemId, $in, $photo, self::actor($userId))
+            );
+            if (!$result->ok) {
+                return $result;
             }
 
-            $message = $course->published() && !$draft ? __('The course is updated.', 'lms') : __('The draft is saved.', 'lms');
+            $message = $target->immediate($course) ? __('The course is updated.', 'lms') : __('The draft is saved.', 'lms');
 
             return new EditResult(true, EditResult::SAVED, $message, $itemId, 0, $photoError);
         });
     }
 
     /** Used only by CourseReview inside the course lock, with fields from the private copy. */
-    public function applyProduct(int $id, array $product, int $teacher, int $adminId): EditResult
+    public function applyProduct(int $id, array $product, int $adminId): EditResult
     {
         $errors = $this->errors($product, static fn (): int => self::category($id));
         if ($errors !== []) {
             return self::invalid($errors, $id);
         }
-        $actor = $adminId ? Actor::admin($adminId, Utils::getClientIp()) : self::actor($teacher);
+        $actor = Actor::admin($adminId, Utils::getClientIp());
         $path = null;
         try {
             if (isset($product['cover'])) {
@@ -222,7 +206,7 @@ final class CourseDetails
             return null;
         }
 
-        return (new CourseReview($this->courses->store(), $this->policy))->details($itemId);
+        return $this->review->details($itemId);
     }
 
     /** ListingInput parses the separators of the person sending the form. */

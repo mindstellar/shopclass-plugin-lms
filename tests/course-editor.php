@@ -49,7 +49,7 @@ function policy(Store $store): TeacherPolicy
 
 function editor(Store $store): CourseEditor
 {
-    return new CourseEditor(new Courses($store), new Lessons($store), $store, policy($store));
+    return new CourseEditor($store, policy($store));
 }
 
 /** A course with one section holding one lesson; returns the section and lesson ids. */

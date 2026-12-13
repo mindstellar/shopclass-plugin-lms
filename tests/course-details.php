@@ -38,7 +38,7 @@ $settings = new TeacherSettings(static fn (): array => array(
     array('pk_i_id' => 4, 's_name' => 'Cooking'),
 ));
 osc_set_preference('teacher_category_ids', '3', Plugin::PAGE);
-$details = new CourseDetails(Plugin::courses(), $policy, $settings);
+$details = new CourseDetails(Plugin::store(), $policy, $settings);
 $in      = static fn (array $extra = array()): array => $extra + array(
     'title' => 'Bread at home', 'description' => 'Six lessons.', 'category' => 3, 'price' => '',
     'learn' => '', 'certificate' => false, 'photo' => null,
@@ -81,7 +81,7 @@ $flipping->before = static function (): void {
     $course->state = Course::LIVE;
     Plugin::courses()->save($course);
 };
-$raced = (new CourseDetails(new \mindstellar\lms\Courses($flipping), $policy, $settings))->save(Editor::teacher(TESS), 10, $in(array('learn' => 'Raced')));
+$raced = (new CourseDetails($flipping, $policy, $settings))->save(Editor::teacher(TESS), 10, $in(array('learn' => 'Raced')));
 pin('the check under the lock refuses it', EditResult::NOT_FOUND, $raced->code);
 pin('and the course facts are unchanged', array('Bread'), Plugin::courses()->find(10)->learn);
 

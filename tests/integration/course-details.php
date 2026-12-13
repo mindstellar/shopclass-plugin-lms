@@ -198,7 +198,7 @@ $broken = new class (new KvStore()) implements Store {
         return $this->inner->withLock($name, $fn, $busy);
     }
 };
-$failed = (new CourseDetails(new Courses($broken), TeacherPolicy::real(), new TeacherSettings()))->create($as($tess), $in());
+$failed = (new CourseDetails($broken, TeacherPolicy::real(), new TeacherSettings()))->create($as($tess), $in());
 pin('the course row fails: refused and the product is gone again', array(false, EditResult::REFUSED, $before), array($failed->ok, $failed->code, $count()));
 
 harness_section('what a post may not set');
@@ -254,7 +254,7 @@ $racing->before  = static function () use ($racingCourses, $id): void {
     $racingCourses->save($course);
 };
 $was    = array($text($id), $row($id));
-$raced  = (new CourseDetails($racingCourses, TeacherPolicy::real(), new TeacherSettings()))->save($as($tess), $id, $in(array('title' => 'Raced in', 'price' => '99')));
+$raced  = (new CourseDetails($racing, TeacherPolicy::real(), new TeacherSettings()))->save($as($tess), $id, $in(array('title' => 'Raced in', 'price' => '99')));
 pin('a course put live before the lock: not_found', EditResult::NOT_FOUND, $raced->code);
 pin('and the product is unchanged', $was, array($text($id), $row($id)));
 $racing->before = null;

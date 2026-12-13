@@ -75,6 +75,11 @@ final class CourseReview
         ] + $values;
     }
 
+    public function lessonFor(Editor $by, int $id): ?Lesson
+    {
+        return $by->isAdmin() ? $this->lessons->find($id) : $this->lesson($id);
+    }
+
     public function lesson(int $id): ?Lesson
     {
         $lesson = $this->drafts->lesson($id) ?? $this->lessons->find($id);
@@ -101,7 +106,7 @@ final class CourseReview
     /**
      * Mutate the outline or a lesson on the selected copy. The caller must validate before writing.
      *
-     * @param \Closure(Course,?DraftStore):EditResult $write
+     * @param \Closure(Course,EditTarget):EditResult $write
      */
     public function edit(Editor $by, int $id, \Closure $write): EditResult
     {
@@ -112,17 +117,18 @@ final class CourseReview
             if ($by->isAdmin() && $live->pendingChanges()) {
                 return EditResult::fail(EditResult::BUSY, __('Finish the teacher’s pending changes before editing this course.', 'lms'), $id);
             }
-            $draft = !$by->isAdmin() && $this->targetFor($live) === 'draft' ? new DraftStore($this->store) : null;
+            $draft = !$by->isAdmin() && $this->targetFor($live) === 'draft' ? $this->drafts : null;
             if ($by->privateCopy && $live->published() && !$draft) {
                 return EditResult::fail(EditResult::INVALID, __('Edits now go live immediately. Review your changes before saving again.', 'lms'), $id);
             }
             $course = $draft?->course($live) ?? $live;
-            $result = $write($course, $draft);
+            $target = new EditTarget($this->store, $this->lessons, $draft);
+            $result = $write($course, $target);
             if (!$result->ok) {
                 return $result;
             }
             if ($draft !== null) {
-                $draft->save($course);
+                $draft->save($course, $target->product);
                 if ($live->state === Course::LIVE) {
                     $live->state = Course::CHANGES;
                 }
@@ -278,7 +284,7 @@ final class CourseReview
                 return self::missing();
             }
             if ($note === null) {
-                $result = $this->release($live, $adminId, $teacher, $price);
+                $result = $this->release($live, $adminId, $price);
                 if (!$result->ok) {
                     return $result;
                 }
@@ -301,7 +307,7 @@ final class CourseReview
             && ($this->store->get(self::GROUP, (string) $course->itemId)['teacher'] ?? null) === $teacher;
     }
 
-    private function release(Course $live, int $adminId, int $teacher, string $price = ''): EditResult
+    private function release(Course $live, int $adminId, string $price = ''): EditResult
     {
         $id = $live->itemId;
         if ($live->published() && empty(ListingStore::find($id, ['b_enabled'])['b_enabled'])) {
@@ -324,7 +330,7 @@ final class CourseReview
             $product['price'] = $price;
         }
         if ($product !== null) {
-            $result = CourseDetails::real()->applyProduct($id, $product, $teacher, $adminId);
+            $result = CourseDetails::real()->applyProduct($id, $product, $adminId);
             if (!$result->ok) {
                 return $result;
             }
@@ -373,6 +379,21 @@ final class CourseReview
     public function finished(int $itemId, int $lessonId): int
     {
         return DbEnrolmentStore::finishedCounts($itemId, [$lessonId])[$lessonId];
+    }
+
+    public function remove(int $id): void
+    {
+        $course = $this->courses->find($id);
+        if ($course === null) {
+            return;
+        }
+        if ($course->hasDraft()) {
+            $this->drafts->clear($this->drafts->course($course));
+        }
+        if ($course->waiting() && $this->store->delete(self::GROUP, (string) $id)) {
+            Db::afterCommit(static fn () => CourseNotices::changed());
+        }
+        $this->courses->remove($id);
     }
 
     private static function admin(int $id): bool

@@ -34,7 +34,7 @@ $owners = array(10 => TESS, 11 => TESS, 12 => TESS, 20 => TARA);
 $items         = new MemoryItems();
 $items->owners = $owners;
 $policy        = new TeacherPolicy($store, $items, static fn (int $user): bool => in_array($user, array(TESS, TARA), true));
-$details       = new CourseDetails(Plugin::courses(), $policy, new TeacherSettings(static fn (): array => array(array('pk_i_id' => 3, 's_name' => 'Languages'))));
+$details       = new CourseDetails(Plugin::store(), $policy, new TeacherSettings(static fn (): array => array(array('pk_i_id' => 3, 's_name' => 'Languages'))));
 $tokens        = 0;
 $csrf          = static function () use (&$tokens): void {
     $tokens++;

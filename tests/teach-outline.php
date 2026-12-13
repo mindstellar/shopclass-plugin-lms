@@ -33,8 +33,8 @@ $items->enabled[12] = true;
 $policy        = new TeacherPolicy($store, $items, static fn (int $user): bool => in_array($user, array(TESS, TARA), true));
 $tokens        = 0;
 $actions       = new OutlineActions(
-    new CourseEditor(new Courses($store), new Lessons($store), $store, $policy),
-    new LessonEditor(new Courses($store), new Lessons($store), $store, $policy),
+    new CourseEditor($store, $policy),
+    new LessonEditor($store, $policy),
     static function () use (&$tokens): void {
         $tokens++;
     }

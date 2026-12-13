@@ -13,19 +13,11 @@ declare(strict_types=1);
 
 namespace mindstellar\lms;
 
-use mindstellar\database\Db;
-use mindstellar\lms\Admin\CourseNotices;
-
 /**
  * Reads and writes courses. A course is keyed by its product id.
  */
 final class Courses
 {
-    public function store(): Store
-    {
-        return $this->store;
-    }
-
     public function __construct(private Store $store)
     {
     }
@@ -75,13 +67,6 @@ final class Courses
         $course = $this->find($itemId);
         if ($course === null) {
             return;
-        }
-        if ($course->published() && $course->state !== Course::LIVE) {
-            $drafts = new DraftStore($this->store);
-            $drafts->clear($drafts->course($course));
-        }
-        if ($course->waiting() && $this->store->delete(CourseReview::GROUP, (string) $itemId)) {
-            Db::afterCommit(static fn () => CourseNotices::changed());
         }
         foreach ($course->lessonIds() as $id) {
             $lesson = Lesson::fromArray($id, $this->store->get(Lesson::GROUP, (string) $id));

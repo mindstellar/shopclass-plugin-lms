@@ -42,7 +42,7 @@ function editor(Store $store): LessonEditor
     $items->owners = &$GLOBALS['owners'];
     $policy        = new TeacherPolicy($store, $items, static fn (int $user): bool => in_array($user, $GLOBALS['teachers'], true));
 
-    return new LessonEditor(new Courses($store), new Lessons($store), $store, $policy);
+    return new LessonEditor($store, $policy);
 }
 
 /** A course whose one section holds a lesson and a quiz; returns their ids. */

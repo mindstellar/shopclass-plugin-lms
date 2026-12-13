@@ -23,15 +23,13 @@ final class DraftStore
 {
     public const GROUP = 'lms_draft';
 
-    private ?array $pendingProduct = null;
-
     public function __construct(private Store $store)
     {
     }
 
     public function course(Course $live): Course
     {
-        $row = $this->store->get(self::GROUP, 'c' . $live->itemId);
+        $row = $this->store->get(self::GROUP, self::courseKey($live->itemId));
         $draft = Course::fromArray($live->itemId, $row['course'] ?? null);
         if ($draft === null) {
             return clone $live;
@@ -44,22 +42,31 @@ final class DraftStore
         return $draft;
     }
 
-    public function stageProduct(array $product): void
+    private static function courseKey(int $id): string
     {
-        $product['priceMicros'] = Money::parse($product['price'], Money::decimals());
-        unset($product['price']);
-        $this->pendingProduct = $product;
+        return 'c' . $id;
     }
 
-    public function save(Course $course): void
+    private static function lessonKey(int $id): string
+    {
+        return 'l' . $id;
+    }
+
+    /** Omit the product when only the course or its lessons changed. */
+    public function save(Course $course, ?array $product = null): void
     {
         $id = $course->itemId;
-        $old = $this->store->get(self::GROUP, 'c' . $id)['product'] ?? null;
-        $product = $this->pendingProduct ?? $old;
+        $old = $this->store->get(self::GROUP, self::courseKey($id))['product'] ?? null;
+        if ($product === null) {
+            $product = $old;
+        } else {
+            $product['priceMicros'] = Money::parse($product['price'], Money::decimals());
+            unset($product['price']);
+        }
         if (isset($old['cover'])) {
             $product['cover'] ??= $old['cover'];
         }
-        $this->store->set(self::GROUP, 'c' . $id, ['course' => $course->toArray(), 'product' => $product]);
+        $this->store->set(self::GROUP, self::courseKey($id), ['course' => $course->toArray(), 'product' => $product]);
         if (isset($old['cover']) && $old['cover'] !== $product['cover']) {
             Db::afterCommit(static fn () => DraftCover::remove($id, $old['cover']));
         }
@@ -67,12 +74,12 @@ final class DraftStore
 
     public function cover(int $id): string
     {
-        return (string) ($this->store->get(self::GROUP, 'c' . $id)['product']['cover'] ?? '');
+        return (string) ($this->store->get(self::GROUP, self::courseKey($id))['product']['cover'] ?? '');
     }
 
     public function product(int $itemId): ?array
     {
-        $product = $this->store->get(self::GROUP, 'c' . $itemId)['product'] ?? null;
+        $product = $this->store->get(self::GROUP, self::courseKey($itemId))['product'] ?? null;
         if ($product === null) {
             return null;
         }
@@ -87,26 +94,27 @@ final class DraftStore
 
     public function lesson(int $id): ?Lesson
     {
-        return Lesson::fromArray($id, $this->store->get(self::GROUP, (string) $id));
+        return Lesson::fromArray($id, $this->store->get(self::GROUP, self::lessonKey($id)));
     }
 
     public function saveLesson(Lesson $lesson): void
     {
-        $this->store->set(self::GROUP, (string) $lesson->id, $lesson->toArray());
+        $this->store->set(self::GROUP, self::lessonKey($lesson->id), $lesson->toArray());
     }
 
     public function removeLesson(int $id): void
     {
-        $this->store->delete(self::GROUP, (string) $id);
+        $this->store->delete(self::GROUP, self::lessonKey($id));
     }
 
     /** @return array<int,Lesson> */
     public function changed(Course $course): array
     {
-        $rows = $this->store->getMany(self::GROUP, array_map('strval', $course->lessonIds()));
+        $rows = $this->store->getMany(self::GROUP, array_map(self::lessonKey(...), $course->lessonIds()));
         $out = [];
-        foreach ($rows as $id => $row) {
-            $lesson = Lesson::fromArray((int) $id, $row);
+        foreach ($rows as $key => $row) {
+            $id = (int) substr($key, 1);
+            $lesson = Lesson::fromArray($id, $row);
             if ($lesson !== null && $lesson->course === $course->itemId) {
                 $out[$id] = $lesson;
             }
@@ -124,6 +132,6 @@ final class DraftStore
         if ($cover !== '') {
             Db::afterCommit(static fn () => DraftCover::remove($draft->itemId, $cover));
         }
-        $this->store->delete(self::GROUP, 'c' . $draft->itemId);
+        $this->store->delete(self::GROUP, self::courseKey($draft->itemId));
     }
 }

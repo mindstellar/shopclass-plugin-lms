@@ -141,7 +141,7 @@ final class Plugin
         if (self::courses()->find((int) $itemId) === null) {
             return;
         }
-        self::courses()->remove((int) $itemId);
+        CourseReview::real()->remove((int) $itemId);
         self::enrolments()->forgetCourse((int) $itemId);
     }
 }

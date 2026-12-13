@@ -22,18 +22,17 @@ use mindstellar\lms\Teacher\TeacherPolicy;
  */
 final class CourseEditor
 {
-    public function __construct(
-        private Courses $courses,
-        private Lessons $lessons,
-        private Store $store,
-        private TeacherPolicy $policy
-    ) {
+    private Courses $courses;
+
+    public function __construct(private Store $store, private TeacherPolicy $policy)
+    {
+        $this->courses = new Courses($store);
     }
 
     /** The editor over the site's own stores. */
     public static function real(): self
     {
-        return new self(Plugin::courses(), Plugin::lessons(), Plugin::store(), TeacherPolicy::real());
+        return new self(Plugin::store(), TeacherPolicy::real());
     }
 
     /** What an editor is told when another save holds the course. */
@@ -66,7 +65,7 @@ final class CourseEditor
         if ($this->courses->find($itemId) === null) {
             return self::notFound();
         }
-        $this->courses->remove($itemId);
+        (new CourseReview($this->store, $this->policy))->remove($itemId);
         Plugin::enrolments()->resetCourse($itemId);
 
         return EditResult::ok(EditResult::REMOVED, __('The course and its lessons are removed. The product stays, and its students keep access with their progress and certificates cleared.', 'lms'), $itemId);
@@ -131,7 +130,7 @@ final class CourseEditor
             return EditResult::fail(EditResult::INVALID, __('A course holds lessons and quizzes only.', 'lms'), $itemId);
         }
 
-        return $this->change($by, $itemId, $form, function (Course $course, ?DraftStore $draft) use ($sectionId, $type, $title): EditResult {
+        return $this->change($by, $itemId, $form, function (Course $course, EditTarget $target) use ($sectionId, $type, $title): EditResult {
             $found = null;
             foreach ($course->sections as $i => $section) {
                 if ($section['id'] === $sectionId) {
@@ -149,11 +148,7 @@ final class CourseEditor
                 $title = $type === Lesson::QUIZ ? __('New quiz', 'lms') : __('New lesson', 'lms');
             }
             $entry = new Lesson($this->store->nextId(), $course->itemId, $type, $title);
-            if ($draft !== null) {
-                $draft->saveLesson($entry);
-            } else {
-                $this->lessons->save($entry);
-            }
+            $target->saveLesson($entry);
             $course->sections[$found]['items'][] = $entry->id;
 
             return EditResult::ok(EditResult::ADDED, $type === Lesson::QUIZ ? __('The quiz is added. Write its questions.', 'lms') : __('The lesson is added. Write it.', 'lms'), $course->itemId, $entry->id);
@@ -164,21 +159,21 @@ final class CourseEditor
      * Run $fn on the stored course with its lock held and the posted form applied, once the editor may change it.
      *
      * @param array{outline?:string,certificate?:bool,teacher?:?string,learn?:?string} $form
-     * @param \Closure(Course,?DraftStore):EditResult                                               $fn
+     * @param \Closure(Course,EditTarget):EditResult                                               $fn
      */
     private function change(Editor $by, int $itemId, array $form, \Closure $fn): EditResult
     {
         return (new CourseReview($this->store, $this->policy))->edit(
             $by,
             $itemId,
-            function (Course $course, ?DraftStore $draft) use ($by, $form, $fn): EditResult {
+            function (Course $course, EditTarget $target) use ($by, $form, $fn): EditResult {
                 try {
                     $this->withForm($by, $course, $form);
                 } catch (\InvalidArgumentException) {
                     return EditResult::fail(EditResult::BAD_OUTLINE, sprintf(__('The outline could not be read, or it is too long (at most %1$d sections and %2$d lessons and quizzes). Nothing was saved.', 'lms'), Course::MAX_SECTIONS, Course::MAX_ITEMS), $course->itemId);
                 }
 
-                return $fn($course, $draft);
+                return $fn($course, $target);
             }
         );
     }

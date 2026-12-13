@@ -22,18 +22,14 @@ use mindstellar\lms\Teacher\TeacherPolicy;
  */
 final class LessonEditor
 {
-    public function __construct(
-        private Courses $courses,
-        private Lessons $lessons,
-        private Store $store,
-        private TeacherPolicy $policy
-    ) {
+    public function __construct(private Store $store, private TeacherPolicy $policy)
+    {
     }
 
     /** The editor over the site's own stores. */
     public static function real(): self
     {
-        return new self(Plugin::courses(), Plugin::lessons(), Plugin::store(), TeacherPolicy::real());
+        return new self(Plugin::store(), TeacherPolicy::real());
     }
 
     /** What every missing lesson, quiz or course answers. */
@@ -51,14 +47,14 @@ final class LessonEditor
     public function save(Editor $by, int $lessonId, string $type, array $post): EditResult
     {
         $review = new CourseReview($this->store, $this->policy);
-        $lesson = $by->isAdmin() ? $this->lessons->find($lessonId) : $review->lesson($lessonId);
+        $lesson = $review->lessonFor($by, $lessonId);
         if ($lesson === null || $lesson->type !== $type) {
             return self::missing();
         }
 
         return $review->edit($by, $lesson->course,
-            function (Course $course, ?DraftStore $draft) use ($by, $lessonId, $type, $post): EditResult {
-                $lesson = $draft?->lesson($lessonId) ?? $this->lessons->find($lessonId);
+            function (Course $course, EditTarget $target) use ($by, $lessonId, $type, $post): EditResult {
+                $lesson = $target->lesson($lessonId);
                 if (!$lesson || $lesson->type !== $type || $lesson->course !== $course->itemId || !in_array($lessonId, $course->lessonIds(), true)) {
                     return self::missing();
                 }
@@ -67,11 +63,7 @@ final class LessonEditor
                 if ($result['lesson'] === null) {
                     return EditResult::fail(EditResult::INVALID, '', $course->itemId, $lesson->id, $result['errors']);
                 }
-                if ($draft !== null) {
-                    $draft->saveLesson($result['lesson']);
-                } else {
-                    $this->lessons->save($result['lesson']);
-                }
+                $target->saveLesson($result['lesson']);
 
                 return EditResult::ok(EditResult::SAVED, $lesson->type === Lesson::QUIZ ? __('The quiz is saved.', 'lms') : __('The lesson is saved.', 'lms'), $course->itemId, $lesson->id);
             }
@@ -86,27 +78,23 @@ final class LessonEditor
     public function delete(Editor $by, int $lessonId, int $namedCourse = 0, int $confirmed = -1): EditResult
     {
         $review = new CourseReview($this->store, $this->policy);
-        $lesson = $by->isAdmin() ? $this->lessons->find($lessonId) : $review->lesson($lessonId);
+        $lesson = $review->lessonFor($by, $lessonId);
         if ($lesson === null || ($namedCourse > 0 && $namedCourse !== $lesson->course)) {
             return self::missing();
         }
 
         return $review->edit($by, $lesson->course,
-            function (Course $course, ?DraftStore $draft) use ($by, $lesson, $review, $confirmed): EditResult {
+            function (Course $course, EditTarget $target) use ($by, $lesson, $review, $confirmed): EditResult {
                 if (!in_array($lesson->id, $course->lessonIds(), true)) {
                     return self::missing();
                 }
-                if (!$by->isAdmin() && !$draft && $course->published()) {
+                if (!$by->isAdmin() && $target->immediate($course)) {
                     $count = $review->finished($course->itemId, $lesson->id);
                     if ($count > 0 && $confirmed !== $count) {
                         return EditResult::fail(EditResult::INVALID, __('Confirm removal after checking student progress.', 'lms'), $course->itemId, $lesson->id);
                     }
                 }
-                if ($draft !== null) {
-                    $draft->removeLesson($lesson->id);
-                } else {
-                    $this->store->delete(Lesson::GROUP, (string) $lesson->id);
-                }
+                $target->removeLesson($lesson->id);
                 Lessons::removeFromOutline($course, $lesson->id);
 
                 return EditResult::ok(EditResult::REMOVED, $lesson->type === Lesson::QUIZ ? __('The quiz is deleted.', 'lms') : __('The lesson is deleted.', 'lms'), $course->itemId, $lesson->id);
