@@ -10,6 +10,7 @@
  */
 
 use mindstellar\lms\Admin\CourseList;
+use mindstellar\lms\Admin\ReviewView;
 use mindstellar\lms\Admin\Screens;
 use mindstellar\lms\Admin\Students;
 use mindstellar\lms\Course;
@@ -131,7 +132,7 @@ $col      = static fn (string $name): string => 'data-col-name="' . osc_esc_html
             <th scope="col"><?php _e('Teacher', 'lms'); ?></th>
             <?php if ($waiting) { ?>
             <th scope="col"><?php _e('Submission', 'lms'); ?></th>
-            <th scope="col"><?php _e('Sent (UTC)', 'lms'); ?></th>
+            <th scope="col"><?php _e('Sent', 'lms'); ?></th>
             <th scope="col"><span class="visually-hidden"><?php _e('Review', 'lms'); ?></span></th>
             <?php } else { ?>
             <th scope="col" class="col-numeric"><?php _e('Lessons', 'lms'); ?></th>
@@ -187,7 +188,7 @@ $col      = static fn (string $name): string => 'data-col-name="' . osc_esc_html
                 </td>
                 <?php if ($waiting) { ?>
                     <td <?php echo $col(__('Submission', 'lms')); ?>><span class="lms-flag"><?php echo osc_esc_html($course->published ? __('Changes', 'lms') : __('New course', 'lms')); ?></span></td>
-                    <td <?php echo $col(__('Sent (UTC)', 'lms')); ?>><?php echo osc_esc_html(substr($course->submittedAt, 0, 16)); ?></td>
+                    <td <?php echo $col(__('Sent', 'lms')); ?>><?php echo osc_esc_html(ReviewView::date($course->submittedAt)); ?></td>
                     <td><a class="btn btn-sm btn-submit" href="<?php echo osc_esc_html($review); ?>"><?php _e('Review', 'lms'); ?></a></td>
                 <?php } else {
                     $counts = $course->counts(Plugin::lessons()->many($course->lessonIds())); ?>
@@ -207,7 +208,7 @@ $col      = static fn (string $name): string => 'data-col-name="' . osc_esc_html
                 <td <?php echo $col(__('Status', 'lms')); ?>><?php osc_admin_status($live ? 'active' : 'inactive', $live ? __('Published', 'lms') : __('Hidden', 'lms')); ?>
                     <?php if ($pending) { ?><span class="lms-flag is-drip"><?php _e('Waiting', 'lms'); ?></span><?php } ?>
                     <?php if ($course->editedAt !== '') { ?>
-                        <small class="d-block text-muted"><?php echo osc_esc_html(sprintf(__('Edited %s UTC', 'lms'), substr($course->editedAt, 0, 16))); ?></small>
+                        <small class="d-block text-muted"><?php echo osc_esc_html(sprintf(__('Edited %s', 'lms'), ReviewView::date($course->editedAt))); ?></small>
                     <?php } ?>
                     <?php if ($live && $course->state === Course::LIVE) { ?>
                         <form method="post" action="<?php echo osc_esc_html($review); ?>">

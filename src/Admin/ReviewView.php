@@ -17,6 +17,7 @@ use mindstellar\currency\Money;
 use mindstellar\lms\Course;
 use mindstellar\lms\CourseDetails;
 use mindstellar\lms\CourseReview;
+use mindstellar\lms\Front\PageData;
 use mindstellar\lms\Lesson;
 use mindstellar\lms\LessonSummary;
 use mindstellar\lms\Plugin;
@@ -89,6 +90,19 @@ final readonly class ReviewView
         }
 
         return $before->toArray() !== $lesson->toArray() ? __('Edited', 'lms') : '';
+    }
+
+    /** Submission and edit times are stored in UTC. */
+    public static function date(string $utc): string
+    {
+        $stamp = $utc === '' ? false : strtotime($utc . ' UTC');
+        if ($stamp === false) {
+            return '';
+        }
+        $date = (string) osc_date_format() ?: 'Y-m-d';
+        $time = (string) osc_time_format() ?: 'H:i';
+
+        return PageData::date($stamp, $date . ' ' . $time) . ' ' . (osc_timezone() ?: 'UTC');
     }
 
     public static function price(array $details): string
