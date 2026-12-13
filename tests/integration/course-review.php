@@ -22,6 +22,7 @@ register_shutdown_function(static function () use ($lmsPlugins): void {
 define('PLUGINS_PATH', $lmsPlugins);
 
 require_once __DIR__ . '/lib/boot.php';
+require_once $lmsCore . '/oc-includes/osclass/helpers/hTranslations.php';
 require_once __DIR__ . '/lib/route-url.php';
 require_once __DIR__ . '/lib/teacher-kit.php';
 use mindstellar\listing\event\ListingEnabling;
@@ -40,9 +41,16 @@ use mindstellar\lms\Teacher\TeacherSettings;
 $admin = lms_boot('osc_lms_review_' . getmypid());
 require_once $lmsCore . '/oc-includes/osclass/helpers/hAdminNotices.php';
 Plugin::upgrade();
-$cat = lms_teacher_site($admin);
 require_once __DIR__ . '/lib/review-mail.php';
+$cat = lms_teacher_site($admin);
 seed_locale($admin, 'fr_FR', 'French');
+osc_add_hook('translation_load_after', static function (Translation $translation, string $locale): void {
+    if ($locale === 'fr_FR') {
+        $translation->_get()->loadTranslations(['domain' => 'lms', 'messages' => ['' => [
+            'Open course' => ['Ouvrir le cours'],
+        ]]]);
+    }
+});
 $mailLocale = '';
 osc_add_filter('pre_send_mail', static function ($mail, $params) use (&$mailLocale) {
     $mailLocale = $params['locale'] ?? '';
@@ -115,6 +123,7 @@ foreach (['wait', 'live'] as $setting) {
     pin('the approved price is used', '28.25', $details->live($id)['price']);
     pin('the teacher gets the decision', 'tess@example.test', TestMailer::$sent[0]['to'] ?? null);
     pin('decision uses the language the teacher submitted in', 'fr_FR', $mailLocale);
+    check('the decision body is in French', count(TestMailer::$sent) === 1 && str_contains(TestMailer::$sent[0]['body'], 'Ouvrir le cours'));
     check('live after approval', $enabled($id) && $count() === 0 && $review->course($id)->published());
     if ($setting === 'live') {
         test_record_mail();
