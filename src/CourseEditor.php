@@ -97,7 +97,6 @@ final class CourseEditor
     public function saveOutline(Editor $by, int $itemId, array $form): EditResult
     {
         return $this->change($by, $itemId, $form, function (Course $course): EditResult {
-            $this->courses->save($course);
 
             return EditResult::ok(EditResult::SAVED, __('The outline is saved.', 'lms'), $course->itemId);
         });
@@ -115,7 +114,6 @@ final class CourseEditor
                 return EditResult::fail(EditResult::FULL, __('The course has the most sections it can hold.', 'lms'), $course->itemId);
             }
             $course->sections[] = array('id' => $this->store->nextId(), 'title' => sprintf(__('Section %d', 'lms'), count($course->sections) + 1), 'items' => array());
-            $this->courses->save($course);
 
             return EditResult::ok(EditResult::ADDED, __('The section is added.', 'lms'), $course->itemId);
         });
@@ -133,7 +131,7 @@ final class CourseEditor
             return EditResult::fail(EditResult::INVALID, __('A course holds lessons and quizzes only.', 'lms'), $itemId);
         }
 
-        return $this->change($by, $itemId, $form, function (Course $course) use ($sectionId, $type, $title): EditResult {
+        return $this->change($by, $itemId, $form, function (Course $course, ?DraftStore $draft) use ($sectionId, $type, $title): EditResult {
             $found = null;
             foreach ($course->sections as $i => $section) {
                 if ($section['id'] === $sectionId) {
@@ -150,9 +148,13 @@ final class CourseEditor
             if ($title === '') {
                 $title = $type === Lesson::QUIZ ? __('New quiz', 'lms') : __('New lesson', 'lms');
             }
-            $entry = $this->lessons->create($course->itemId, $type, $title);
+            $entry = new Lesson($this->store->nextId(), $course->itemId, $type, $title);
+            if ($draft !== null) {
+                $draft->saveLesson($entry);
+            } else {
+                $this->lessons->save($entry);
+            }
             $course->sections[$found]['items'][] = $entry->id;
-            $this->courses->save($course);
 
             return EditResult::ok(EditResult::ADDED, $type === Lesson::QUIZ ? __('The quiz is added. Write its questions.', 'lms') : __('The lesson is added. Write it.', 'lms'), $course->itemId, $entry->id);
         });
@@ -162,32 +164,23 @@ final class CourseEditor
      * Run $fn on the stored course with its lock held and the posted form applied, once the editor may change it.
      *
      * @param array{outline?:string,certificate?:bool,teacher?:?string,learn?:?string} $form
-     * @param \Closure(Course):EditResult                                               $fn
+     * @param \Closure(Course,?DraftStore):EditResult                                               $fn
      */
     private function change(Editor $by, int $itemId, array $form, \Closure $fn): EditResult
     {
-        return $this->courses->change(
+        return (new CourseReview($this->store, $this->policy))->edit(
+            $by,
             $itemId,
-            function (?Course $course) use ($by, $form, $fn): EditResult {
-                if (!$this->may($by, $course)) {
-                    return self::notFound();
-                }
+            function (Course $course, ?DraftStore $draft) use ($by, $form, $fn): EditResult {
                 try {
-                    $course = $this->withForm($by, $course, $form);
+                    $this->withForm($by, $course, $form);
                 } catch (\InvalidArgumentException) {
                     return EditResult::fail(EditResult::BAD_OUTLINE, sprintf(__('The outline could not be read, or it is too long (at most %1$d sections and %2$d lessons and quizzes). Nothing was saved.', 'lms'), Course::MAX_SECTIONS, Course::MAX_ITEMS), $course->itemId);
                 }
 
-                return $fn($course);
-            },
-            static fn (): EditResult => EditResult::fail(EditResult::BUSY, self::busy(), $itemId)
+                return $fn($course, $draft);
+            }
         );
-    }
-
-    /** @phpstan-assert-if-true Course $course */
-    private function may(Editor $by, ?Course $course): bool
-    {
-        return $course !== null && ($by->isAdmin() || $this->policy->mayEdit($by->userId(), $course));
     }
 
     /**
@@ -198,30 +191,28 @@ final class CourseEditor
      *
      * @throws \InvalidArgumentException when the outline is not readable or too long
      */
-    private function withForm(Editor $by, Course $course, array $form): Course
+    private function withForm(Editor $by, Course $course, array $form): void
     {
         $outline = $form['outline'] ?? '';
         if (!is_string($outline) || $outline === '') {
-            return $course;
+            return;
         }
         $posted = json_decode($outline, true);
         if (!is_array($posted) || !array_is_list($posted)) {
             throw new \InvalidArgumentException('The outline is not a list.');
         }
-        $next = Outline::apply($course, $posted, $this->store);
+        $course->sections = Outline::apply($course, $posted, $this->store)->sections;
         if (array_key_exists('certificate', $form)) {
-            $next->certificate = (bool) $form['certificate'];
+            $course->certificate = (bool) $form['certificate'];
         }
         $teacher = $form['teacher'] ?? null;
         if ($by->isAdmin() && is_string($teacher)) {
-            $next->teacher = Text::line($teacher, Course::MAX_TEACHER);
+            $course->teacher = Text::line($teacher, Course::MAX_TEACHER);
         }
         $learn = $form['learn'] ?? null;
         if (is_string($learn)) {
-            $next->learn = Course::learnFromText($learn);
+            $course->learn = Course::learnFromText($learn);
         }
-
-        return $next;
     }
 
     private static function notFound(): EditResult

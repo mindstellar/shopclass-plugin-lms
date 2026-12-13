@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace mindstellar\lms\Teacher;
 
+use mindstellar\listing\ListingService;
 use mindstellar\lms\Course;
 use mindstellar\lms\Plugin;
 
@@ -41,27 +42,13 @@ final class Role
         ));
     }
 
-    /**
-     * The enable_item hook: a teacher's draft goes live when its product is put live, so the teacher can no longer edit it.
-     * Other courses and products are left alone.
-     */
+    /** A bulk product action cannot approve a teacher's first submission. */
     public static function onItemEnabled(mixed $itemId): void
     {
-        $id      = (int) $itemId;
-        $courses = Plugin::courses();
-        if ($courses->find($id)?->state !== Course::DRAFT) {
-            return;
+        $id = (int) $itemId;
+        $course = Plugin::courses()->find($id);
+        if ($course !== null && $course->state !== '' && !$course->published) {
+            (new ListingService())->disable($id);
         }
-        $live = static function (?Course $course) use ($courses): bool {
-            if ($course === null || $course->state !== Course::DRAFT) {
-                return false;
-            }
-            $course->state = Course::LIVE;
-            $courses->save($course);
-
-            return true;
-        };
-        // The product is live already, so a held lock must not leave the course editable.
-        $courses->change($id, $live, static fn (): bool => $live($courses->find($id)));
     }
 }

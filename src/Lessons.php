@@ -92,9 +92,14 @@ final class Lessons
         if ($course === null) {
             return;
         }
-        foreach ($course->sections as $i => $section) {
-            $course->sections[$i]['items'] = array_values(array_filter($section['items'], static fn (int $id): bool => $id !== $lesson->id));
-        }
+        self::removeFromOutline($course, $lesson->id);
         $courses->save($course);
+    }
+
+    public static function removeFromOutline(Course $course, int $lessonId): void
+    {
+        foreach ($course->sections as $i => $section) {
+            $course->sections[$i]['items'] = array_values(array_filter($section['items'], static fn (int $id): bool => $id !== $lessonId));
+        }
     }
 }

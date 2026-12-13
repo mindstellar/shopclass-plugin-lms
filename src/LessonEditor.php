@@ -50,27 +50,31 @@ final class LessonEditor
      */
     public function save(Editor $by, int $lessonId, string $type, array $post): EditResult
     {
-        $lesson = $this->lessons->find($lessonId);
+        $review = new CourseReview($this->store, $this->policy);
+        $lesson = $by->isAdmin() ? $this->lessons->find($lessonId) : $review->lesson($lessonId);
         if ($lesson === null || $lesson->type !== $type) {
             return self::missing();
         }
 
-        return $this->courses->change(
-            $lesson->course,
-            function (?Course $course) use ($by, $lesson, $post): EditResult {
-                if (!$this->may($by, $course)) {
+        return $review->edit($by, $lesson->course,
+            function (Course $course, ?DraftStore $draft) use ($by, $lessonId, $type, $post): EditResult {
+                $lesson = $draft?->lesson($lessonId) ?? $this->lessons->find($lessonId);
+                if (!$lesson || $lesson->type !== $type || $lesson->course !== $course->itemId || !in_array($lessonId, $course->lessonIds(), true)) {
                     return self::missing();
                 }
-                $files  = $lesson->type === Lesson::LESSON && Files::available() ? array_column(Files::ofCourse($course->itemId), 'id') : null;
+                $files  = $by->isAdmin() && $lesson->type === Lesson::LESSON && Files::available() ? array_column(Files::ofCourse($course->itemId), 'id') : null;
                 $result = LessonForm::read($post, $lesson, fn (): int => $this->store->nextId(), null, $files);
                 if ($result['lesson'] === null) {
                     return EditResult::fail(EditResult::INVALID, '', $course->itemId, $lesson->id, $result['errors']);
                 }
-                $this->lessons->save($result['lesson']);
+                if ($draft !== null) {
+                    $draft->saveLesson($result['lesson']);
+                } else {
+                    $this->lessons->save($result['lesson']);
+                }
 
                 return EditResult::ok(EditResult::SAVED, $lesson->type === Lesson::QUIZ ? __('The quiz is saved.', 'lms') : __('The lesson is saved.', 'lms'), $course->itemId, $lesson->id);
-            },
-            static fn (): EditResult => EditResult::fail(EditResult::BUSY, CourseEditor::busy(), $lesson->course, $lesson->id)
+            }
         );
     }
 
@@ -79,31 +83,35 @@ final class LessonEditor
      *
      * @param int $namedCourse the course the request names; a lesson of another course is not its to delete. 0 names none.
      */
-    public function delete(Editor $by, int $lessonId, int $namedCourse = 0): EditResult
+    public function delete(Editor $by, int $lessonId, int $namedCourse = 0, int $confirmed = -1): EditResult
     {
-        $lesson = $this->lessons->find($lessonId);
+        $review = new CourseReview($this->store, $this->policy);
+        $lesson = $by->isAdmin() ? $this->lessons->find($lessonId) : $review->lesson($lessonId);
         if ($lesson === null || ($namedCourse > 0 && $namedCourse !== $lesson->course)) {
             return self::missing();
         }
 
-        return $this->courses->change(
-            $lesson->course,
-            function (?Course $course) use ($by, $lesson): EditResult {
-                if (!$this->may($by, $course)) {
+        return $review->edit($by, $lesson->course,
+            function (Course $course, ?DraftStore $draft) use ($by, $lesson, $review, $confirmed): EditResult {
+                if (!in_array($lesson->id, $course->lessonIds(), true)) {
                     return self::missing();
                 }
-                $this->lessons->drop($lesson, $course, $this->courses);
+                if (!$by->isAdmin() && !$draft && $course->published) {
+                    $count = $review->finished($course->itemId, $lesson->id);
+                    if ($count > 0 && $confirmed !== $count) {
+                        return EditResult::fail(EditResult::INVALID, __('Confirm removal after checking student progress.', 'lms'), $course->itemId, $lesson->id);
+                    }
+                }
+                if ($draft !== null) {
+                    $draft->removeLesson($lesson->id);
+                } else {
+                    $this->store->delete(Lesson::GROUP, (string) $lesson->id);
+                }
+                Lessons::removeFromOutline($course, $lesson->id);
 
                 return EditResult::ok(EditResult::REMOVED, $lesson->type === Lesson::QUIZ ? __('The quiz is deleted.', 'lms') : __('The lesson is deleted.', 'lms'), $course->itemId, $lesson->id);
-            },
-            static fn (): EditResult => EditResult::fail(EditResult::BUSY, CourseEditor::busy(), $lesson->course, $lesson->id)
+            }
         );
-    }
-
-    /** @phpstan-assert-if-true Course $course */
-    private function may(Editor $by, ?Course $course): bool
-    {
-        return $course !== null && ($by->isAdmin() || $this->policy->mayEdit($by->userId(), $course));
     }
 
     private static function missing(): EditResult

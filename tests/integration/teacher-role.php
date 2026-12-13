@@ -7,7 +7,7 @@
 
 /**
  * The teacher role against real core: the plugin registers it, who holds it, who owns which course, the
- * draft that goes live when its product is enabled, and the plugin's core version check.
+ * draft that needs approval, and the plugin's core version check.
  *
  * Needs core's scratch MySQL. Usage:
  *   SHOPCLASS_CORE=/path/to/core php tests/integration/teacher-role.php
@@ -147,19 +147,19 @@ $asDraft = $draft($given);
 $asDraft->state = Course::DRAFT;
 pin('a course handed in as a draft is still checked for its owner', false, $policy->mayEdit($tara, $asDraft));
 
-harness_section('enabling the product puts the draft live');
+harness_section('enabling the product cannot bypass approval');
 $lessons = new Lessons(Plugin::store());
 $lesson  = $lessons->create($tessLive, 'lesson', 'Starter');
 $withOutline = $draft($tessLive);
 $withOutline->sections = array(array('id' => Plugin::store()->nextId(), 'title' => 'Week one', 'items' => array($lesson->id)));
 $withOutline->learn    = array('Feed a starter');
 $courses->save($withOutline);
-check('the product is enabled', (new ListingService())->enable($tessLive));
+check('the enable action runs', (new ListingService())->enable($tessLive));
 $after = $draft($tessLive);
-pin('the course is live', Course::LIVE, $after->state);
+pin('the course still needs approval', Course::DRAFT, $after->state);
 pin('and keeps its outline and points', array(array($lesson->id), array('Feed a starter')), array($after->lessonIds(), $after->learn));
-pin('the teacher can no longer edit it', false, $policy->mayEdit($tess, $after));
-pin('the product is enabled in the database', '1', (string) $admin->query("SELECT b_enabled FROM {$p}t_item WHERE pk_i_id = {$tessLive}")->fetch_row()[0]);
+pin('the teacher can edit the draft', true, $policy->mayEdit($tess, $after));
+pin('the product stays off in the database', '0', (string) $admin->query("SELECT b_enabled FROM {$p}t_item WHERE pk_i_id = {$tessLive}")->fetch_row()[0]);
 $admin->query("UPDATE {$p}t_item SET b_enabled = 0 WHERE pk_i_id = {$noOwner}");
 scratchdb_forget_cache();
 $before = $courses->find($noOwner)->toArray();

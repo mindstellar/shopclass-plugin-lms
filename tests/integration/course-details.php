@@ -272,13 +272,15 @@ pin('and the product is unchanged', $was, array($text($published), $row($publish
 
 $taraDraft = $details->create($as($tara), $in(array('title' => 'Knife skills')))->courseId;
 $live      = $details->create($as($tess), $in(array('title' => 'Sourdough')))->courseId;
-(new \mindstellar\listing\ListingService())->enable($live);
+$held = $fresh($live);
+$held->state = Course::LIVE;
+Plugin::courses()->save($held);
 $given = seed_item($admin, $cat, $tess, 'Given by the admin', 9.0);
 Plugin::courses()->create($given);
 $plainProduct = seed_item($admin, $cat, $tess, 'Not a course', 9.0);
 foreach (array(
     'another teacher\'s draft' => $taraDraft,
-    'an own live course'       => $live,
+    'a live course disabled by the admin'       => $live,
     'an own course the admin made' => $given,
     'an own product that is no course' => $plainProduct,
 ) as $label => $other) {

@@ -26,7 +26,6 @@ define('PLUGINS_PATH', $lmsPlugins);
 require_once __DIR__ . '/lib/boot.php';
 require_once __DIR__ . '/lib/teacher-kit.php';
 
-use mindstellar\listing\ListingService;
 use mindstellar\lms\Course;
 use mindstellar\lms\CourseEditor;
 use mindstellar\lms\Courses;
@@ -115,15 +114,16 @@ harness_section('what is not theirs to change');
 $liveLesson = $lessons()->create($live, Lesson::LESSON, 'Starter');
 $liveCourse = $stored($live);
 $liveCourse->sections = array(array('id' => Plugin::store()->nextId(), 'title' => 'One', 'items' => array($liveLesson->id)));
+$liveCourse->state = Course::WAITING;
 Plugin::courses()->save($liveCourse);
-check('the admin puts one draft live', (new ListingService())->enable($live));
+
 $alien = $lessons()->create($theirs, Lesson::LESSON, 'Of another teacher');
 $c     = $stored($theirs);
 $c->sections = array(array('id' => Plugin::store()->nextId(), 'title' => 'One', 'items' => array($alien->id)));
 Plugin::courses()->save($c);
 $cases = array(
     'another teacher\'s draft'        => array($tess, $theirs, $alien->id),
-    'an own live course'              => array($tess, $live, $liveLesson->id),
+    'an own course awaiting review'              => array($tess, $live, $liveLesson->id),
     'an own course given by the admin' => array($tess, $given, 0),
     'an own draft, the role taken'    => array($tim, $timDraft, 0),
     'a draft of a user whose role is asked' => array($abe, $abeDraft, 0),

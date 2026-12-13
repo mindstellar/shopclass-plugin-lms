@@ -1,0 +1,359 @@
+<?php
+
+/*
+ * This file is part of the LMS plugin for Shopclass.
+ * Copyright (c) 2026 Navjot Tomer (Mindstellar) and contributors
+ *
+ * Distributed under the GNU General Public License v3.0 or later. See LICENSE.
+ *
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+declare(strict_types=1);
+
+namespace mindstellar\lms;
+
+use mindstellar\database\Db;
+use mindstellar\listing\ListingService;
+use mindstellar\listing\ListingStore;
+use mindstellar\lms\Admin\CourseNotices;
+use mindstellar\lms\Teacher\TeacherPolicy;
+use mindstellar\lms\Teacher\TeacherSettings;
+
+/** Teacher writes and review decisions take the same course lock. Only a successful decision replaces published work. */
+final class CourseReview
+{
+    public const GROUP = 'lms_review';
+
+    private Courses $courses;
+    private Lessons $lessons;
+    private DraftStore $drafts;
+
+    public function __construct(private Store $store, private TeacherPolicy $policy)
+    {
+        $this->courses = new Courses($store);
+        $this->lessons = new Lessons($store);
+        $this->drafts = new DraftStore($store);
+    }
+
+    public static function real(): self
+    {
+        return new self(Plugin::store(), TeacherPolicy::real());
+    }
+
+    /** New courses are hidden products. Only edits to a published course need a separate copy. */
+    public function targetFor(Course $course): string
+    {
+        if (!$course->published) {
+            return 'live';
+        }
+
+        return $course->state !== Course::LIVE || !(new TeacherSettings())->immediate() ? 'draft' : 'live';
+    }
+
+    /** Editor and admin preview only. Students always read Courses and Lessons directly. */
+    public function course(int $itemId): ?Course
+    {
+        $live = $this->courses->find($itemId);
+
+        return $live?->published && $live->state !== Course::LIVE ? $this->drafts->course($live) : $live;
+    }
+
+    public function details(int $itemId): ?array
+    {
+        $values = CourseDetails::real()->read(Editor::admin(), $itemId);
+        $course = $this->course($itemId);
+        if ($course === null || $values === null) {
+            return null;
+        }
+
+        return ($this->drafts->product($itemId) ?? []) + [
+            'learn' => implode("\n", $course->learn),
+            'certificate' => $course->certificate,
+        ] + $values;
+    }
+
+    public function lesson(int $id): ?Lesson
+    {
+        $lesson = $this->drafts->lesson($id) ?? $this->lessons->find($id);
+        $course = $lesson === null ? null : $this->course($lesson->course);
+
+        return $course !== null && in_array($id, $course->lessonIds(), true) ? $lesson : null;
+    }
+
+    /** @return array<int,Lesson> in outline order */
+    public function lessons(Course $course): array
+    {
+        $ids = $course->lessonIds();
+        $all = $this->drafts->changed($course) + $this->lessons->many($ids);
+        $lessons = [];
+        foreach ($ids as $id) {
+            if (isset($all[$id]) && $all[$id]->course === $course->itemId) {
+                $lessons[$id] = $all[$id];
+            }
+        }
+
+        return $lessons;
+    }
+
+    /**
+     * Mutate the outline or a lesson on the selected copy. The caller must validate before writing.
+     *
+     * @param \Closure(Course,?DraftStore):EditResult $write
+     */
+    public function edit(Editor $by, int $id, \Closure $write): EditResult
+    {
+        return $this->locked($id, function (Course $live) use ($by, $id, $write): EditResult {
+            if (!$by->isAdmin() && !$this->policy->mayEdit($by->userId(), $live)) {
+                return self::missing();
+            }
+            $draft = !$by->isAdmin() && $this->targetFor($live) === 'draft' ? new DraftStore($this->store) : null;
+            $course = $draft?->course($live) ?? $live;
+            $result = $write($course, $draft);
+            if (!$result->ok) {
+                return $result;
+            }
+            if ($draft !== null) {
+                $draft->save($course);
+                if ($live->state !== Course::REFUSED) {
+                    $live->state = Course::CHANGES;
+                }
+            } elseif (!$by->isAdmin() && $live->published) {
+                $this->edited($live, $by->userId());
+            }
+            $this->courses->save($live);
+
+            return $result;
+        });
+    }
+
+    public function submit(Editor $by, int $id): EditResult
+    {
+        return $this->locked($id, function (Course $live) use ($by, $id): EditResult {
+            $teacher = $by->userId();
+            if (!$this->policy->mayEdit($teacher, $live) || $live->state === Course::LIVE) {
+                return self::missing();
+            }
+            $course = $live->published ? $this->drafts->course($live) : $live;
+            if ($error = $this->incomplete($course)) {
+                return $error;
+            }
+            $live->state = Course::WAITING;
+            $live->submittedAt = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->format('Y-m-d H:i:s.u');
+            $live->note = '';
+            $this->courses->save($live);
+            $this->store->set(self::GROUP, (string) $id, [
+                'teacher' => $teacher, 'at' => $live->submittedAt, 'what' => $live->published ? 'edit' : 'new',
+            ]);
+            Db::afterCommit(static fn () => CourseNotices::submitted($id, $teacher));
+
+            return EditResult::ok(EditResult::SAVED, __('Course sent for review.', 'lms'), $id);
+        });
+    }
+
+    private function incomplete(Course $course): ?EditResult
+    {
+        $details = $this->details($course->itemId);
+        $message = '';
+        if (!$details || trim($details['title']) === '' || trim(strip_tags($details['description'])) === ''
+            || !$details['category'] || $details['price'] === '') {
+            $message = __('Add a title, description, category and price before sending the course.', 'lms');
+        } elseif (!$course->lessonIds()) {
+            $message = __('Add a lesson or quiz before sending the course.', 'lms');
+        } else {
+            $lessons = $this->lessons($course);
+            foreach ($course->lessonIds() as $id) {
+                if (!isset($lessons[$id]) || $lessons[$id]->isEmpty()) {
+                    $message = __('Finish each lesson and quiz before sending the course.', 'lms');
+                    break;
+                }
+            }
+        }
+
+        return $message === '' ? null : EditResult::fail(EditResult::INVALID, $message, $course->itemId);
+    }
+
+    public function withdraw(Editor $by, int $id): EditResult
+    {
+        return $this->locked($id, function (Course $course) use ($by, $id): EditResult {
+            if (!$this->waiting($course, $by->userId(), $course->submittedAt)) {
+                return self::missing();
+            }
+            $course->state = $course->published ? Course::CHANGES : Course::DRAFT;
+            $course->submittedAt = '';
+            $this->courses->save($course);
+            $this->store->delete(self::GROUP, (string) $id);
+            Db::afterCommit(static fn () => CourseNotices::changed());
+
+            return EditResult::ok(EditResult::SAVED, __('The course is back with you to edit.', 'lms'), $id);
+        });
+    }
+
+    public function discard(Editor $by, int $id): EditResult
+    {
+        return $this->locked($id, function (Course $course) use ($by, $id): EditResult {
+            if (!$this->policy->mayEdit($by->userId(), $course) || !$course->published || $course->state === Course::LIVE) {
+                return self::missing();
+            }
+            $this->drafts->clear($this->drafts->course($course));
+            $course->state = Course::LIVE;
+            $course->note = '';
+            $this->courses->save($course);
+
+            return EditResult::ok(EditResult::REMOVED, __('Changes discarded. The published course is unchanged.', 'lms'), $id);
+        });
+    }
+
+    public function approve(int $id, int $adminId, string $submittedAt): EditResult
+    {
+        return $this->decide($id, $adminId, $submittedAt, null);
+    }
+
+    public function refuse(int $id, int $adminId, string $note, string $submittedAt): EditResult
+    {
+        $note = trim(strip_tags($note));
+        if ($note === '' || mb_strlen($note) > 500) {
+            return EditResult::fail(EditResult::INVALID, __('Give the teacher a reason of up to 500 characters.', 'lms'), $id);
+        }
+
+        return $this->decide($id, $adminId, $submittedAt, $note);
+    }
+
+    private function decide(int $id, int $adminId, string $at, ?string $note): EditResult
+    {
+        if (!self::admin($adminId)) {
+            return self::missing();
+        }
+
+        return $this->locked($id, function (Course $live) use ($id, $adminId, $at, $note): EditResult {
+            $teacher = (int) ($this->store->get(self::GROUP, (string) $id)['teacher'] ?? 0);
+            if (!$this->waiting($live, $teacher, $at)) {
+                return self::missing();
+            }
+            if ($note === null) {
+                $result = $this->release($live, $adminId, $teacher);
+                if (!$result->ok) {
+                    return $result;
+                }
+            } else {
+                $live->state = Course::REFUSED;
+                $live->note = $note;
+                $live->submittedAt = '';
+                $this->courses->save($live);
+                $result = EditResult::ok(EditResult::SAVED, __('Course returned to the teacher.', 'lms'), $id);
+            }
+            $this->store->delete(self::GROUP, (string) $id);
+            Db::afterCommit(static fn () => CourseNotices::decided($id, $teacher, $note === null, $note ?? ''));
+
+            return $result;
+        });
+    }
+
+    private function waiting(Course $course, int $teacher, string $at): bool
+    {
+        return $course->state === Course::WAITING && $at !== '' && $course->submittedAt === $at
+            && $this->policy->isTeacher($teacher) && $this->policy->owns($teacher, $course->itemId)
+            && ($this->store->get(self::GROUP, (string) $course->itemId)['teacher'] ?? null) === $teacher;
+    }
+
+    /** After a switch to immediate edits a refused copy needs a deliberate publish or discard. */
+    public function publish(Editor $by, int $id): EditResult
+    {
+        return $this->locked($id, function (Course $live) use ($by): EditResult {
+            if (!$live->published || $live->state !== Course::REFUSED || !(new TeacherSettings())->immediate()
+                || !$this->policy->mayEdit($by->userId(), $live)) {
+                return self::missing();
+            }
+
+            return $this->release($live, 0, $by->userId());
+        });
+    }
+
+    private function release(Course $live, int $adminId, int $teacher): EditResult
+    {
+        $id = $live->itemId;
+        $next = $live->published ? $this->drafts->course($live) : clone $live;
+        if ($error = $this->incomplete($next)) {
+            return $error;
+        }
+        if ($live->published) {
+            $product = $this->drafts->product($id);
+            if ($product !== null) {
+                $result = CourseDetails::real()->applyProduct($id, $product, $teacher, $adminId);
+                if (!$result->ok) {
+                    return $result;
+                }
+            }
+            foreach ($this->drafts->changed($next) as $lesson) {
+                $this->lessons->save($lesson);
+            }
+            foreach (array_diff($live->lessonIds(), $next->lessonIds()) as $removed) {
+                $this->store->delete(Lesson::GROUP, (string) $removed);
+            }
+            $this->drafts->clear($next);
+        }
+        $next->state = Course::LIVE;
+        $next->published = true;
+        $next->submittedAt = $next->note = '';
+        if ($adminId === 0) {
+            $this->edited($next, $teacher);
+        } else {
+            $next->editedAt = '';
+        }
+        $this->courses->save($next);
+        if (!$live->published && !(new ListingService())->enable($id)) {
+            throw new \RuntimeException('Could not enable the approved course.');
+        }
+
+        return EditResult::ok(EditResult::SAVED, __('The course is live.', 'lms'), $id);
+    }
+
+    private function edited(Course $course, int $teacher): void
+    {
+        $course->editedAt = gmdate('Y-m-d H:i:s');
+        Db::afterCommit(static fn () => CourseNotices::edited($course->itemId, $teacher));
+    }
+
+    public function unpublish(int $id, int $adminId): EditResult
+    {
+        if (!self::admin($adminId)) {
+            return self::missing();
+        }
+
+        return $this->locked($id, static function (Course $course) use ($id): EditResult {
+            if (!$course->published || $course->state !== Course::LIVE || !(new ListingService())->disable($id)) {
+                return self::missing();
+            }
+
+            return EditResult::ok(EditResult::SAVED, __('Course unpublished.', 'lms'), $id);
+        });
+    }
+
+    public function finished(int $itemId, int $lessonId): int
+    {
+        return DbEnrolmentStore::finishedCounts($itemId, [$lessonId])[$lessonId];
+    }
+
+    private static function admin(int $id): bool
+    {
+        $row = $id > 0 ? \Admin::getInstance()->findByPrimaryKey($id) : null;
+
+        return $row && empty($row['b_moderator']);
+    }
+
+    private function locked(int $id, \Closure $action): EditResult
+    {
+        return $this->courses->change($id, function (?Course $course) use ($action): EditResult {
+            if ($course === null) {
+                return self::missing();
+            }
+
+            return $this->store instanceof KvStore ? Db::transaction(static fn () => $action($course)) : $action($course);
+        }, static fn () => EditResult::fail(EditResult::BUSY, CourseEditor::busy(), $id));
+    }
+
+    private static function missing(): EditResult
+    {
+        return EditResult::fail(EditResult::NOT_FOUND, __('That course does not exist.', 'lms'));
+    }
+}

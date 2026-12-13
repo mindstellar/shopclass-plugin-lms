@@ -35,6 +35,10 @@ final class Course
     /** A teacher's course while they build it: the product is off and nothing is public. */
     public const DRAFT = 'draft';
 
+    public const WAITING = 'waiting';
+    public const REFUSED = 'refused';
+    public const CHANGES = 'changes';
+
     /** A teacher's course once its product was put live. An admin-made course has no state (''). */
     public const LIVE = 'live';
 
@@ -42,7 +46,7 @@ final class Course
      * @param array<int,array{id:int,title:string,items:int[]}> $sections
      * @param string                                            $teacher  the teacher's name, as Text stores it
      * @param string[]                                          $learn    what a student will learn, one point each, as Text stores it
-     * @param string                                            $state    '', self::DRAFT or self::LIVE
+     * @param string                                            $state    review state or '' for an admin course
      */
     public function __construct(
         public int $itemId,
@@ -50,8 +54,13 @@ final class Course
         public array $sections = array(),
         public string $teacher = '',
         public array $learn = array(),
-        public string $state = ''
+        public string $state = '',
+        public string $note = '',
+        public string $editedAt = '',
+        public string $submittedAt = '',
+        public bool $published = false
     ) {
+        $this->published = $this->published || in_array($state, [self::LIVE, self::CHANGES], true);
     }
 
     /**
@@ -69,7 +78,7 @@ final class Course
     /** A stored state; anything else reads as no state. */
     private static function state(mixed $stored): string
     {
-        return in_array($stored, array(self::DRAFT, self::LIVE), true) ? $stored : '';
+        return in_array($stored, [self::DRAFT, self::LIVE, self::CHANGES, self::WAITING, self::REFUSED], true) ? $stored : '';
     }
 
     /** Stored text held to one line of $max typed characters. Anything but a string gives ''. */
@@ -127,7 +136,11 @@ final class Course
             $sections,
             self::plain($data['teacher'] ?? '', self::MAX_TEACHER),
             self::points($data['learn'] ?? array()),
-            self::state($data['state'] ?? '')
+            self::state($data['state'] ?? ''),
+            (string) ($data['note'] ?? ''),
+            (string) ($data['editedAt'] ?? ''),
+            (string) ($data['submittedAt'] ?? ''),
+            !empty($data['published'])
         );
     }
 
@@ -140,6 +153,15 @@ final class Course
         }
 
         $facts = array_filter(array('teacher' => self::plain($this->teacher, self::MAX_TEACHER), 'learn' => self::points($this->learn), 'state' => self::state($this->state)), static fn (mixed $fact): bool => $fact !== '' && $fact !== array());
+
+        foreach (['note', 'editedAt', 'submittedAt'] as $field) {
+            if ($this->$field !== '') {
+                $facts[$field] = $this->$field;
+            }
+        }
+        if ($this->published && in_array($this->state, [self::WAITING, self::REFUSED], true)) {
+            $facts['published'] = true;
+        }
 
         return array('v' => 1, 'certificate' => $this->certificate, 'sections' => $sections) + $facts;
     }

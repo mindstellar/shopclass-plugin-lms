@@ -12,7 +12,6 @@ require __DIR__ . '/lib/bootstrap.php';
 use mindstellar\lms\Course;
 use mindstellar\lms\Editor;
 use mindstellar\lms\Plugin;
-use mindstellar\lms\Store;
 use mindstellar\lms\Teacher\Role;
 use mindstellar\lms\Teacher\TeacherPolicy;
 
@@ -65,7 +64,7 @@ pin('user id 0', false, $policy->owns(0, 31));
 
 harness_section('mayEdit');
 pin('an own draft', true, $policy->mayEdit(TESS, $course(10)));
-pin('an own live course', false, $policy->mayEdit(TESS, $course(11)));
+pin('an own live course', true, $policy->mayEdit(TESS, $course(11)));
 pin('an own course with no state', false, $policy->mayEdit(TESS, $course(12)));
 pin('another teacher\'s draft', false, $policy->mayEdit(TESS, $course(20)));
 pin('an own draft once the role is gone', false, $policy->mayEdit(TIM, $course(30)));
@@ -78,7 +77,7 @@ $items->enabled[10] = false;
 
 harness_section('verdict');
 pin('an own draft', TeacherPolicy::EDIT, $policy->verdict(TESS, 10));
-pin('an own live course', TeacherPolicy::LOCKED, $policy->verdict(TESS, 11));
+pin('an own live course', TeacherPolicy::EDIT, $policy->verdict(TESS, 11));
 pin('an own course the admin made', TeacherPolicy::LOCKED, $policy->verdict(TESS, 12));
 pin('another teacher\'s draft', TeacherPolicy::NONE, $policy->verdict(TESS, 20));
 pin('an own product that is not a course', TeacherPolicy::NONE, $policy->verdict(TESS, 40));
@@ -117,65 +116,17 @@ pin('teacher', array(false, TESS), array(Editor::teacher(TESS)->isAdmin(), Edito
 pin('a teacher editor of user 0 is no admin', array(false, 0), array(Editor::teacher(0)->isAdmin(), Editor::teacher(0)->userId()));
 
 harness_section('the product is enabled');
-Role::onItemEnabled(10);
-pin('a draft goes live', Course::LIVE, $course(10)->state);
-pin('under the course lock', true, in_array(\mindstellar\lms\Courses::lockName(10), $store->locks, true));
-pin('and the teacher may no longer edit it', false, $policy->mayEdit(TESS, $course(10)));
 $before = $store->rows;
 Role::onItemEnabled(12);
 Role::onItemEnabled(11);
 Role::onItemEnabled(40);
 Role::onItemEnabled('31');
-pin('a course with no state, a live course and a product that is no course are left alone', $before, $store->rows);
-
-$busy = new class ($store) implements Store {
-    public function __construct(private Store $inner)
-    {
-    }
-
-    public function get(string $group, string $key): mixed
-    {
-        return $this->inner->get($group, $key);
-    }
-
-    public function getMany(string $group, array $keys): array
-    {
-        return $this->inner->getMany($group, $keys);
-    }
-
-    public function set(string $group, string $key, mixed $value): void
-    {
-        $this->inner->set($group, $key, $value);
-    }
-
-    public function delete(string $group, string $key): bool
-    {
-        return $this->inner->delete($group, $key);
-    }
-
-    public function page(string $group, int $limit, ?string $after = null): array
-    {
-        return $this->inner->page($group, $limit, $after);
-    }
-
-    public function nextId(): int
-    {
-        return $this->inner->nextId();
-    }
-
-    public function deleteGroup(string $group): int
-    {
-        return $this->inner->deleteGroup($group);
-    }
-
-    public function withLock(string $name, \Closure $fn, \Closure $busy): mixed
-    {
-        return $busy();
-    }
-};
-Plugin::reset();
-Plugin::$store = $busy;
-Role::onItemEnabled(20);
-pin('a lock held by another save still puts the draft live', Course::LIVE, Plugin::courses()->find(20)->state);
+pin('admin courses, approved courses and ordinary products are unchanged', $before, $store->rows);
+foreach ([false, true] as $published) {
+    $pending = $course($published ? 11 : 10);
+    $pending->state = Course::WAITING;
+    Plugin::courses()->save($pending);
+    pin('waiting locks ' . ($published ? 'edits' : 'new courses'), TeacherPolicy::LOCKED, $policy->verdict(TESS, $pending->itemId));
+}
 
 exit(harness_result());

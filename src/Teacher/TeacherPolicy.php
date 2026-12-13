@@ -56,15 +56,23 @@ final class TeacherPolicy
         return $this->product($userId, $itemId) !== null && $this->course($itemId) !== null;
     }
 
-    /** A teacher edits only their own course, and only while it is a draft that is not on the shop. */
+    /** Review freezes an unpublished copy. Disabled live products stay under admin control. */
     public function mayEdit(int $userId, Course $course): bool
     {
-        if ($course->state !== Course::DRAFT || !$this->isTeacher($userId)) {
-            return false;
-        }
         $product = $this->product($userId, $course->itemId);
 
-        return $product !== null && !$product['enabled'];
+        return $product !== null && $this->isTeacher($userId) && self::editable($course, $product['enabled']);
+    }
+
+    private static function editable(Course $course, bool $enabled): bool
+    {
+        return $enabled === $course->published
+            && in_array($course->state, [Course::DRAFT, Course::LIVE, Course::CHANGES, Course::REFUSED], true);
+    }
+
+    public function isWaiting(int $itemId): bool
+    {
+        return $this->course($itemId)?->state === Course::WAITING;
     }
 
     /** EDIT, LOCKED or NONE for a teacher opening a course. */
@@ -79,7 +87,7 @@ final class TeacherPolicy
             return self::NONE;
         }
 
-        return $course->state === Course::DRAFT && !$product['enabled'] ? self::EDIT : self::LOCKED;
+        return self::editable($course, $product['enabled']) ? self::EDIT : self::LOCKED;
     }
 
     /**

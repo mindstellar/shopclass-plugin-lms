@@ -60,6 +60,7 @@ final class CourseDetails
      */
     public function create(Editor $by, array $in): EditResult
     {
+        unset($in['locale']);
         $userId = $by->userId();
         if ($by->isAdmin() || !$this->policy->isTeacher($userId)) {
             return self::notFound();
@@ -95,6 +96,7 @@ final class CourseDetails
      */
     public function save(Editor $by, int $itemId, array $in): EditResult
     {
+        unset($in['locale']);
         $userId = $by->userId();
         if (!$this->mayEdit($by, $itemId)) {
             return self::notFound();
@@ -105,30 +107,104 @@ final class CourseDetails
         }
         [$photo, $photoError] = self::photo($in['photo'] ?? null);
 
-        return $this->courses->change(
-            $itemId,
-            function (?Course $course) use ($userId, $itemId, $in, $photo, $photoError): EditResult {
-                if ($course === null || !$this->policy->mayEdit($userId, $course)) {
-                    return self::notFound();
-                }
-                $actor  = self::actor($userId);
-                $before = self::photoIds($itemId);
-                try {
-                    $this->update($itemId, $in, $photo, $actor);
-                    if ($photo !== null) {
-                        $this->replacePhoto($itemId, $in, $photo, $before, $actor);
-                    }
-                } catch (\Throwable $e) {
-                    return self::refusal($e, $itemId);
-                }
-                $course->certificate = !empty($in['certificate']);
-                $course->learn       = Course::learnFromText((string) ($in['learn'] ?? ''));
-                $this->courses->save($course);
+        $review = new CourseReview($this->courses->store(), $this->policy);
 
-                return new EditResult(true, EditResult::SAVED, __('The draft is saved.', 'lms'), $course->itemId, 0, $photoError);
-            },
-            static fn (): EditResult => EditResult::fail(EditResult::BUSY, CourseEditor::busy(), $itemId)
-        );
+        return $review->edit($by, $itemId, function (Course $course, ?DraftStore $draft) use ($userId, $itemId, $in, $photo, $photoError): EditResult {
+            $course->certificate = !empty($in['certificate']);
+            $course->learn = Course::learnFromText((string) ($in['learn'] ?? ''));
+            if ($draft !== null) {
+                $product = [
+                    'title' => trim(strip_tags((string) $in['title'])),
+                    'description' => osc_sanitize_html((string) ($in['description'] ?? '')),
+                    'category' => (int) $in['category'],
+                    'price' => trim((string) $in['price']),
+                    'locale' => self::locale(),
+                ];
+                if (mb_strlen(trim(strip_tags($product['description']))) < 3) {
+                    return self::invalid(['description' => __('Add a course description.', 'lms')], $itemId);
+                }
+                $image = $draft->product($itemId)['photo'] ?? '';
+                if ($photo !== null) {
+                    $image = self::draftPhoto($photo);
+                    if ($image === '') {
+                        return self::invalid(['photo' => __('Choose a valid course photo.', 'lms')], $itemId);
+                    }
+                }
+                if ($image !== '') {
+                    $product['photo'] = $image;
+                }
+                $draft->stageProduct($product);
+            } else {
+                $result = $this->writeProduct($itemId, $in, $photo, self::actor($userId));
+                if (!$result->ok) {
+                    return $result;
+                }
+            }
+
+            $message = $course->published && !$draft ? __('The course is updated.', 'lms') : __('The draft is saved.', 'lms');
+
+            return new EditResult(true, EditResult::SAVED, $message, $itemId, 0, $photoError);
+        });
+    }
+
+    /** A pending photo stays private in the draft, never in the live listing gallery. */
+    private static function draftPhoto(string $path): string
+    {
+        $type = @getimagesize($path)['mime'] ?? '';
+        if (!in_array($type, ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'], true)) {
+            return '';
+        }
+        $bytes = file_get_contents($path);
+
+        return $bytes === false ? '' : 'data:' . $type . ';base64,' . base64_encode($bytes);
+    }
+
+    /** Used only by CourseReview inside the course lock, with fields from the private copy. */
+    public function applyProduct(int $id, array $product, int $teacher, int $adminId): EditResult
+    {
+        $errors = $this->errors($product, static fn (): int => self::category($id));
+        if ($errors !== []) {
+            return self::invalid($errors, $id);
+        }
+        $actor = $adminId ? Actor::admin($adminId, Utils::getClientIp()) : self::actor($teacher);
+        $path = null;
+        try {
+            if (!empty($product['photo'])) {
+                if (!preg_match('~^data:image/(jpeg|png|webp|gif|avif);base64,~', $product['photo'], $match)) {
+                    return self::invalid(['photo' => __('Choose a valid course photo.', 'lms')], $id);
+                }
+                $bytes = base64_decode(substr($product['photo'], strlen($match[0])), true);
+                $path = sys_get_temp_dir() . '/lms-cover-' . bin2hex(random_bytes(16)) . '.' . ($match[1] === 'jpeg' ? 'jpg' : $match[1]);
+                if ($bytes === false || file_put_contents($path, $bytes) !== strlen($bytes)) {
+                    return self::invalid(['photo' => __('The photo could not be saved.', 'lms')], $id);
+                }
+                [$valid, $errors] = self::photo($path);
+                if (!$valid) {
+                    return self::invalid($errors, $id);
+                }
+            }
+
+            return $this->writeProduct($id, $product, $path, $actor);
+        } finally {
+            if ($path !== null && is_file($path)) {
+                unlink($path);
+            }
+        }
+    }
+
+    private function writeProduct(int $itemId, array $in, ?string $photo, Actor $actor): EditResult
+    {
+        try {
+            $before = $photo === null ? [] : self::photoIds($itemId);
+            $this->update($itemId, $in, $photo, $actor);
+            if ($photo !== null) {
+                $this->replacePhoto($itemId, $in, $photo, $before, $actor);
+            }
+        } catch (\Throwable $e) {
+            return self::refusal($e, $itemId);
+        }
+
+        return EditResult::ok(EditResult::SAVED, '', $itemId);
     }
 
     /**
@@ -138,8 +214,13 @@ final class CourseDetails
      */
     public function read(Editor $by, int $itemId): ?array
     {
-        if (!$this->mayEdit($by, $itemId)) {
-            return null;
+        if (!$by->isAdmin()) {
+            if (!$this->mayEdit($by, $itemId) && !($this->policy->isWaiting($itemId)
+                && $this->policy->isTeacher($by->userId()) && $this->policy->owns($by->userId(), $itemId))) {
+                return null;
+            }
+
+            return (new CourseReview($this->courses->store(), $this->policy))->details($itemId);
         }
         $course = $this->courses->find($itemId);
         $row    = ListingStore::find($itemId, array('fk_i_category_id', 'i_price', 'fk_c_currency_code'));
@@ -236,7 +317,7 @@ final class CourseDetails
      */
     private function form(array $in, ?string $photo): array
     {
-        $locale = self::locale();
+        $locale = (string) ($in['locale'] ?? self::locale());
 
         return array(
             'catId'       => (string) (int) $in['category'],
@@ -256,6 +337,7 @@ final class CourseDetails
         $form  = array(
             'id'        => $itemId,
             'secret'    => self::secret($itemId),
+            'ownerId'   => $actor->isAdmin() ? (int) (ListingStore::find($itemId, ['fk_i_user_id'])['fk_i_user_id'] ?? 0) : null,
             'countryId' => (string) ($place['fk_c_country_code'] ?? ''),
             'country'   => (string) ($place['s_country'] ?? ''),
             'regionId'  => (string) ($place['fk_i_region_id'] ?? ''),
