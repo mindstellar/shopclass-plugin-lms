@@ -124,8 +124,12 @@ msgstr ""
 msgid "0 means no limit. Wrong codes count; a real certificate does not. Behind a proxy or CDN that hides visitors' addresses all visitors share one count, so set 0 there."
 msgstr ""
 
-#: src/Admin/CourseActions.php:158
+#: src/CourseEditor.php:130
 msgid "A course has at most %d lessons and quizzes."
+msgstr ""
+
+#: src/CourseEditor.php:116
+msgid "A course holds lessons and quizzes only."
 msgstr ""
 
 #: src/Admin/Screens.php:65
@@ -169,6 +173,10 @@ msgstr ""
 
 #: admin/courses.php:60
 msgid "Add a product"
+msgstr ""
+
+#: src/CourseDetails.php:185
+msgid "Add a title."
 msgstr ""
 
 #: admin/quiz.php:84
@@ -234,7 +242,7 @@ msgstr ""
 msgid "Allow another try at %s"
 msgstr ""
 
-#: src/Admin/CourseActions.php:199
+#: src/CourseEditor.php:42
 msgid "Another save of this course is running. Try again in a moment."
 msgstr ""
 
@@ -423,7 +431,8 @@ msgstr ""
 msgid "Course"
 msgstr ""
 
-#: src/Admin/ContentActions.php:126
+#: src/Admin/ContentActions.php:129
+#: src/Teacher/CourseRows.php:107
 msgid "Course %d"
 msgstr ""
 
@@ -431,6 +440,10 @@ msgstr ""
 #: views/lesson.php:61
 #: views/lesson.php:63
 msgid "Course content"
+msgstr ""
+
+#: src/Teacher/Routes.php:52
+msgid "Course details"
 msgstr ""
 
 #: admin/courses.php:110
@@ -454,6 +467,11 @@ msgstr ""
 #: src/Admin/Screens.php:47
 #: src/Admin/Screens.php:62
 msgid "Courses"
+msgstr ""
+
+#: src/Teacher/Routes.php:51
+#: src/Teacher/Routes.php:97
+msgid "Courses I teach"
 msgstr ""
 
 #: admin/courses.php:38
@@ -511,6 +529,10 @@ msgstr ""
 
 #: views/lesson.php:154
 msgid "Download"
+msgstr ""
+
+#: src/Teacher/CourseRows.php:109
+msgid "Draft"
 msgstr ""
 
 #: admin/course.php:219
@@ -635,6 +657,7 @@ msgstr ""
 #: admin/course.php:182
 #: admin/courses.php:100
 #: admin/courses.php:169
+#: src/Teacher/CourseRows.php:111
 msgid "Free"
 msgstr ""
 
@@ -696,7 +719,7 @@ msgstr ""
 msgid "LMS"
 msgstr ""
 
-#: index.php:63
+#: index.php:64
 msgid "LMS needs Shopclass 7.2 or later with shop mode and is switched off. Update Shopclass to use it."
 msgstr ""
 
@@ -722,6 +745,10 @@ msgstr ""
 msgid "Lessons"
 msgstr ""
 
+#: src/Teacher/Routes.php:53
+msgid "Lessons and quizzes"
+msgstr ""
+
 #: views/locked.php:26
 msgid "Lessons in this course open a few at a time, counted from the day you enrolled (%s). Nothing to do: it will be here on that morning."
 msgstr ""
@@ -732,6 +759,10 @@ msgstr ""
 
 #: views/certificate.php:51
 msgid "Link copied"
+msgstr ""
+
+#: src/Teacher/CourseRows.php:109
+msgid "Live"
 msgstr ""
 
 #: src/Front/ProgressBar.php:25
@@ -789,7 +820,7 @@ msgstr ""
 msgid "Name or e-mail"
 msgstr ""
 
-#: src/Admin/CourseActions.php:160
+#: src/CourseEditor.php:134
 msgid "New lesson"
 msgstr ""
 
@@ -797,7 +828,7 @@ msgstr ""
 msgid "New lessons open over time after you enrol"
 msgstr ""
 
-#: src/Admin/CourseActions.php:160
+#: src/CourseEditor.php:134
 msgid "New quiz"
 msgstr ""
 
@@ -855,6 +886,10 @@ msgstr ""
 
 #: admin/students.php:72
 msgid "No order needed; they get access at once"
+msgstr ""
+
+#: src/Teacher/CourseRows.php:111
+msgid "No price yet"
 msgstr ""
 
 #: admin/courses.php:59
@@ -932,6 +967,10 @@ msgstr ""
 msgid "Off"
 msgstr ""
 
+#: src/Teacher/CourseRows.php:109
+msgid "Off the shop"
+msgstr ""
+
 #: admin/courses.php:175
 msgid "On"
 msgstr ""
@@ -946,6 +985,10 @@ msgstr ""
 
 #: admin/quiz.php:76
 msgid "One right answer"
+msgstr ""
+
+#: src/CourseEditor.php:217
+msgid "Only an administrator can add or remove a course."
 msgstr ""
 
 #: src/Admin/Screens.php:111
@@ -1024,6 +1067,10 @@ msgstr ""
 
 #: admin/lesson.php:88
 msgid "Paste the address from your browser. The video stays on YouTube or Vimeo; set it to Unlisted there so only students find it."
+msgstr ""
+
+#: src/CourseDetails.php:192
+msgid "Pick a category."
 msgstr ""
 
 #: views/lesson.php:122
@@ -1258,7 +1305,7 @@ msgstr ""
 msgid "Section %1$d · Lesson %2$d of %3$d"
 msgstr ""
 
-#: src/Admin/CourseActions.php:130
+#: src/CourseEditor.php:100
 #: views/box.php:113
 #: views/course.php:63
 #: views/lesson.php:76
@@ -1433,17 +1480,22 @@ msgstr ""
 msgid "Teachers pick from these when they make a course. None ticked means every category."
 msgstr ""
 
+#: src/Teacher/Routes.php:50
+#: src/Teacher/Routes.php:96
+msgid "Teaching"
+msgstr ""
+
 #: admin/course.php:40
 msgid "That course does not exist"
 msgstr ""
 
-#: src/Admin/CourseActions.php:86
-#: src/Admin/CourseActions.php:115
 #: src/Admin/StudentActions.php:66
+#: src/CourseDetails.php:346
+#: src/CourseEditor.php:212
 msgid "That course does not exist."
 msgstr ""
 
-#: src/Admin/ContentActions.php:108
+#: src/LessonEditor.php:42
 msgid "That lesson or quiz no longer exists."
 msgstr ""
 
@@ -1451,11 +1503,11 @@ msgstr ""
 msgid "That person is already enrolled."
 msgstr ""
 
-#: src/Admin/CourseActions.php:74
+#: src/CourseEditor.php:52
 msgid "That product does not exist, or it is not a product of this shop."
 msgstr ""
 
-#: src/Admin/CourseActions.php:80
+#: src/CourseEditor.php:57
 msgid "That product is a course already."
 msgstr ""
 
@@ -1463,7 +1515,7 @@ msgstr ""
 msgid "That quiz is not in this course. Nothing was changed."
 msgstr ""
 
-#: src/Admin/CourseActions.php:155
+#: src/CourseEditor.php:127
 msgid "That section does not exist. Nothing was added."
 msgstr ""
 
@@ -1471,15 +1523,19 @@ msgstr ""
 msgid "That student is not in this course. Nothing was changed."
 msgstr ""
 
-#: src/Admin/CourseActions.php:91
+#: src/CourseEditor.php:72
 msgid "The course and its lessons are removed. The product stays, and its students keep access with their progress and certificates cleared."
 msgstr ""
 
-#: src/Admin/CourseActions.php:128
+#: src/CourseDetails.php:83
+msgid "The course could not be saved. Try again."
+msgstr ""
+
+#: src/CourseEditor.php:98
 msgid "The course has the most sections it can hold."
 msgstr ""
 
-#: src/Admin/CourseActions.php:80
+#: src/CourseEditor.php:57
 msgid "The course is added. Build its outline."
 msgstr ""
 
@@ -1491,15 +1547,20 @@ msgstr ""
 msgid "The details above are what the certificate said. If you think this is a mistake, contact the academy."
 msgstr ""
 
-#: src/Admin/CourseActions.php:167
+#: src/CourseDetails.php:86
+#: src/CourseDetails.php:126
+msgid "The draft is saved."
+msgstr ""
+
+#: src/CourseEditor.php:140
 msgid "The lesson is added. Write it."
 msgstr ""
 
-#: src/Admin/ContentActions.php:53
+#: src/LessonEditor.php:97
 msgid "The lesson is deleted."
 msgstr ""
 
-#: src/Admin/ContentActions.php:78
+#: src/LessonEditor.php:71
 msgid "The lesson is saved."
 msgstr ""
 
@@ -1511,11 +1572,11 @@ msgstr ""
 msgid "The name written in the signature line."
 msgstr ""
 
-#: src/Admin/CourseActions.php:122
+#: src/CourseEditor.php:161
 msgid "The outline could not be read, or it is too long (at most %1$d sections and %2$d lessons and quizzes). Nothing was saved."
 msgstr ""
 
-#: src/Admin/CourseActions.php:141
+#: src/CourseEditor.php:85
 msgid "The outline is saved."
 msgstr ""
 
@@ -1535,15 +1596,15 @@ msgstr ""
 msgid "The questions could not be read. Reload the page and try again."
 msgstr ""
 
-#: src/Admin/CourseActions.php:167
+#: src/CourseEditor.php:140
 msgid "The quiz is added. Write its questions."
 msgstr ""
 
-#: src/Admin/ContentActions.php:53
+#: src/LessonEditor.php:97
 msgid "The quiz is deleted."
 msgstr ""
 
-#: src/Admin/ContentActions.php:78
+#: src/LessonEditor.php:71
 msgid "The quiz is saved."
 msgstr ""
 
@@ -1551,7 +1612,7 @@ msgstr ""
 msgid "The right answers are never shown. With no attempt limit, a student can still find them by trying again."
 msgstr ""
 
-#: src/Admin/CourseActions.php:133
+#: src/CourseEditor.php:103
 msgid "The section is added."
 msgstr ""
 
@@ -1612,6 +1673,10 @@ msgstr ""
 
 #: views/box.php:85
 msgid "This course includes"
+msgstr ""
+
+#: src/Teacher/Pages.php:104
+msgid "This course is live. It cannot be edited here."
 msgstr ""
 
 #: src/EnrolException.php:43

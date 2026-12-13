@@ -79,16 +79,22 @@ final class Lessons
         $courses = new Courses($this->store);
 
         return $courses->change($lesson->course, function (?Course $course) use ($courses, $lesson): bool {
-            $this->store->delete(Lesson::GROUP, (string) $lesson->id);
-            if ($course === null) {
-                return true;
-            }
-            foreach ($course->sections as $i => $section) {
-                $course->sections[$i]['items'] = array_values(array_filter($section['items'], static fn (int $id): bool => $id !== $lesson->id));
-            }
-            $courses->save($course);
+            $this->drop($lesson, $course, $courses);
 
             return true;
         }, static fn (): bool => false);
+    }
+
+    /** Delete a lesson and take it out of $course, whose lock the caller holds. A course of null deletes the lesson only. */
+    public function drop(Lesson $lesson, ?Course $course, Courses $courses): void
+    {
+        $this->store->delete(Lesson::GROUP, (string) $lesson->id);
+        if ($course === null) {
+            return;
+        }
+        foreach ($course->sections as $i => $section) {
+            $course->sections[$i]['items'] = array_values(array_filter($section['items'], static fn (int $id): bool => $id !== $lesson->id));
+        }
+        $courses->save($course);
     }
 }
