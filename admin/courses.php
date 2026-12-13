@@ -10,6 +10,7 @@
  */
 
 use mindstellar\lms\Admin\CourseList;
+use mindstellar\lms\Admin\ReviewView;
 use mindstellar\lms\Admin\Screens;
 use mindstellar\lms\Admin\Students;
 use mindstellar\lms\Course;
@@ -30,10 +31,12 @@ $listUrl = osc_route_admin_url(Screens::COURSES);
 $tab     = Params::getParamEnum('tab', CourseList::TABS, 'all');
 $find    = trim(Params::getParamString('q'));
 $adding  = Params::getParamInt('add') === 1;
-$courses = CourseList::catalogue();
+$waiting = $tab === 'waiting';
+$courses = $waiting ? CourseList::waiting() : CourseList::catalogue();
 $facts   = CourseList::withTeachers($courses);
 $view    = CourseList::view($courses, $facts, $tab, $find, Params::getParamInt('iPage', 1));
-$adding  = $adding || $courses === array();
+$empty   = !$waiting && $courses === array();
+$adding  = $adding || $empty;
 
 if (!osc_is_shop_mode()) {
     osc_admin_callout('warning', __('Courses are products of a shop. Switch this site to shop mode to use them.', 'lms'));
@@ -77,7 +80,7 @@ if ($adding) {
     <?php }
     osc_admin_panel_close();
 }
-if ($courses === array()) { ?>
+if ($empty) { ?>
     <p class="lms-muted lms-quiet"><?php _e('No courses yet. A course shows here once you add it from a product.', 'lms'); ?></p>
     <?php
     return;
@@ -87,7 +90,7 @@ $base = static fn (array $args): string => $args === array() ? $listUrl : $listU
 $chip = static function (string $key, string $label) use ($tab, $find, $view, $base): array {
     return array(
         'label'  => $label,
-        'count'  => $view['counts'][$key],
+        'count'  => $tab === 'waiting' && $key !== $tab ? null : $view['counts'][$key],
         'active' => $tab === $key,
         'url'    => $base(array_filter(array('tab' => $key === 'all' ? '' : $key, 'q' => $find), static fn ($v) => $v !== '')),
     );
@@ -116,7 +119,6 @@ osc_admin_filter_chips(array(
 <?php
 osc_admin_toolbar_close();
 
-$waiting  = $tab === 'waiting';
 $shown    = array_map(static fn (array $row): int => $row['course']->itemId, $view['rows']);
 $students = $waiting ? array() : Students::countsByCourse($shown);
 $images   = CourseList::images($shown);
@@ -130,7 +132,7 @@ $col      = static fn (string $name): string => 'data-col-name="' . osc_esc_html
             <th scope="col"><?php _e('Teacher', 'lms'); ?></th>
             <?php if ($waiting) { ?>
             <th scope="col"><?php _e('Submission', 'lms'); ?></th>
-            <th scope="col"><?php _e('Sent (UTC)', 'lms'); ?></th>
+            <th scope="col"><?php _e('Sent', 'lms'); ?></th>
             <th scope="col"><span class="visually-hidden"><?php _e('Review', 'lms'); ?></span></th>
             <?php } else { ?>
             <th scope="col" class="col-numeric"><?php _e('Lessons', 'lms'); ?></th>
@@ -186,7 +188,7 @@ $col      = static fn (string $name): string => 'data-col-name="' . osc_esc_html
                 </td>
                 <?php if ($waiting) { ?>
                     <td <?php echo $col(__('Submission', 'lms')); ?>><span class="lms-flag"><?php echo osc_esc_html($course->published ? __('Changes', 'lms') : __('New course', 'lms')); ?></span></td>
-                    <td <?php echo $col(__('Sent (UTC)', 'lms')); ?>><?php echo osc_esc_html(substr($course->submittedAt, 0, 16)); ?></td>
+                    <td <?php echo $col(__('Sent', 'lms')); ?>><?php echo osc_esc_html(ReviewView::date($course->submittedAt)); ?></td>
                     <td><a class="btn btn-sm btn-submit" href="<?php echo osc_esc_html($review); ?>"><?php _e('Review', 'lms'); ?></a></td>
                 <?php } else {
                     $counts = $course->counts(Plugin::lessons()->many($course->lessonIds())); ?>
@@ -206,7 +208,7 @@ $col      = static fn (string $name): string => 'data-col-name="' . osc_esc_html
                 <td <?php echo $col(__('Status', 'lms')); ?>><?php osc_admin_status($live ? 'active' : 'inactive', $live ? __('Published', 'lms') : __('Hidden', 'lms')); ?>
                     <?php if ($pending) { ?><span class="lms-flag is-drip"><?php _e('Waiting', 'lms'); ?></span><?php } ?>
                     <?php if ($course->editedAt !== '') { ?>
-                        <small class="d-block text-muted"><?php echo osc_esc_html(sprintf(__('Edited %s UTC', 'lms'), substr($course->editedAt, 0, 16))); ?></small>
+                        <small class="d-block text-muted"><?php echo osc_esc_html(sprintf(__('Edited %s', 'lms'), ReviewView::date($course->editedAt))); ?></small>
                     <?php } ?>
                     <?php if ($live && $course->state === Course::LIVE) { ?>
                         <form method="post" action="<?php echo osc_esc_html($review); ?>">

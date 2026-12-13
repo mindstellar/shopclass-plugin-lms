@@ -299,4 +299,19 @@ pin('a page past the end is the last page', 2, CourseList::view($courses, $facts
 $gone = CourseList::view(array($mk(55)), $facts, 'all', '', 1);
 pin('a course whose product is gone counts as hidden', array(1, null), array($gone['counts']['hidden'], $gone['rows'][0]['fact']));
 
+harness_section('the review queue');
+$store = fresh();
+for ($id = 1000; $id < 1300; $id++) {
+    $course = new Course($id, state: Course::WAITING, submittedAt: '2026-11-15 12:00:00');
+    Plugin::courses()->save($course);
+    if ($id <= 1100) {
+        $store->set('lms_review', (string) $id, ['at' => $course->submittedAt, 'teacher' => 7, 'what' => 'new']);
+    }
+}
+$store->reads = ['get' => 0, 'getMany' => 0];
+$queued = CourseList::waiting();
+pin('only queued courses across two pages', range(1000, 1100), array_column($queued, 'itemId'));
+pin('the queue never reads the whole catalogue', 101, $store->reads['get']);
+pin('course records are batched', 1, $store->reads['getMany']);
+
 exit(harness_result());

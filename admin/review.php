@@ -62,7 +62,7 @@ $changedPrice = $before && ReviewView::price($before) !== $price;
             <h2><?php echo osc_esc_html($details['title']); ?> <span class="lms-flag"><?php echo osc_esc_html($course->published ? __('Changes', 'lms') : __('New course', 'lms')); ?></span></h2>
             <a href="<?php echo osc_esc_html(osc_admin_base_url(true) . '?page=users&action=edit&id=' . $review->teacher['owner']); ?>"><?php echo osc_esc_html($review->teacher['teacher']); ?></a>
             · <?php if ($changedPrice) { ?><del><?php echo osc_esc_html(ReviewView::price($before)); ?></del> → <?php } ?>
-            <?php echo osc_esc_html($price); ?> · <?php echo osc_esc_html(sprintf(__('Sent %s UTC', 'lms'), substr($course->submittedAt, 0, 16))); ?>
+            <?php echo osc_esc_html($price); ?> · <?php echo osc_esc_html(sprintf(__('Sent %s', 'lms'), ReviewView::date($course->submittedAt))); ?>
         </div>
         <a class="btn btn-sm btn-dim" href="<?php echo osc_esc_html($review->url()); ?>"><?php _e('Open preview', 'lms'); ?></a>
         <a class="btn btn-sm btn-dim" href="<?php echo osc_esc_html($reviewUrl . '&refuse=1#lms-note'); ?>"><?php _e('Refuse', 'lms'); ?></a>

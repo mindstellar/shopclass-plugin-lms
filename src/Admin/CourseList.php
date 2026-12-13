@@ -108,19 +108,30 @@ final class CourseList
         if (count($courses) < self::SCAN) {
             return $courses;
         }
-        $seen = array_column($courses, 'itemId');
+        return array_merge($courses, self::waiting(array_column($courses, 'itemId')));
+    }
+
+    /** Read only submitted courses, skipping any already listed on the other tabs. */
+    public static function waiting(array $seen = []): array
+    {
+        $store = Plugin::store();
         $after = null;
+        $keys = [];
         do {
-            $page = Plugin::store()->page(CourseReview::GROUP, 100, $after);
-            $extra = array_diff(array_column($page, 'key'), $seen);
-            foreach (Plugin::store()->getMany(Course::GROUP, $extra) as $id => $value) {
-                $course = Course::fromArray((int) $id, $value);
-                if ($course !== null) {
-                    $courses[] = $course;
-                }
+            $page = $store->page(CourseReview::GROUP, 100, $after);
+            foreach ($page as $row) {
+                $keys[] = $row['key'];
             }
             $after = $page[99]['key'] ?? null;
         } while ($after !== null);
+
+        $courses = [];
+        foreach ($store->getMany(Course::GROUP, array_values(array_diff($keys, $seen))) as $id => $value) {
+            $course = Course::fromArray((int) $id, $value);
+            if ($course?->state === Course::WAITING) {
+                $courses[] = $course;
+            }
+        }
 
         return $courses;
     }

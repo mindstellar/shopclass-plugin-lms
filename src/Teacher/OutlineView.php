@@ -16,9 +16,9 @@ namespace mindstellar\lms\Teacher;
 use mindstellar\lms\Admin\CourseList;
 use mindstellar\lms\CourseReview;
 use mindstellar\lms\Lesson;
+use mindstellar\lms\LessonSummary;
 use mindstellar\lms\Plugin;
 use mindstellar\lms\Products;
-use mindstellar\lms\Quiz;
 use mindstellar\lms\Text;
 
 /**
@@ -53,7 +53,7 @@ final class OutlineView
                     'id'    => $entry->id,
                     'title' => Text::typed($entry->title),
                     'quiz'  => $entry->type === Lesson::QUIZ,
-                    'meta'  => self::meta($entry),
+                    'meta'  => LessonSummary::of($entry),
                     'new'   => $staged && !isset($liveIds[$entry->id]),
                     'edit'  => Routes::url($entry->type === Lesson::QUIZ ? Routes::QUIZ : Routes::LESSON, array('id' => $entry->id)),
                     'ask'   => $status['immediate'] ? Routes::url(Routes::OUTLINE, array('id' => $courseId, 'remove' => $entry->id)) . '#remove-' . $entry->id : '',
@@ -78,20 +78,5 @@ final class OutlineView
             'listUrl'    => Routes::url(Routes::COURSES),
             'saveUrl'    => Routes::url(Routes::OUTLINE_SAVE),
         );
-    }
-
-    private static function meta(Lesson $entry): string
-    {
-        if ($entry->type === Lesson::QUIZ) {
-            $questions = Quiz::count($entry->quiz);
-
-            return sprintf(_n('%d question', '%d questions', $questions, 'lms'), $questions);
-        }
-        if ($entry->seconds < 1) {
-            return $entry->video !== null ? __('Video', 'lms') : __('Text', 'lms');
-        }
-        $length = CourseList::durationText($entry->seconds);
-
-        return $entry->video !== null ? sprintf(__('Video · %s', 'lms'), $length) : sprintf(__('%s read', 'lms'), $length);
     }
 }
