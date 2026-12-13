@@ -9,7 +9,7 @@ Sell courses from a Shopclass shop. A course is a shop product with sections, le
 
 ## Requirements
 
-- Shopclass 7.1.0 or later, in shop mode
+- Shopclass 7.2.0 or later, in shop mode
 - Digital Goods 2.5.0 or later, only for lesson files
 - PHP 8.2 or later
 - No outside accounts. No cron, worker, Redis or shell needed.

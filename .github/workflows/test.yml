@@ -1,5 +1,5 @@
 # Runs the unit tests and the database tests on PHP 8.2 and 8.5 against core's develop and Digital Goods' main.
-# The tests need classes that exist only in 7.1, so there is no 7.0 job.
+# The tests need classes that exist only in 7.2, so there is no job for an older core.
 name: test
 
 on:

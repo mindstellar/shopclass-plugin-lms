@@ -29,7 +29,7 @@ final class Plugin
     public const FOLDER = 'lms';
 
     /** The preferences the settings page saves, under the "lms" section. */
-    public const SETTINGS = array('school_name', 'logo', 'signed_by', 'signer_role', 'show_counts', 'check_limit', 'account_menu', 'show_students');
+    public const SETTINGS = array('school_name', 'logo', 'signed_by', 'signer_role', 'show_counts', 'check_limit', 'account_menu', 'show_students', 'teacher_share', 'teacher_categories');
 
     /** Where tools/seed-demo.php lists the rows it made. */
     public const DEMO_GROUP = 'lms_demo';
