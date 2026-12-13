@@ -95,8 +95,21 @@ final class Routes
         if (!is_array($items) || !osc_is_web_user_logged_in() || !($policy ?? TeacherPolicy::real())->isTeacher((int) osc_logged_user_id())) {
             return $items;
         }
-        $items[] = array('name' => __('Teaching', 'lms'), 'url' => self::url(self::HOME), 'class' => 'opt_lms_teach');
-        $items[] = array('name' => __('Courses I teach', 'lms'), 'url' => self::url(self::COURSES), 'class' => 'opt_lms_teach_courses');
+        $group = array('group' => 'teaching', 'group_label' => __('Teaching', 'lms'), 'roles' => array(Role::ID), 'icon' => 'cap');
+        $items[] = $group + array(
+            'name'  => __('Teaching', 'lms'),
+            'url'   => self::url(self::HOME),
+            'class' => 'opt_lms_teach',
+            'order' => 10,
+            'match' => array('route:' . self::HOME),
+        );
+        $items[] = $group + array(
+            'name'  => __('Courses I teach', 'lms'),
+            'url'   => self::url(self::COURSES),
+            'class' => 'opt_lms_teach_courses',
+            'order' => 20,
+            'match' => array_map(static fn (string $r): string => 'route:' . $r, array(self::COURSES, self::COURSE, self::OUTLINE)),
+        );
 
         return $items;
     }

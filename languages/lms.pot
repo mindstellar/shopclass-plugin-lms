@@ -490,7 +490,7 @@ msgid "Courses"
 msgstr ""
 
 #: src/Teacher/Routes.php:51
-#: src/Teacher/Routes.php:99
+#: src/Teacher/Routes.php:107
 #: views/teach/course.php:46
 #: views/teach/courses.php:32
 #: views/teach/home.php:59
@@ -909,7 +909,7 @@ msgid "Move section up"
 msgstr ""
 
 #: settings.php:158
-#: src/Front/Routes.php:110
+#: src/Front/Routes.php:118
 #: views/certificate.php:45
 #: views/course.php:83
 #: views/lesson.php:53
@@ -1690,6 +1690,7 @@ msgstr ""
 
 #: src/Teacher/Routes.php:50
 #: src/Teacher/Routes.php:98
+#: src/Teacher/Routes.php:100
 #: views/teach/closed.php:23
 #: views/teach/home.php:32
 msgid "Teaching"

@@ -98,7 +98,15 @@ final class Routes
         if (!is_array($items)) {
             return $items;
         }
-        $items[] = array('name' => self::menuLabel(), 'url' => self::url(self::MINE), 'class' => 'opt_lms');
+        $items[] = array(
+            'name'  => self::menuLabel(),
+            'url'   => self::url(self::MINE),
+            'class' => 'opt_lms',
+            'group' => '',
+            'order' => 35,
+            'icon'  => 'cap',
+            'match' => array_map(static fn (string $r): string => 'route:' . $r, array(self::MINE, self::COURSE, self::LESSON, self::ENROL, self::COMPLETE, self::QUIZ, self::CERTIFICATE, self::CHECK)),
+        );
 
         return $items;
     }
