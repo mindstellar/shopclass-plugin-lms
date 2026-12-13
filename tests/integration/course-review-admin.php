@@ -38,6 +38,7 @@ $database = 'osc_lms_review_admin_' . getmypid();
 $admin    = lms_boot($database);
 ini_set('display_errors', 'stderr');
 Plugin::upgrade();
+require_once $lmsCore . '/oc-includes/osclass/helpers/hAdminMenu.php';
 require_once $lmsCore . '/oc-includes/osclass/helpers/hAdminNotices.php';
 $cat = lms_teacher_site($admin);
 $user = seed_user($admin, 'Margaret', 'teacher@example.test');
@@ -48,11 +49,16 @@ lms_teacher_give($user, $boss);
 $mod  = api_admin_seed_admin($admin, 'mod', true);
 scratchdb_forget_cache();
 require_once __DIR__ . '/lib/review-mail.php';
+osc_set_preference('active_plugins', serialize(array('lms/index.php')));
 osc_set_preference('currency', 'USD');
 osc_set_preference('enableField#f_price@items', '1');
 osc_set_preference('language', 'en_US');
 osc_set_preference('description_character_length', '5000');
 osc_reset_preferences();
+
+$adminRow = Admin::getInstance()->findByPrimaryKey($boss);
+Session::getInstance()->_set('adminId', $boss);
+Session::getInstance()->_set('adminStamp', \mindstellar\auth\AuthStamp::of($adminRow));
 
 harness_section('the review count');
 $queue = ReviewQueue::getInstance();
@@ -64,6 +70,16 @@ $at = '2026-11-15 12:34:00.123456';
 Plugin::store()->set('lms_review', (string) $id, array('teacher' => $user, 'at' => $at, 'what' => 'new'));
 CourseNotices::submitted($id, $user);
 pin('one submission makes one bell entry', 1, $queue->counts()['lms.course']);
+
+$menu = AdminMenu::getInstance();
+$menu->init();
+ob_start();
+$menu->renderAdminMenu();
+$sidebar = (string) ob_get_clean();
+$count = lms_browser_value($sidebar, '//a[@id="lms-courses"]/span[contains(@class, "osc-count")]');
+pin('the Courses sidebar shows the waiting count', '1', $count);
+Session::getInstance()->_drop('adminId');
+Session::getInstance()->_drop('adminStamp');
 
 harness_section('mail');
 check('the admin receives the submission', str_contains(TestMailer::$sent[0]['body'] ?? '', 'Reading charts'));
