@@ -117,12 +117,12 @@ harness_section('the new course form');
 $r = teachc($tess, Routes::COURSE, '0');
 pin('a teacher gets the form', 200, $r['status']);
 check('it offers the allowed category and not the closed one', str_contains($r['body'], '>Courses</option>') && !str_contains($r['body'], 'Closed to teachers'), $r['body']);
-check('it states the site\'s share', str_contains($r['body'], 'Planned share: 70 % of each sale, before tax.'), $r['body']);
+check('it states the site\'s share', str_contains($r['body'], 'Planned share: 70% of each sale, before tax.'), $r['body']);
 check('it posts to the save route with a token and a hidden id of 0', str_contains($r['body'], 'name="id" value="0"') && str_contains($r['body'], 'CSRFToken') && str_contains($r['body'], 'multipart/form-data'), $r['body']);
 check('the certificate is on by default and no Send for review button exists', str_contains($r['body'], 'name="certificate" value="1" checked') && !str_contains($r['body'], 'Send for review'));
 osc_set_preference('teacher_share_percent', '55', Plugin::PAGE);
 scratchdb_forget_cache();
-check('the share follows the setting', str_contains(teachc($tess, Routes::COURSE, '0')['body'], 'Planned share: 55 % of each sale'));
+check('the share follows the setting', str_contains(teachc($tess, Routes::COURSE, '0')['body'], 'Planned share: 55% of each sale'));
 osc_set_preference('teacher_share_percent', '70', Plugin::PAGE);
 scratchdb_forget_cache();
 

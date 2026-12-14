@@ -143,7 +143,7 @@ msgstr ""
 msgid "A course is a product. Pick the product that students will buy."
 msgstr ""
 
-#: src/Shop/Cart.php:87
+#: src/Shop/Cart.php:105
 msgid "A course is bought once. Set the quantity to 1."
 msgstr ""
 
@@ -937,7 +937,7 @@ msgid "Hidden"
 msgstr ""
 
 #: views/teach/closed.php:25
-msgid "If you think this is a mistake, %s."
+msgid "If you think this is a mistake, %1$scontact us%2$s."
 msgstr ""
 
 #: admin/students.php:162
@@ -972,7 +972,7 @@ msgstr ""
 msgid "LMS"
 msgstr ""
 
-#: index.php:69
+#: index.php:70
 msgid "LMS needs Shopclass 7.2 or later with shop mode and is switched off. Update Shopclass to use it."
 msgstr ""
 
@@ -1488,12 +1488,12 @@ msgstr ""
 
 #: views/teach/course.php:46
 #: views/teach/course.php:111
-msgid "Planned share: %1$s (%2$d %%) of each sale, before tax."
+msgid "Planned share: %1$s (%2$d%%) of each sale, before tax."
 msgstr ""
 
 #: views/teach/course.php:46
 #: views/teach/course.php:113
-msgid "Planned share: %d %% of each sale, before tax."
+msgid "Planned share: %d%% of each sale, before tax."
 msgstr ""
 
 #: views/lesson.php:122
@@ -1663,6 +1663,10 @@ msgstr ""
 msgid "Remove"
 msgstr ""
 
+#: views/teach/outline.php:114
+msgid "Remove \"%s\"?"
+msgstr ""
+
 #: views/teach/outline.php:109
 msgid "Remove \"%s\"? It is deleted for good. Order changes that are not saved are lost."
 msgstr ""
@@ -1707,10 +1711,6 @@ msgstr ""
 
 #: src/Admin/LessonForm.php:123
 msgid "Remove this question?"
-msgstr ""
-
-#: views/teach/outline.php:114
-msgid "Remove “%s”?"
 msgstr ""
 
 #: admin/review.php:120
@@ -1941,7 +1941,8 @@ msgstr ""
 msgid "Shuffle the answers"
 msgstr ""
 
-#: src/Shop/Cart.php:68
+#: src/Shop/Cart.php:67
+#: src/Shop/Cart.php:86
 msgid "Sign in to buy courses."
 msgstr ""
 
@@ -2608,7 +2609,7 @@ msgstr ""
 msgid "Write the video length as minutes and seconds, like 14:05."
 msgstr ""
 
-#: src/Shop/Cart.php:81
+#: src/Shop/Cart.php:99
 msgid "You already have this course."
 msgstr ""
 
@@ -2689,10 +2690,6 @@ msgstr ""
 
 #: views/certificate.php:31
 msgid "completed on %s"
-msgstr ""
-
-#: views/teach/closed.php:25
-msgid "contact us"
 msgstr ""
 
 #: admin/lesson.php:140

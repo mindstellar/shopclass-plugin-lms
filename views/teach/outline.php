@@ -111,7 +111,7 @@ $lmsTitle = osc_esc_html($view['title']);
                                     </span>
                                     <?php if ($row['count'] !== null) { ?>
                                         <div class="lms-t-confirm" id="remove-<?php echo (int) $row['id']; ?>" tabindex="-1">
-                                            <p><b><?php echo osc_esc_html(sprintf(__('Remove “%s”?', 'lms'), $row['title'])); ?></b>
+                                            <p><b><?php echo osc_esc_html(sprintf(__('Remove "%s"?', 'lms'), $row['title'])); ?></b>
                                             <?php if ($row['count'] > 0) {
                                                 echo osc_esc_html(sprintf(_n('%d student finished it. It will disappear from their progress.', '%d students finished it. It will disappear from their progress.', $row['count'], 'lms'), $row['count']));
                                             } else {

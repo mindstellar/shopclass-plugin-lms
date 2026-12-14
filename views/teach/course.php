@@ -43,7 +43,7 @@ $err = static function (string $field) use ($e): string {
 $share = (int) $f['share'];
 ?>
 <div class="lms-t lms-t-details" <?php if (!$locked) { ?>data-teach-course data-share="<?php echo $share; ?>" data-code="<?php echo osc_esc_html($f['currency']); ?>" data-decimals="<?php echo (int) $f['decimals']; ?>" data-max-learn="<?php echo (int) \mindstellar\lms\Course::MAX_LEARN; ?>" data-max-learn-line="<?php echo (int) \mindstellar\lms\Course::MAX_LEARN_LINE; ?>"
-     data-with="<?php echo $say(__('Planned share: %1$s (%2$d %%) of each sale, before tax.', 'lms')); ?>" data-without="<?php echo $say(__('Planned share: %d %% of each sale, before tax.', 'lms')); ?>"
+     data-with="<?php echo $say(__('Planned share: %1$s (%2$d%%) of each sale, before tax.', 'lms')); ?>" data-without="<?php echo $say(__('Planned share: %d%% of each sale, before tax.', 'lms')); ?>"
      data-add="<?php echo $say(__('Add a line', 'lms')); ?>" data-remove="<?php echo $say(__('Remove', 'lms')); ?>" data-example="<?php echo $say(__('For example: Order food and ask for the bill', 'lms')); ?>"<?php } ?>>
     <nav class="lms-t-crumb" aria-label="<?php echo $say(__('Breadcrumb', 'lms')); ?>"><a href="<?php echo osc_esc_html($f['list']); ?>"><?php echo $say(__('Courses I teach', 'lms')); ?></a> <span aria-hidden="true">›</span> <span><?php echo $say($new ? __('New course', 'lms') : ($locked ? $review['label'] : __('Edit', 'lms'))); ?></span></nav>
     <div class="lms-t-head">
@@ -108,9 +108,9 @@ $share = (int) $f['share'];
                     <?php echo $err('price'); ?>
                     <p class="lms-t-share" data-share-line><?php
                     if ($f['amount'] !== '') {
-                        echo sprintf($say(__('Planned share: %1$s (%2$d %%) of each sale, before tax.', 'lms')), '<b>' . osc_esc_html($f['amount']) . '</b>', $share);
+                        echo sprintf($say(__('Planned share: %1$s (%2$d%%) of each sale, before tax.', 'lms')), '<b>' . osc_esc_html($f['amount']) . '</b>', $share);
                     } else {
-                        echo sprintf($say(__('Planned share: %d %% of each sale, before tax.', 'lms')), $share);
+                        echo sprintf($say(__('Planned share: %d%% of each sale, before tax.', 'lms')), $share);
                     }
                     ?></p>
                     <?php if (!$review['immediate']) { ?><span class="lms-t-hint"><?php echo $say(__('The site may change the price when it approves the course.', 'lms')); ?></span><?php } ?>

@@ -7,6 +7,14 @@
 
 /** The teacher's outline post and page with stand-in role and owner lookups: the order of the checks, what each action calls and what the page prints. */
 
+/** Every text the page asks to translate, so a check can see how a sentence is split. */
+function __($text, $domain = '')
+{
+    $GLOBALS['lmsAsked'][] = $text;
+
+    return $text;
+}
+
 require __DIR__ . '/lib/pages-kit.php';
 
 use mindstellar\lms\Course;
@@ -149,5 +157,11 @@ ob_start();
 require __DIR__ . '/../views/teach/outline.php';
 $html = (string) ob_get_clean();
 check('a former teacher sees only the closed line', str_contains($html, 'no longer have the teacher role') && !str_contains($html, 'data-sort-root'));
+$GLOBALS['lmsAsked'] = array();
+ob_start();
+require __DIR__ . '/../views/teach/outline.php';
+$html = (string) ob_get_clean();
+check('with one sentence that links contact us', str_contains($html, 'If you think this is a mistake, <a href="https://example.test/contact">contact us</a>.'), $html);
+check('translated as one text, not a sentence and a loose link', !in_array('contact us', $GLOBALS['lmsAsked'], true), implode(' | ', $GLOBALS['lmsAsked']));
 
 exit(harness_result());
