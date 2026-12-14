@@ -16,7 +16,7 @@
 - Six old teacher editor messages were retired from the translation catalogue.
 - Needs Shopclass 7.2 or later.
 - Account menu: My courses has an icon, and the teacher entries sit under a Teaching group.
-- A course needs an account at checkout: a guest's cart with a course is refused (Shopclass 7.2 and later).
+- A course needs an account at checkout: a guest's cart with a course is refused (Shopclass 7.2 and later). The cart says so before Place order.
 
 ### For developers
 - The admin and the teacher pages share one course editor and one lesson editor.

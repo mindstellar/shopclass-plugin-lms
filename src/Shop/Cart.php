@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace mindstellar\lms\Shop;
 
+use mindstellar\billing\event\CartProblems;
 use mindstellar\billing\event\CartShipping;
 use mindstellar\billing\event\CheckoutStarting;
 use mindstellar\lms\Plugin;
@@ -32,6 +33,7 @@ final class Cart
     public static function register(): void
     {
         osc_add_filter('cart_needs_shipping', array(self::class, 'onShipping'));
+        osc_add_filter('cart_problems', array(self::class, 'onProblems'));
         osc_add_hook('cart_checkout_before', array(self::class, 'onCheckout'));
     }
 
@@ -53,9 +55,25 @@ final class Cart
         $event->setNeedsShipping(false);
     }
 
+    /** Tell core a guest's cart with a course needs an account, so the quote says so before Place order. */
+    public static function onProblems(CartProblems $event): void
+    {
+        $cart = $event->cartArray();
+        if ((int) ($cart['user_id'] ?? 0) > 0 || !method_exists($event, 'needAccount')) {
+            return;
+        }
+        foreach ((array) ($cart['lines'] ?? array()) as $line) {
+            if (self::isCourse(is_array($line) ? (int) ($line['item_id'] ?? 0) : 0)) {
+                $event->needAccount(__('Sign in to buy courses.', 'lms'));
+
+                return;
+            }
+        }
+    }
+
     /**
      * Refuse a course the buyer already has, or more than one of it. A seat goes to a signed-in
-     * buyer only, so on a core with guest orders a guest's cart with a course is refused.
+     * buyer only. A core with needAccount() refuses it at the quote; this refusal covers an older core.
      */
     public static function onCheckout(CheckoutStarting $event): void
     {

@@ -6,7 +6,7 @@
  */
 
 /**
- * A course needs an account: core's checkout refuses a guest's cart that holds a course, through
+ * A course needs an account: the quote says so (needs_account), and core's checkout refuses a guest's cart that holds a course, through
  * the service and through POST guest/orders, and places it for a signed-in buyer. On a core before
  * guest orders it only says so.
  *
@@ -32,6 +32,7 @@ spl_autoload_register(static function (string $class): void {
 });
 
 use mindstellar\billing\Buyer;
+use mindstellar\billing\CartPricer;
 use mindstellar\billing\GoodsCheckout;
 use mindstellar\exception\InvalidException;
 use mindstellar\listing\VariantStore;
@@ -96,6 +97,18 @@ $guest = static function (array $lines) use ($checkout, $address, &$ip) {
 };
 $refusal = array(array('/lines', 'account_needed', 'Sign in to buy courses.'));
 $orders  = static fn (): int => (int) $admin->query('SELECT COUNT(*) FROM ' . DB_TABLE_PREFIX . 't_billing_order')->fetch_row()[0];
+
+harness_section('the quote');
+$pricer = new CartPricer();
+$quote  = static fn (array $lines, int $user = 0) => $pricer->quote($lines, array('address' => array('country' => 'US', 'state' => 'TX'), 'user_id' => $user));
+if (method_exists('mindstellar\\billing\\event\\CartProblems', 'needAccount')) {
+    pin('a guest quote with a course says to sign in', 'Sign in to buy courses.', $quote(array(array('variant' => $spanishV, 'qty' => 1)))->needsAccount());
+    pin('also with something else in it', 'Sign in to buy courses.', $quote(array(array('variant' => $mugV, 'qty' => 1), array('variant' => $spanishV, 'qty' => 1)))->needsAccount());
+    pin('a signed-in quote with a course has none', null, $quote(array(array('variant' => $spanishV, 'qty' => 1)), $tom)->needsAccount());
+    pin('a guest quote with no course has none', null, $quote(array(array('variant' => $mugV, 'qty' => 1)))->needsAccount());
+} else {
+    check('skipped: this core has no needAccount()', true);
+}
 
 harness_section('a guest cart with a course');
 pin('is refused with its message', $refusal, $refused(static fn () => $guest(array(array('variant' => $spanishV, 'qty' => 1)))));
