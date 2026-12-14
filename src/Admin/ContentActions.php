@@ -14,14 +14,16 @@ declare(strict_types=1);
 namespace mindstellar\lms\Admin;
 
 use mindstellar\lms\Course;
-use mindstellar\lms\Files;
+use mindstellar\lms\Editor;
+use mindstellar\lms\EditResult;
 use mindstellar\lms\Lesson;
+use mindstellar\lms\LessonEditor;
 use mindstellar\lms\Plugin;
 use Params;
 
 /**
  * The posts of the lesson and quiz editors: save-lesson, save-quiz and delete, which the builder's rows post too.
- * The course is always the one the stored lesson belongs to, never a request value.
+ * LessonEditor does the work; this reads the post and says where to go.
  */
 final class ContentActions
 {
@@ -33,50 +35,37 @@ final class ContentActions
         if (!in_array($do, array('save-lesson', 'save-quiz', 'delete'), true)) {
             return;
         }
-        $found = self::find($do === 'save-quiz' ? Lesson::QUIZ : ($do === 'save-lesson' ? Lesson::LESSON : null));
-        // The builder's delete names its course; a lesson of another course is not its to delete.
-        $named = $do === 'delete' ? Params::getParamInt('course') : 0;
-        if ($found === null || ($named > 0 && $named !== $found[1]->itemId)) {
-            osc_add_flash_error_message(self::notFound(), 'admin');
+        $editor = LessonEditor::real();
+        if ($do === 'delete') {
+            self::after($editor->delete(Editor::admin(), Params::getParamInt('lesson'), Params::getParamInt('course')));
+
+            return;
+        }
+        $type = $do === 'save-quiz' ? Lesson::QUIZ : Lesson::LESSON;
+        $post = LessonForm::posted($type, true);
+        $result = $editor->save(Editor::admin(), Params::getParamInt('lesson'), $type, $post);
+        if ($result->code === EditResult::INVALID) {
+            // No redirect: the editor draws this request's values again.
+            Screens::$retry = array('post' => $post, 'errors' => $result->errors);
+
+            return;
+        }
+        self::after($result, $type);
+    }
+
+    /** Say what happened and go on: a missing lesson to the Courses list, a save to its editor, a delete to the builder. */
+    private static function after(EditResult $result, ?string $type = null): void
+    {
+        if ($result->code === EditResult::NOT_FOUND) {
+            osc_add_flash_error_message($result->message, 'admin');
             self::go(osc_route_admin_url(Screens::COURSES));
 
             return;
         }
-        [$lesson, $course] = $found;
-        if ($do === 'delete') {
-            if (!Plugin::lessons()->delete($lesson)) {
-                osc_add_flash_error_message(CourseActions::busy(), 'admin');
-                self::go(osc_route_admin_url(Screens::COURSE, array('course' => $course->itemId)));
-
-                return;
-            }
-            osc_add_flash_ok_message($lesson->type === Lesson::QUIZ ? __('The quiz is deleted.', 'lms') : __('The lesson is deleted.', 'lms'), 'admin');
-            self::go(osc_route_admin_url(Screens::COURSE, array('course' => $course->itemId)));
-
-            return;
-        }
-        $post = array();
-        foreach ($do === 'save-quiz' ? LessonForm::QUIZ_FIELDS : LessonForm::LESSON_FIELDS as $field) {
-            if ($field === 'files') {
-                $post[$field] = Params::getParamArray($field);
-                continue;
-            }
-            // Raw: LessonForm cleans each value for what it is.
-            $value        = Params::getParam($field, false, false, false);
-            $post[$field] = is_string($value) ? $value : '';
-        }
-        // Ticks change only while Digital Goods can list the course's files.
-        $courseFiles = $do === 'save-lesson' && Files::available() ? array_column(Files::ofCourse($course->itemId), 'id') : null;
-        $result      = LessonForm::read($post, $lesson, static fn (): int => Plugin::store()->nextId(), null, $courseFiles);
-        if ($result['lesson'] === null) {
-            // No redirect: the editor draws this request's values again.
-            Screens::$retry = array('post' => $post, 'errors' => $result['errors']);
-
-            return;
-        }
-        Plugin::lessons()->save($result['lesson']);
-        osc_add_flash_ok_message($lesson->type === Lesson::QUIZ ? __('The quiz is saved.', 'lms') : __('The lesson is saved.', 'lms'), 'admin');
-        self::go(self::editUrl($lesson));
+        $result->ok ? osc_add_flash_ok_message($result->message, 'admin') : osc_add_flash_error_message($result->message, 'admin');
+        self::go($type === null
+            ? osc_route_admin_url(Screens::COURSE, array('course' => $result->courseId))
+            : self::editorUrl($type, $result->lessonId));
     }
 
     private static function go(string $url): void
@@ -105,12 +94,17 @@ final class ContentActions
     /** What every missing lesson, quiz or course answers. */
     public static function notFound(): string
     {
-        return __('That lesson or quiz no longer exists.', 'lms');
+        return LessonEditor::notFound();
     }
 
     public static function editUrl(Lesson $lesson): string
     {
-        return osc_route_admin_url($lesson->type === Lesson::QUIZ ? Screens::QUIZ : Screens::LESSON, array('lesson' => $lesson->id));
+        return self::editorUrl($lesson->type, $lesson->id);
+    }
+
+    private static function editorUrl(string $type, int $lessonId): string
+    {
+        return osc_route_admin_url($type === Lesson::QUIZ ? Screens::QUIZ : Screens::LESSON, array('lesson' => $lessonId));
     }
 
     /** The course product's title, for the editors' rail and back link. */

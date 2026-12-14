@@ -15,9 +15,16 @@
 require_once __DIR__ . '/boot.php';
 
 [, $database, $adminId, $route, $fields, $query, $withToken] = $argv;
+$database = scratchdb_name($database);
 $admin = scratchdb_bootstrap($database);
 $admin->select_db($database);
 lms_env();
+
+if ($route === \mindstellar\lms\Admin\Screens::REVIEW) {
+    require_once __DIR__ . '/teacher-kit.php';
+    lms_load_plugin();
+    lms_teacher_roles();
+}
 
 $reached = false;
 register_shutdown_function(static function () use (&$reached): void {

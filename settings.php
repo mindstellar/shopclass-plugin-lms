@@ -17,11 +17,12 @@
 use mindstellar\lms\Admin\CourseList;
 use mindstellar\lms\Certificates;
 use mindstellar\lms\Plugin;
+use mindstellar\lms\Teacher\TeacherSettings;
 
 return array(
     'title'      => __('LMS', 'lms'),
     'menu'       => '',
-    'intro'      => __('What a certificate says, how often one address may check codes, what a course page shows, and the label of the student menu link.', 'lms'),
+    'intro'      => __('What a certificate says, how often one address may check codes, what a course page shows, the label of the student menu link, and what teachers may do.', 'lms'),
     'groups'     => array(
         array(
             'title'  => __('Certificate', 'lms'),
@@ -90,6 +91,69 @@ return array(
                     'label'   => __('Show how many students a course has', 'lms'),
                     'help'    => __('Counts students who have access now. A course with no student shows no number. The count shows in the course box (Storefront and other themes that print it) and on Campus course pages; Aisle has no course box.', 'lms'),
                     'default' => true,
+                ),
+            ),
+        ),
+        array(
+            'title'  => __('Teachers', 'lms'),
+            'fields' => array(
+                array(
+                    'type'    => 'select',
+                    'name'    => 'teacher_live_edits',
+                    'label'   => __('Changes to a live course', 'lms'),
+                    'options' => array(
+                        'wait' => __('Wait for approval', 'lms'),
+                        'live' => __('Go live at once', 'lms'),
+                    ),
+                    'default' => 'wait',
+                    'help'    => __('New courses always need approval. Changing this setting keeps open drafts private.', 'lms'),
+                ),
+                array(
+                    'type'    => 'text',
+                    'name'    => 'teacher_share_percent',
+                    'label'   => __('Teacher\'s share', 'lms'),
+                    'help'    => __('What a teacher will get from each sale, after discounts and without tax. Teachers see it as their planned share; nothing is paid out yet.', 'lms'),
+                    'suffix'  => '%',
+                    'width'   => 'num',
+                    'attrs'   => array('inputmode' => 'numeric'),
+                    'default'  => (string) TeacherSettings::DEFAULT_SHARE,
+                    'validate' => static fn ($value): ?string => TeacherSettings::shareError((string) $value),
+                ),
+                // Drawn as ticks; the hidden field below keeps the saved list and reads the ticks on save.
+                array(
+                    'type'   => 'custom',
+                    'name'   => 'teacher_category_pick',
+                    'label'  => __('Categories teachers can post in', 'lms'),
+                    'help'   => __('Teachers pick from these when they make a course. None ticked means every category.', 'lms'),
+                    'render' => static function (): void {
+                        $settings = new TeacherSettings();
+                        $ticked   = TeacherSettings::ticked();
+                        $depths   = $settings->depths();
+                        echo '<div class="lms-pick-list" role="group" aria-label="' . osc_esc_html(__('Categories teachers can post in', 'lms')) . '" style="max-block-size:16rem;max-inline-size:24rem;overflow:auto;padding:.5rem .75rem;border:1px solid var(--bs-border-color);border-radius:var(--bs-border-radius);background:var(--bs-body-bg)">';
+                        foreach ($settings->everyCategory() as $id => $name) {
+                            echo '<div class="form-label-checkbox" style="padding-inline-start:' . (1.25 * ($depths[$id] ?? 0)) . 'rem"><label><input type="checkbox" name="teacher_category_pick[]" value="' . (int) $id . '"'
+                                . (in_array($id, $ticked, true) ? ' checked' : '') . '> ' . osc_esc_html($name) . '</label></div>';
+                        }
+                        echo '</div>';
+                    },
+                ),
+                array(
+                    'type'     => 'hidden',
+                    'name'     => 'teacher_category_ids',
+                    'default'  => '',
+                    'collect'  => static fn (): string => TeacherSettings::listFrom(
+                        \Params::getParamArray('teacher_category_pick'),
+                        array_keys((new TeacherSettings())->everyCategory())
+                    ),
+                ),
+                array(
+                    'type'   => 'custom',
+                    'name'   => 'teacher_who',
+                    'label'  => __('Who can teach', 'lms'),
+                    'render' => static function (): void {
+                        $link = '<a href="' . osc_esc_html(osc_admin_base_url(true) . '?page=users&action=settings') . '">' . osc_esc_html(__('Users → Settings → Roles', 'lms')) . '</a>';
+                        echo '<p class="osc-quiet-line">' . sprintf(osc_esc_html(__('Users with the Teacher role. Choose how people get it in %s.', 'lms')), $link) . '</p>';
+                    },
                 ),
             ),
         ),

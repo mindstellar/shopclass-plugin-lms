@@ -7,8 +7,8 @@ Version: 1.0.0-beta2
 Author: Navjot Tomer (Mindstellar)
 Author URI: https://mindstellar.com
 Short Name: lms
-Requires Shopclass: 7.1.0
-Tested up to: 7.1
+Requires Shopclass: 7.2.0
+Tested up to: 7.2
 Requires PHP: 8.2
 Support URI: https://github.com/mindstellar/shopclass-plugin-lms/issues
 Modes: shop
@@ -23,8 +23,13 @@ Modes: shop
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+use mindstellar\boot\CoreServices;
+use mindstellar\listing\ListingInput;
+use mindstellar\listing\event\ListingEnabling;
+use mindstellar\lms\Admin\CourseNotices;
 use mindstellar\lms\Admin\Screens;
 use mindstellar\lms\Api;
+use mindstellar\lms\DraftCover;
 use mindstellar\lms\Files;
 use mindstellar\lms\Front\Actions;
 use mindstellar\lms\Front\ContinueLearning;
@@ -36,6 +41,9 @@ use mindstellar\lms\Privacy;
 use mindstellar\lms\Shop\Cart;
 use mindstellar\lms\Shop\Orders;
 use mindstellar\lms\Shop\Receipt;
+use mindstellar\lms\Teacher\ReviewActions;
+use mindstellar\lms\Teacher\Role;
+use mindstellar\lms\Teacher\Routes as TeacherRoutes;
 
 if (!defined('ABS_PATH')) {
     exit('Direct access is not allowed.');
@@ -55,16 +63,11 @@ spl_autoload_register(static function (string $class): void {
 osc_register_plugin(osc_plugin_path(__FILE__), array(Plugin::class, 'install'));
 osc_add_hook(osc_plugin_path(__FILE__) . '_uninstall', array(Plugin::class, 'uninstall'));
 
-// The plugin needs Shopclass 7.1's key-value store, plugin migrations, settings and admin screens. On an older core it loads and does nothing but say so.
-if (!class_exists('mindstellar\\migration\\MigrationRunner')
-    || !function_exists('osc_kv_increment')
-    || !function_exists('osc_kv_list')
-    || !function_exists('osc_register_settings_page')
-    || !function_exists('osc_admin_plugin_page')
-) {
+// A manual plugin update can arrive before the core update that protects teacher drafts.
+if (!function_exists('osc_register_user_role') || !class_exists(ListingEnabling::class) || !method_exists(ListingInput::class, 'withPrivatePhotos')) {
     osc_add_hook('admin_page_header', static function (): void {
         echo '<div class="flashmessage flashmessage-warning" role="status">'
-            . osc_esc_html(__('LMS needs Shopclass 7.1 or later with shop mode and is switched off. Update Shopclass to use it.', 'lms'))
+            . osc_esc_html(__('LMS needs Shopclass 7.2 or later with shop mode and is switched off. Update Shopclass to use it.', 'lms'))
             . '</div>';
     }, 10);
 
@@ -82,6 +85,11 @@ osc_add_hook('init_admin', array(Plugin::class, 'upgrade'));
 
 osc_add_hook('delete_item', array(Plugin::class, 'onItemDeleted'), 10);
 
+// Course approval runs before the shop enables the product.
+CourseNotices::register();
+osc_add_hook('register_user_roles', array(Role::class, 'register'));
+CoreServices::dispatcher()->listen(ListingEnabling::class, array(Role::class, 'beforeEnable'));
+
 // A user's enrolments go into their personal data export and are removed with the account.
 osc_add_filter('personal_data_export', array(Privacy::class, 'export'));
 osc_add_hook('delete_user', array(Privacy::class, 'erase'));
@@ -91,6 +99,8 @@ foreach (array(
     Screens::COURSE   => 'admin/course.php',
     Screens::LESSON   => 'admin/lesson.php',
     Screens::QUIZ     => 'admin/quiz.php',
+    Screens::REVIEW   => 'admin/review.php',
+    Screens::PREVIEW  => 'admin/preview.php',
     Screens::STUDENTS => 'admin/students.php',
 ) as $lmsRoute => $lmsFile) {
     osc_add_route($lmsRoute, str_replace('-', '/', $lmsRoute), str_replace('-', '/', $lmsRoute), osc_plugin_folder(__FILE__) . $lmsFile);
@@ -112,6 +122,11 @@ CourseBox::register();
 ContinueLearning::register();
 Pages::register();
 Actions::register();
+
+// The teacher pages under teach/ and the menu entries of a teacher.
+TeacherRoutes::register(osc_plugin_folder(__FILE__));
+ReviewActions::register();
+DraftCover::register();
 
 if (!function_exists('lms_course_outline')) {
     /**

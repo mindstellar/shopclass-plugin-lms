@@ -29,6 +29,41 @@ final class DbEnrolmentStore implements EnrolmentStore
     /** The most bytes s_progress (MEDIUMTEXT) holds. */
     public const MAX_PROGRESS = 16777215;
 
+    /**
+     * Read active students once, in pages, even when a review removes several lessons.
+     *
+     * @param list<int> $lessons
+     * @return array<int,int>
+     */
+    public static function finishedCounts(int $itemId, array $lessons): array
+    {
+        $counts = array_fill_keys($lessons, 0);
+        $targets = array_filter(Plugin::lessons()->many($lessons), static fn (Lesson $lesson): bool => $lesson->course === $itemId);
+        if (!$targets) {
+            return $counts;
+        }
+        $after = 0;
+        do {
+            $rows = Db::select(
+                'SELECT pk_i_id, s_progress FROM ' . self::table()
+                . ' WHERE fk_i_item_id = ? AND s_status = ? AND pk_i_id > ? AND s_progress IS NOT NULL ORDER BY pk_i_id LIMIT 100',
+                [$itemId, Enrolment::ACTIVE, $after]
+            );
+            foreach ($rows as $row) {
+                $after = (int) $row['pk_i_id'];
+                $progress = json_decode($row['s_progress'], true);
+                foreach ($targets as $id => $lesson) {
+                    $entry = $progress[$id] ?? [];
+                    if (is_array($entry) && Progress::isDone($lesson, $entry)) {
+                        $counts[$id]++;
+                    }
+                }
+            }
+        } while (count($rows) === 100);
+
+        return $counts;
+    }
+
     public static function table(): string
     {
         return DB_TABLE_PREFIX . self::TABLE;

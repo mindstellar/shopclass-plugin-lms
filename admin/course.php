@@ -14,6 +14,7 @@ use mindstellar\lms\Admin\Screens;
 use mindstellar\lms\Admin\Students;
 use mindstellar\lms\Certificates;
 use mindstellar\lms\Course;
+use mindstellar\lms\CourseReview;
 use mindstellar\lms\Lesson;
 use mindstellar\lms\Plugin;
 use mindstellar\lms\Quiz;
@@ -69,6 +70,29 @@ osc_admin_page_head($title, array(
     array('label' => __('Edit product', 'lms'), 'url' => $productUrl, 'variant' => 'dim'),
 ));
 
+if ($course->pendingChanges()) {
+    $reviewUrl = osc_route_admin_url(Screens::REVIEW, ['course' => $id]);
+    if ($course->waiting()) {
+        osc_admin_empty([
+            'title' => __('This course is waiting for review.', 'lms'),
+            'action' => ['url' => $reviewUrl, 'label' => __('Review', 'lms')],
+        ]);
+    } elseif (CourseReview::real()->abandoned($course)) {
+        osc_admin_callout('warning', __('The owner no longer has the Teacher role. Restore the role or discard the unpublished changes to edit this course.', 'lms'));
+        ?>
+        <form method="post" action="<?php echo osc_esc_html($reviewUrl); ?>">
+            <input type="hidden" name="course" value="<?php echo $id; ?>">
+            <label><input type="checkbox" name="confirm" value="1" required> <?php _e('Permanently discard unpublished changes', 'lms'); ?></label>
+            <button class="btn btn-sm btn-danger" name="lms_do" value="discard"><?php _e('Discard changes', 'lms'); ?></button>
+        </form>
+        <?php
+    } else {
+        osc_admin_callout('info', __('The teacher has unpublished changes. The builder will reopen after approval or discard.', 'lms'));
+    }
+
+    return;
+}
+
 osc_admin_editor_open(array(
     'url'  => $self,
     'id'   => 'lms-builder',
@@ -82,16 +106,17 @@ osc_admin_panel_open(__('Outline', 'lms'), array(
     'id'   => 'sec-outline',
     'hint' => __('Students see lessons in this order. Drag the handles, or focus one and use the arrow keys.', 'lms'),
 ));
+$blank = count(array_filter($entries, static fn (Lesson $l): bool => $l->isEmpty()));
+if ($blank > 0) { ?>
+    <p class="lms-quiet"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> <?php echo osc_esc_html(sprintf(_n('%d lesson or quiz is empty. Students who open it see nothing.', '%d lessons or quizzes are empty. Students who open them see nothing.', $blank, 'lms'), $blank)); ?></p>
+<?php }
 if ($course->sections === array()) { ?>
     <p class="lms-muted lms-quiet"><?php _e('No sections yet. Add a section, then add lessons and quizzes to it.', 'lms'); ?></p>
 <?php } ?>
 <div class="lms-outline" data-sort-root
      data-msg-moved="<?php echo osc_esc_html(__('%1$s moved to position %2$d of %3$d.', 'lms')); ?>"
      data-msg-section="<?php echo osc_esc_html(__('%1$s moved to %2$s, position %3$d of %4$d.', 'lms')); ?>"
-     data-msg-lessons="<?php echo osc_esc_html(__('%d lessons', 'lms')); ?>"
-     data-msg-quizzes="<?php echo osc_esc_html(__('%d quizzes', 'lms')); ?>"
-     data-msg-lesson="<?php echo osc_esc_html(__('%d lesson', 'lms')); ?>"
-     data-msg-quiz="<?php echo osc_esc_html(__('%d quiz', 'lms')); ?>">
+     data-msg-counts="<?php echo osc_esc_html(CourseList::countTexts(count($course->lessonIds()))); ?>">
     <?php foreach ($course->sections as $section) {
         $sid  = (int) $section['id'];
         $name = (string) $section['title']; ?>
@@ -117,6 +142,9 @@ if ($course->sections === array()) { ?>
                         <span class="lms-title" data-title><?php echo $edit === '' ? osc_esc_html($label) : '<a href="' . osc_esc_html($edit) . '">' . osc_esc_html($label) . '</a>'; ?></span>
                         <span class="lms-flags"><?php
                             if ($entry !== null) {
+                                if ($entry->isEmpty()) {
+                                    echo '<span class="lms-flag is-empty"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i>' . osc_esc_html(__('Empty', 'lms')) . '</span>';
+                                }
                                 if ($entry->preview) {
                                     echo '<span class="lms-flag is-preview"><i class="bi bi-eye" aria-hidden="true"></i>' . osc_esc_html(__('Preview', 'lms')) . '</span>';
                                 }

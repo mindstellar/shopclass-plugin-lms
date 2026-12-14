@@ -15,6 +15,9 @@ namespace mindstellar\lms\Admin;
 
 use mindstellar\lms\Course;
 use mindstellar\lms\Courses;
+use mindstellar\lms\CourseReview;
+use mindstellar\lms\Teacher\DbItemStore;
+use mindstellar\user\UserStore;
 use mindstellar\lms\Plugin;
 use mindstellar\lms\Products;
 use mindstellar\lms\Text;
@@ -28,7 +31,7 @@ final class CourseList
 {
     public const PER_PAGE = 20;
 
-    public const TABS = array('all', 'published', 'hidden', 'free');
+    public const TABS = array('all', 'waiting', 'published', 'hidden', 'free');
 
     /** The most products the Add a course list shows. */
     public const PICK = 100;
@@ -79,7 +82,7 @@ final class CourseList
         echo '<link rel="stylesheet" href="' . osc_esc_html(osc_asset_url_versioned($base . 'assets/admin.css')) . '">';
         if ($builder) {
             osc_enqueue_script('sortablejs');
-            osc_register_script('lms-outline', osc_asset_url_versioned($base . 'assets/admin-outline.js'), array('admin-ui-osc', 'sortablejs'));
+            osc_register_script('lms-outline', osc_asset_url_versioned($base . 'assets/outline.js'), array('admin-ui-osc', 'sortablejs'));
             osc_enqueue_script('lms-outline');
         }
     }
@@ -98,8 +101,60 @@ final class CourseList
         return $out;
     }
 
+    /** Include older submissions even when the catalogue exceeds the scan limit. */
+    public static function catalogue(): array
+    {
+        $courses = self::all(Plugin::courses());
+        if (count($courses) < self::SCAN) {
+            return $courses;
+        }
+        return array_merge($courses, self::waiting(array_column($courses, 'itemId')));
+    }
+
+    /** Read only submitted courses, skipping any already listed on the other tabs. */
+    public static function waiting(array $seen = []): array
+    {
+        $store = Plugin::store();
+        $after = null;
+        $keys = [];
+        do {
+            $page = $store->page(CourseReview::GROUP, 100, $after);
+            foreach ($page as $row) {
+                $keys[] = $row['key'];
+            }
+            $after = $page[99]['key'] ?? null;
+        } while ($after !== null);
+
+        $courses = [];
+        foreach ($store->getMany(Course::GROUP, array_values(array_diff($keys, $seen))) as $id => $value) {
+            $course = Course::fromArray((int) $id, $value);
+            if ($course?->waiting()) {
+                $courses[] = $course;
+            }
+        }
+
+        return $courses;
+    }
+
+    /** Read teacher account names in batches. Admin courses keep their free-text byline. */
+    public static function withTeachers(array $courses): array
+    {
+        $facts = self::facts(array_column($courses, 'itemId'));
+        $owned = array_filter($courses, static fn (Course $c): bool => $c->state !== '');
+        $items = (new DbItemStore())->facts(array_column($owned, 'itemId'));
+        $names = UserStore::displayNames(array_column($items, 'owner'));
+        foreach ($items as $id => $item) {
+            if (isset($facts[$id], $names[$item['owner']])) {
+                $facts[$id]['owner'] = $item['owner'];
+                $facts[$id]['teacher'] = $names[$item['owner']];
+            }
+        }
+
+        return $facts;
+    }
+
     /**
-     * The rows for one tab and page, newest product first, and the count of each tab.
+     * Waiting submissions come first by time sent. The other tabs show the newest product first.
      *
      * @param Course[]                                                   $courses
      * @param array<int,array{title:string,price:?int,currency:string,live:bool}> $facts by product id
@@ -110,21 +165,26 @@ final class CourseList
     {
         $tab  = in_array($tab, self::TABS, true) ? $tab : 'all';
         $find = trim($find);
-        usort($courses, static fn (Course $a, Course $b): int => $b->itemId <=> $a->itemId);
+        usort($courses, static fn (Course $a, Course $b): int => $tab === 'waiting'
+            ? $a->submittedAt <=> $b->submittedAt ?: $a->itemId <=> $b->itemId
+            : $b->itemId <=> $a->itemId);
 
-        $counts = array('all' => 0, 'published' => 0, 'hidden' => 0, 'free' => 0);
+        $counts = array('all' => 0, 'waiting' => 0, 'published' => 0, 'hidden' => 0, 'free' => 0);
         $kept   = array();
         foreach ($courses as $course) {
             $fact = $facts[$course->itemId] ?? null;
-            if ($find !== '' && mb_stripos($fact['title'] ?? '', $find) === false && mb_stripos(Text::typed($course->teacher), $find) === false) {
+            if ($find !== '' && mb_stripos($fact['title'] ?? '', $find) === false && mb_stripos(Text::typed($fact['teacher'] ?? $course->teacher), $find) === false) {
                 continue;
             }
             $live = $fact !== null && $fact['live'];
             $counts['all']++;
+            $waiting = $course->waiting();
+            $counts['waiting'] += $waiting ? 1 : 0;
             $counts[$live ? 'published' : 'hidden']++;
             $free = ($fact['price'] ?? null) === 0;
             $counts['free'] += $free ? 1 : 0;
             $in = match ($tab) {
+                'waiting' => $waiting,
                 'published' => $live,
                 'hidden'    => !$live,
                 'free'      => $free,
@@ -148,6 +208,20 @@ final class CourseList
         $out = sprintf(_n('%d lesson', '%d lessons', $lessons, 'lms'), $lessons);
 
         return $quizzes > 0 ? $out . ' · ' . sprintf(_n('%d quiz', '%d quizzes', $quizzes, 'lms'), $quizzes) : $out;
+    }
+
+    /**
+     * The tally texts of 0 to $max lessons and quizzes, as JSON for the builder script, so each count keeps its own plural form.
+     */
+    public static function countTexts(int $max): string
+    {
+        $out = array('lesson' => array(), 'quiz' => array());
+        for ($n = 0; $n <= max(0, $max); $n++) {
+            $out['lesson'][] = sprintf(_n('%d lesson', '%d lessons', $n, 'lms'), $n);
+            $out['quiz'][]   = sprintf(_n('%d quiz', '%d quizzes', $n, 'lms'), $n);
+        }
+
+        return (string) json_encode($out, JSON_UNESCAPED_UNICODE | JSON_HEX_AMP | JSON_HEX_TAG | JSON_HEX_QUOT | JSON_HEX_APOS);
     }
 
     /** Video length to the nearest minute: "12 min" or "1 h 05 min". */

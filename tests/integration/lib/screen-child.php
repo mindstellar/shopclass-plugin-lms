@@ -8,6 +8,7 @@
 require_once __DIR__ . '/boot.php';
 
 [, $database, $adminId, $file, $query] = $argv;
+$database = scratchdb_name($database);
 $admin = scratchdb_bootstrap($database);
 $admin->select_db($database);
 lms_env();
@@ -45,6 +46,12 @@ $_SERVER['REQUEST_METHOD'] = 'GET';
 Params::init();
 if (isset($argv[5])) {
     \mindstellar\lms\Admin\Screens::$retry = array('post' => (array) json_decode($argv[5], true), 'errors' => array('Refused.'));
+}
+
+if (in_array($file, ['course.php', 'review.php'], true)) {
+    require_once __DIR__ . '/teacher-kit.php';
+    lms_load_plugin();
+    lms_teacher_roles();
 }
 
 echo "LMS_SCREEN\n";

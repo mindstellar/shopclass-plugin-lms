@@ -1,9 +1,9 @@
-// Runs the row delete of assets/admin-outline.js against a small stand-in builder. Use: node tests/admin-outline.test.mjs
+// Runs the row delete of assets/outline.js against a small stand-in builder. Use: node tests/admin-outline.test.mjs
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 
-const code = readFileSync(new URL('../assets/admin-outline.js', import.meta.url), 'utf8');
+const code = readFileSync(new URL('../assets/outline.js', import.meta.url), 'utf8');
 
 // One row of the outline with its delete button, and the one dialog every row shares.
 function builder() {
@@ -43,4 +43,5 @@ const other = builder();
 other.click({ closest: () => null });
 assert.equal(other.lesson.value, '', 'a click elsewhere leaves the dialog alone');
 
-console.log('PASS  admin-outline.js row delete');
+console.log('PASS  outline.js row delete');
+

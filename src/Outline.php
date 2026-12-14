@@ -15,6 +15,7 @@ namespace mindstellar\lms;
 
 /**
  * Rebuilds a course's sections from a posted outline. Only lessons the course already holds can be placed.
+ * Everything else the course keeps (state, teacher, points) is copied as it is.
  */
 final class Outline
 {
@@ -70,7 +71,10 @@ final class Outline
             $out[$last]['items'] = array_merge($out[$last]['items'], $left);
         }
 
-        return new Course($course->itemId, $course->certificate, $out);
+        $next           = clone $course;
+        $next->sections = $out;
+
+        return $next;
     }
 
     private static function newId(?Store $store): int

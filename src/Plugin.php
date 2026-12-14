@@ -23,13 +23,13 @@ final class Plugin
     public const PAGE = 'lms';
 
     /** Bump with every new migration file. */
-    public const SCHEMA = 2;
+    public const SCHEMA = 3;
 
     /** The plugin's folder, and its migrations' scope in core's ledger. */
     public const FOLDER = 'lms';
 
     /** The preferences the settings page saves, under the "lms" section. */
-    public const SETTINGS = array('school_name', 'logo', 'signed_by', 'signer_role', 'show_counts', 'check_limit', 'account_menu', 'show_students');
+    public const SETTINGS = array('school_name', 'logo', 'signed_by', 'signer_role', 'show_counts', 'check_limit', 'account_menu', 'show_students', 'teacher_share_percent', 'teacher_category_ids', 'teacher_live_edits');
 
     /** Where tools/seed-demo.php lists the rows it made. */
     public const DEMO_GROUP = 'lms_demo';
@@ -86,10 +86,11 @@ final class Plugin
             DbEnrolmentStore::drop();
             MigrationRunner::forPlugin(self::FOLDER)->forget();
         }
-        foreach (array(Course::GROUP, Lesson::GROUP, KvStore::META, self::DEMO_GROUP) as $group) {
+        DraftCover::uninstall();
+        foreach (array(Course::GROUP, Lesson::GROUP, DraftStore::GROUP, CourseReview::GROUP, KvStore::META, self::DEMO_GROUP) as $group) {
             self::store()->deleteGroup($group);
         }
-        foreach (array_merge(self::SETTINGS, array('schema')) as $name) {
+        foreach (array_merge(self::SETTINGS, array('schema', 'notify_review_courses')) as $name) {
             osc_delete_preference($name, self::PAGE);
         }
         if (function_exists('osc_reset_preferences')) {
@@ -140,7 +141,7 @@ final class Plugin
         if (self::courses()->find((int) $itemId) === null) {
             return;
         }
-        self::courses()->remove((int) $itemId);
+        CourseReview::real()->remove((int) $itemId);
         self::enrolments()->forgetCourse((int) $itemId);
     }
 }

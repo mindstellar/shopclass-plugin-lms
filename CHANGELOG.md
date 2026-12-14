@@ -2,8 +2,25 @@
 
 ## 1.0.0-beta3
 
+### New
+- New courses and their photos stay private until approval. Refused edits stay private until approval or discard.
+- Teachers can edit lessons and quizzes and send courses for approval.
+- Admins can preview submissions, set the final price and return a course with a note.
+- Changes to live courses wait for approval by default. Admins can allow immediate edits.
+- Teachers make their own courses in My account: the Teacher role, Teaching, Courses I teach, course details, and the order of sections, lessons and quizzes.
+- Settings, Teachers: the teacher's share and the categories teachers can post in.
+- A teacher's course description keeps bold, lists and links.
+- The admin course builder marks lessons and quizzes with no content as Empty.
+
 ### Changed
-- A course needs an account at checkout: a guest's cart with a course is refused (Shopclass 7.2 and later).
+- Six old teacher editor messages were retired from the translation catalogue.
+- Needs Shopclass 7.2 or later.
+- Account menu: My courses has an icon, and the teacher entries sit under a Teaching group.
+- A course needs an account at checkout: a guest's cart with a course is refused (Shopclass 7.2 and later). The cart says so before Place order.
+
+### For developers
+- The admin and the teacher pages share one course editor and one lesson editor.
+- `assets/admin-outline.js` is gone; the admin builder loads `assets/outline.js`.
 
 ## 1.0.0-beta2
 

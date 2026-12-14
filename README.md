@@ -9,7 +9,7 @@ Sell courses from a Shopclass shop. A course is a shop product with sections, le
 
 ## Requirements
 
-- Shopclass 7.1.0 or later, in shop mode
+- Shopclass 7.2.0 or later, in shop mode
 - Digital Goods 2.5.0 or later, only for lesson files
 - PHP 8.2 or later
 - No outside accounts. No cron, worker, Redis or shell needed.
@@ -35,6 +35,32 @@ Sell courses from a Shopclass shop. A course is a shop product with sections, le
 - A full refund or a cancelled order takes the course away, unless another paid order of the student has the course. Buying it again brings it back with the first enrol date.
 - A refund of only part of an order does not take the course away. To take it away, refund the whole order.
 - A course is bought once per student, with a quantity of 1. A cart with only courses asks for no delivery address.
+
+## Teachers
+
+A user who holds the **Teacher** role makes and sells their own courses from **My account**. Choose how people get the role in **Users → Settings → Roles**: only the admin gives it, users ask and the admin approves, or open to everyone.
+
+- **Menu:** a teacher sees **Teaching** and **Courses I teach** in My account. **Teaching** shows live courses, students and drafts.
+- **Course details:** title, description (bold, lists and links), category, price, one photo, what students will learn, a "Planned share" line and the Certificate switch. Enter a title, choose a category and add a photo if the shop requires one. Save the course as a **Draft**.
+- Teachers can write lessons, add videos, choose how many days after enrolment a lesson opens, enable previews, and build quizzes. Admins manage downloadable files.
+- To send a course for review, add a title, description, category, price and at least one lesson or quiz. Fill in every lesson and quiz. Enter 0 for a free course.
+- Courses accept one photo. Set the listing photo minimum to zero or one.
+- New courses and their photos stay private until approval. Lesson and quiz links open the read-only outline during review. Withdraw the submission to edit it.
+- Under **Plugins → LMS → Courses → Waiting**, admins can compare changes, preview the course, adjust the price and approve it, or return it with a note.
+- The teacher receives the decision by email. If the teacher loses access, an admin can return the course to drafts. The builder can discard unpublished changes after role removal.
+- **Teacher name:** a new course shows the teacher's account name on the course page. The admin can change it in the builder.
+- **Own courses only:** a teacher reaches only their own courses. Any other course answers "not found". A course the admin gave to a teacher shows as live and cannot be edited by the teacher.
+- **Role taken away:** the teacher keeps the live courses and sees a closed line on the teacher pages.
+
+In **Plugins → LMS → Settings → Teachers**:
+
+- **Changes to a live course** defaults to **Wait for approval**. Students see the published version until an admin approves the draft.
+- **Go live at once** publishes edits immediately. The admin gets an edit notice and can unpublish the course from **Courses**.
+- An open draft stays private when the setting changes. After a refusal the teacher can revise and resubmit the draft or discard it.
+- **Teacher's share:** 0 to 100, default 70. Teachers see it as their planned share. Nothing pays it out yet.
+- **Categories teachers can post in:** none ticked means every category.
+
+Teacher pages work in any theme. Campus styles them; other themes show the plugin's plain look.
 
 ## Students
 
@@ -125,6 +151,18 @@ The plugin prints its own pages and the course box; a theme places and styles th
 Translations: copy `languages/lms.pot` to `languages/<locale>/messages.po`, translate, and compile to `messages.mo`. Rebuild the template with `php tools/make-pot.php`.
 
 Tests: `./tests/run.sh` (unit; needs core and Digital Goods beside the plugin, or `SHOPCLASS_CORE` and `DIGITAL_GOODS`) and `php tests/integration/<file>.php` (needs core's scratch MySQL).
+
+### Teacher pages
+
+- **Role:** `lms_teacher`, registered with `posts_products`. Course posts are made as that role, so core keeps the description's sanitised HTML.
+- Teacher pages use `lms-teach`, `lms-teach-courses`, `lms-teach-course`, `lms-teach-outline`, `lms-teach-lesson` and `lms-teach-quiz`.
+- Teacher forms post to `lms-teach-course-save`, `lms-teach-outline-save`, `lms-teach-content-save` and `lms-teach-review`.
+- **Account menu:** items with the classes `opt_lms_teach` and `opt_lms_teach_courses`, added to `user_menu_filter` for teachers only, in a Teaching group. My courses (`opt_lms`) has an order and icon. The `group`, `order` and `icon` keys need Shopclass 7.2's grouped menu.
+- **Markup:** every teacher page sits in `.lms-t`. Themes can rely on `lms-t-card`, `lms-t-head`, `lms-t-status` (with `lms-t-draft`, `lms-t-live` or `lms-t-off`), `lms-t-tabs`, `lms-t-field`, `lms-t-link` and `lms-t-hint`. Other `lms-t-*` classes are layout details and may change. The plugin ships a plain look in `assets/teach*.css`.
+- LMS stores `teacher_share_percent`, `teacher_category_ids` and `teacher_live_edits` (`wait` or `live`) in section `lms`.
+- New courses use `draft`, `waiting` and `refused`. Published courses use `live`, `changes`, `waiting-edit` and `refused-edit`. The private copy uses `lms_draft`.
+- Decision emails use the language the teacher submitted in. When unavailable, LMS uses the site language.
+- Review kind `lms.course` counts one `lms_review` entry per submission. Its mail preference is `notify_review_courses`.
 
 ### Demo data
 

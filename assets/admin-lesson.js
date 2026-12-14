@@ -81,7 +81,23 @@
             ? (card.getAttribute('data-text-from') || '').replace('%s', video.id).replace('%s', video.host)
             : '';
         frame.textContent = '';
-        if (video) {
+        if (video && card.hasAttribute('data-video-play')) {
+            var button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = card.getAttribute('data-video-play');
+            button.addEventListener('click', function () {
+                var player = document.createElement('iframe');
+                player.title = button.textContent;
+                player.allowFullscreen = true;
+                player.allow = 'autoplay';
+                player.src = video.provider === 'YouTube'
+                    ? 'https://www.youtube-nocookie.com/embed/' + video.id + '?autoplay=1'
+                    : 'https://player.vimeo.com/video/' + video.id + '?dnt=1&autoplay=1';
+                frame.replaceChildren(player);
+                player.focus();
+            });
+            frame.appendChild(button);
+        } else if (video) {
             var play = document.createElement('i');
             play.className = 'bi bi-play-fill';
             play.setAttribute('aria-hidden', 'true');

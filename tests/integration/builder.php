@@ -202,7 +202,7 @@ $drawn = static fn (?array $refused = null): array => (static fn (string $html):
 pin('the lesson editor keeps code in the title and the text', array($tags, 'Write <h1> & &lt;'), $drawn());
 pin('also after an error', array($tags, 'Write <h1> & &lt;'), $drawn(array('title' => $tags, 'body' => $code, 'video' => 'x')));
 $html = lms_admin_screen($database, $boss, 'courses.php', array());
-pin('the Courses list shows the teacher as typed', $tags, lms_browser_value($html, '//*[contains(@class, "lms-course-text")]/small'));
+pin('the Courses list shows the teacher as typed', $tags, lms_browser_value($html, '//*[contains(@class, "lms-course-teacher")]/span'));
 
 harness_section('deleting a row');
 

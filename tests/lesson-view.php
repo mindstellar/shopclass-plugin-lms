@@ -13,6 +13,7 @@ use mindstellar\lms\Decision;
 use mindstellar\lms\Files;
 use mindstellar\lms\Front\PageData;
 use mindstellar\lms\Lesson;
+use mindstellar\lms\LessonSummary;
 use mindstellar\lms\LessonView;
 use mindstellar\lms\Quiz;
 
@@ -111,6 +112,18 @@ pin('a video row says its length, a text row that it is to read', array('5 min',
     PageData::rowMeta(array('type' => 'lesson', 'kind' => 'read', 'seconds' => 0, 'state' => Decision::OPEN)),
 ));
 pin('a locked row adds its day', '5 min · Opens 2 Dec', PageData::rowMeta(array('type' => 'lesson', 'kind' => 'video', 'seconds' => 300, 'state' => Decision::LOCKED, 'date' => '2 Dec')));
+
+harness_section('outline and review summaries');
+$text->seconds = 61;
+$text->drip = 1;
+$text->files = [501, 502];
+$text->preview = true;
+pin('the outline rounds a partial minute like the student view', '2 min read', LessonSummary::of($text));
+pin('the review adds access and file counts', '2 min read · Preview · 2 files · Opens after 1 day', LessonSummary::of($text, true));
+$text->video = ['provider' => 'vimeo', 'id' => '123456'];
+pin('a video has the same duration', 'Video · 2 min', LessonSummary::of($text));
+pin('the outline counts questions like the student view', $said, LessonSummary::of($quizLesson));
+pin('only the review adds the pass mark', $said . ' · Pass at ' . Quiz::passMark($quizLesson->quiz) . '%', LessonSummary::of($quizLesson, true));
 
 harness_section('file sizes');
 pin('the kind line: the ending in capitals, or the size alone', array('XLSX · 14 KB', 'PDF · 820 B', '820 B', '820 B'), array(Files::kind('budget.xlsx', 14 * 1024), Files::kind('a.b.pdf', 820), Files::kind('README', 820), Files::kind('odd.na me', 820)));

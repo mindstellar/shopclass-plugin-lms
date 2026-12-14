@@ -1,0 +1,66 @@
+/* The teacher pages. Colours come from core's variables, then the theme's own, so light and dark follow the theme; Campus overrides these rules. */
+.lms-t { --lms-fg: var(--osc-text, var(--bs-body-color, currentColor)); --lms-muted: var(--osc-text-muted, var(--bs-secondary-color, color-mix(in srgb, currentColor 68%, transparent))); --lms-line: var(--osc-border, var(--bs-border-color, color-mix(in srgb, currentColor 20%, transparent))); --lms-accent: var(--osc-primary, var(--bs-primary, #3b5bdb)); --lms-on-accent: var(--osc-on-primary, #fff); --lms-surface: var(--osc-surface, var(--bs-body-bg, Canvas)); --lms-ok: var(--osc-success, var(--bs-success, #1a7f37)); --lms-warn: var(--osc-warning, var(--bs-warning-text-emphasis, #8a5a00)); color: var(--lms-fg); }
+.lms-t-head { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: center; justify-content: space-between; margin-block-end: 1.25rem; }
+.lms-t-head h1 { margin: 0; }
+.lms-t .lms-btn { display: inline-flex; align-items: center; justify-content: center; padding-block: .55rem; padding-inline: 1rem; border: 0; border-radius: .5rem; background: var(--lms-accent); color: var(--lms-on-accent); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+.lms-t .lms-btn:focus-visible, .lms-t-link:focus-visible, .lms-t-pager a:focus-visible, .lms-t-course h3 a:focus-visible { outline: 2px solid var(--lms-accent); outline-offset: 2px; }
+.lms-t .lms-btn { gap: .4rem; }
+.lms-t .lms-btn-2 { border: 1px solid currentColor; background: transparent; color: var(--lms-fg); }
+.lms-t-ico { flex: none; }
+.lms-t-link { color: var(--lms-accent); font-weight: 600; }
+.lms-t-quiet { margin: 0; color: var(--lms-muted); }
+.lms-t-quiet a { color: var(--lms-accent); font-weight: 600; }
+.lms-t-bar { display: flex; gap: .75rem; align-items: flex-start; margin-block: 0 1.25rem; padding: .85rem 1rem; border-radius: .75rem; background: color-mix(in srgb, var(--lms-ok) 12%, transparent); }
+.lms-t-bar p { margin: 0; }
+.lms-t-bar.ok > .lms-t-ico { color: var(--lms-ok); }
+.lms-t-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: .85rem; margin: 0 0 1.5rem; }
+.lms-t-stat { padding: .9rem 1.1rem; border: 1px solid var(--lms-line); border-radius: .75rem; background: var(--lms-surface); }
+.lms-t-stat dt { color: var(--lms-muted); font-size: .875rem; font-weight: 600; }
+.lms-t-stat dd { margin: .25rem 0 0; font-size: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.lms-t-sec { margin-block-end: 1.5rem; }
+.lms-t-sec > h2 { display: flex; gap: .5rem; align-items: baseline; margin: 0 0 .6rem; font-size: 1.125rem; }
+.lms-t-sec > h2 small { color: var(--lms-muted); font-weight: 600; font-size: .875rem; }
+.lms-t-rows { margin: 0; padding: 0; list-style: none; border: 1px solid var(--lms-line); border-radius: .75rem; background: var(--lms-surface); overflow: hidden; }
+.lms-t-rows > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .25rem 1rem; align-items: center; padding: .85rem 1rem; }
+.lms-t-rows > li + li { border-block-start: 1px solid var(--lms-line); }
+.lms-t-rows b { overflow-wrap: anywhere; }
+.lms-t-sub { grid-column: 1; margin: 0; color: var(--lms-muted); font-size: .875rem; }
+.lms-t-act { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: .5rem; }
+.lms-t-courses { display: grid; gap: .75rem; }
+.lms-t-course { display: grid; grid-template-columns: 9rem minmax(0, 1fr) auto; gap: 1rem; align-items: center; padding: .85rem; border: 1px solid var(--lms-line); border-radius: .75rem; background: var(--lms-surface); }
+.lms-t-course img, .lms-t-none { display: block; inline-size: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: .5rem; background: color-mix(in srgb, var(--lms-line) 40%, transparent); }
+.lms-t-course h3 { margin: 0 0 .35rem; font-size: 1.0625rem; overflow-wrap: anywhere; }
+.lms-t-course h3 a { color: inherit; text-decoration: none; }
+.lms-t-course h3 a:hover { text-decoration: underline; }
+.lms-t-chips { margin-block-end: .35rem; }
+.lms-t-facts { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin: 0; color: var(--lms-muted); font-size: .875rem; font-variant-numeric: tabular-nums; }
+.lms-t-facts b { color: var(--lms-fg); }
+.lms-t-acts { display: flex; gap: .85rem; }
+.lms-t-status { display: inline-flex; align-items: center; gap: .35rem; padding-block: .15rem; padding-inline: .6rem; border-radius: 999px; font-size: .8125rem; font-weight: 700; background: color-mix(in srgb, var(--lms-line) 40%, transparent); color: var(--lms-muted); }
+.lms-t-status::before { content: ""; inline-size: .45rem; block-size: .45rem; border-radius: 50%; background: currentColor; }
+.lms-t-live { background: color-mix(in srgb, var(--lms-ok) 14%, transparent); color: var(--lms-ok); }
+.lms-t-off { background: color-mix(in srgb, var(--lms-warn) 14%, transparent); color: var(--lms-warn); }
+.lms-t-pager { display: flex; gap: 1rem; align-items: center; justify-content: center; margin-block-start: 1.25rem; }
+.lms-t-pager a { color: var(--lms-accent); font-weight: 600; }
+@media (max-width: 40rem) {
+    .lms-t-course { grid-template-columns: 6rem minmax(0, 1fr); }
+    .lms-t-acts { grid-column: 1 / -1; }
+}
+
+/* Review status and notes */
+.lms-t-head h1, .lms-t-crumb, .lms-t-bar, .lms-t-note { overflow-wrap: anywhere; }
+.lms-t-head .lms-t-chips { margin: 0; }
+.lms-t-chips { display: flex; flex-wrap: wrap; gap: .4rem; }
+.lms-t-changes { color: var(--lms-accent); background: color-mix(in srgb, currentColor 12%, transparent); }
+.lms-t-waiting, .lms-t-bar.warn { color: var(--lms-warn); background: color-mix(in srgb, currentColor 12%, transparent); }
+.lms-t-refused, .lms-t-bar.bad { color: var(--lms-err, var(--osc-danger, #b42318)); background: color-mix(in srgb, currentColor 12%, transparent); }
+.lms-t-bar.plain { background: color-mix(in srgb, var(--lms-line) 30%, transparent); }
+.lms-t-bar form { margin: 0; flex: none; }
+.lms-t-bar p { flex: 1; }
+.lms-t-course .lms-t-sub { margin-block-start: .35rem; }
+.lms-t-note { white-space: pre-line; }
+.lms-t .lms-t-danger { color: var(--lms-surface); background: var(--lms-err, var(--osc-danger, #b42318)); }
+@media (max-width: 40rem) {
+    .lms-t-bar { flex-wrap: wrap; }
+    .lms-t-bar form { flex-basis: 100%; }
+}

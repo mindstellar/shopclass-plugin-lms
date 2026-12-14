@@ -19,12 +19,12 @@ use mindstellar\lms\Course;
 use mindstellar\lms\Decision;
 use mindstellar\lms\Enrolment;
 use mindstellar\lms\Lesson;
+use mindstellar\lms\LessonSummary;
 use mindstellar\lms\LessonView;
 use mindstellar\lms\Plugin;
 use mindstellar\lms\Products;
 use mindstellar\lms\Progress;
 use mindstellar\lms\Quiz;
-use mindstellar\lms\Syllabus;
 
 /**
  * What a request for a student page leads to, and the data its view file prints. It asks
@@ -183,7 +183,7 @@ final class PageData
         if ($count < 1) {
             return __('Quiz', 'lms');
         }
-        $text = sprintf(_n('%d question', '%d questions', $count, 'lms'), $count);
+        $text = LessonSummary::questions($count);
 
         return $closed ? sprintf(__('%s · No attempts left', 'lms'), $text) : $text;
     }
@@ -199,9 +199,7 @@ final class PageData
         if ($row['type'] === Lesson::QUIZ) {
             $bits[] = self::questionCount($row['questions'], $row['closed']);
         } elseif ($row['seconds'] > 0) {
-            $length = Syllabus::duration($row['seconds']);
-            /* translators: %s: a length, like 9 min */
-            $bits[] = $row['kind'] === LessonView::READ ? sprintf(__('%s read', 'lms'), $length) : $length;
+            $bits[] = LessonSummary::length($row['seconds'], $row['kind']);
         }
         if ($row['state'] === Decision::LOCKED) {
             $bits[] = sprintf(__('Opens %s', 'lms'), $row['date']);

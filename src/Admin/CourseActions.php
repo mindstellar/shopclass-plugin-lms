@@ -13,21 +13,16 @@ declare(strict_types=1);
 
 namespace mindstellar\lms\Admin;
 
-use mindstellar\lms\Course;
-use mindstellar\lms\Lesson;
-use mindstellar\lms\Outline;
-use mindstellar\lms\Plugin;
-use mindstellar\lms\Text;
+use mindstellar\lms\CourseEditor;
+use mindstellar\lms\Editor;
+use mindstellar\lms\EditResult;
 use Params;
 
 /**
- * The posts of the Courses list and the course builder. Each action returns where to go next and what to say.
+ * The posts of the Courses list and the course builder. Each action runs in CourseEditor and returns where to go next and what to say.
  */
 final class CourseActions
 {
-    /** The actions that carry the builder form, so the outline is saved with them. */
-    private const BUILDER = array('save-outline', 'add-section', 'add-lesson', 'add-quiz');
-
     /** Read the post, run the action, say what happened and go on. An unknown action draws the screen. */
     public static function handle(string $do): void
     {
@@ -58,150 +53,42 @@ final class CourseActions
      */
     public static function run(string $do, array $in): ?array
     {
-        if ($do === 'add-course') {
-            return self::addCourse($in['course']);
-        }
-        if ($do === 'remove-course') {
-            return self::removeCourse($in['course']);
-        }
+        $by     = Editor::admin();
+        $editor = CourseEditor::real();
+        $form   = array('outline' => $in['outline'], 'certificate' => $in['certificate'], 'teacher' => $in['teacher'] ?? null, 'learn' => $in['learn'] ?? null);
+        $result = match ($do) {
+            'add-course'    => $editor->addCourse($by, $in['course']),
+            'remove-course' => $editor->removeCourse($by, $in['course']),
+            default         => $editor->dispatch($by, $in['course'], $do, $in['section'], $form),
+        };
 
-        return in_array($do, self::BUILDER, true) ? self::build($do, $in) : null;
-    }
-
-    private static function addCourse(int $itemId): array
-    {
-        if (CourseList::product($itemId) === null) {
-            return self::say(false, __('That product does not exist, or it is not a product of this shop.', 'lms'), Screens::COURSES);
-        }
-        $courses = Plugin::courses();
-        $known   = $courses->find($itemId) !== null;
-        $courses->create($itemId);
-
-        return self::say(true, $known ? __('That product is a course already.', 'lms') : __('The course is added. Build its outline.', 'lms'), Screens::COURSE, $itemId);
-    }
-
-    private static function removeCourse(int $itemId): array
-    {
-        if (Plugin::courses()->find($itemId) === null) {
-            return self::say(false, __('That course does not exist.', 'lms'), Screens::COURSES);
-        }
-        Plugin::courses()->remove($itemId);
-        Plugin::enrolments()->resetCourse($itemId);
-
-        return self::say(true, __('The course and its lessons are removed. The product stays, and its students keep access with their progress and certificates cleared.', 'lms'), Screens::COURSES);
+        return $result === null ? null : self::next($do, $result);
     }
 
     /**
-     * A builder action on the course as stored now, with its lock held.
+     * Where the admin goes after a builder action: the editor of a new entry, the builder, or the Courses list.
      *
-     * @param array{course:int,section:int,outline:string,certificate:bool,teacher?:?string,learn?:?string} $in
+     * @return array{ok:bool,message:string,route:string,args:array<string,int>}
      */
-    private static function build(string $do, array $in): array
+    private static function next(string $do, EditResult $result): array
     {
-        return Plugin::courses()->change(
-            $in['course'],
-            static fn (?Course $course): array => self::buildLocked($do, $in, $course),
-            static fn (): array => self::say(false, self::busy(), Screens::COURSE, $in['course'])
-        );
-    }
-
-    /**
-     * @param array{course:int,section:int,outline:string,certificate:bool,teacher?:?string,learn?:?string} $in
-     */
-    private static function buildLocked(string $do, array $in, ?Course $course): array
-    {
-        $courses = Plugin::courses();
-        if ($course === null) {
-            return self::say(false, __('That course does not exist.', 'lms'), Screens::COURSES);
-        }
-        $id = $course->itemId;
-        if ($in['outline'] !== '') {
-            try {
-                $course = self::withForm($course, $in);
-            } catch (\InvalidArgumentException) {
-                return self::say(false, sprintf(__('The outline could not be read, or it is too long (at most %1$d sections and %2$d lessons and quizzes). Nothing was saved.', 'lms'), Course::MAX_SECTIONS, Course::MAX_ITEMS), Screens::COURSE, $id);
-            }
+        if ($result->ok && $result->lessonId > 0) {
+            $route = $do === 'add-quiz' ? Screens::QUIZ : Screens::LESSON;
+            $args  = array('course' => $result->courseId, 'lesson' => $result->lessonId);
+        } elseif (in_array($result->code, array(EditResult::NOT_FOUND, EditResult::REMOVED, EditResult::REFUSED), true) || $result->courseId < 1) {
+            $route = Screens::COURSES;
+            $args  = array();
+        } else {
+            $route = Screens::COURSE;
+            $args  = array('course' => $result->courseId);
         }
 
-        if ($do === 'add-section') {
-            if (count($course->sections) >= Course::MAX_SECTIONS) {
-                return self::say(false, __('The course has the most sections it can hold.', 'lms'), Screens::COURSE, $id);
-            }
-            $course->sections[] = array('id' => Plugin::store()->nextId(), 'title' => sprintf(__('Section %d', 'lms'), count($course->sections) + 1), 'items' => array());
-            $courses->save($course);
-
-            return self::say(true, __('The section is added.', 'lms'), Screens::COURSE, $id);
-        }
-
-        if ($do !== 'save-outline') {
-            return self::addEntry($do === 'add-quiz' ? Lesson::QUIZ : Lesson::LESSON, $course, $in['section']);
-        }
-        $courses->save($course);
-
-        return self::say(true, __('The outline is saved.', 'lms'), Screens::COURSE, $id);
-    }
-
-    /** Make a lesson or quiz, put it at the end of the section and open its editor. */
-    private static function addEntry(string $type, Course $course, int $sectionId): array
-    {
-        $id    = $course->itemId;
-        $found = null;
-        foreach ($course->sections as $i => $section) {
-            if ($section['id'] === $sectionId) {
-                $found = $i;
-            }
-        }
-        if ($found === null) {
-            return self::say(false, __('That section does not exist. Nothing was added.', 'lms'), Screens::COURSE, $id);
-        }
-        if (count($course->lessonIds()) >= Course::MAX_ITEMS) {
-            return self::say(false, sprintf(__('A course has at most %d lessons and quizzes.', 'lms'), Course::MAX_ITEMS), Screens::COURSE, $id);
-        }
-        $title = $type === Lesson::QUIZ ? __('New quiz', 'lms') : __('New lesson', 'lms');
-        $entry = Plugin::lessons()->create($id, $type, $title);
-        $course->sections[$found]['items'][] = $entry->id;
-        Plugin::courses()->save($course);
-
-        return array(
-            'ok'      => true,
-            'message' => $type === Lesson::QUIZ ? __('The quiz is added. Write its questions.', 'lms') : __('The lesson is added. Write it.', 'lms'),
-            'route'   => $type === Lesson::QUIZ ? Screens::QUIZ : Screens::LESSON,
-            'args'    => array('course' => $id, 'lesson' => $entry->id),
-        );
-    }
-
-    /**
-     * The course with the posted outline, certificate switch, teacher and points applied, not yet saved.
-     *
-     * @param array{course:int,section:int,outline:string,certificate:bool,teacher?:?string,learn?:?string} $in
-     *
-     * @throws \InvalidArgumentException when the outline is not readable or too long
-     */
-    private static function withForm(Course $course, array $in): Course
-    {
-        $posted = json_decode($in['outline'], true);
-        if (!is_array($posted) || !array_is_list($posted)) {
-            throw new \InvalidArgumentException('The outline is not a list.');
-        }
-        $next              = Outline::apply($course, $posted);
-        $next->certificate = $in['certificate'];
-        $teacher           = $in['teacher'] ?? null;
-        $learn             = $in['learn'] ?? null;
-        $next->teacher     = $teacher === null ? $course->teacher : Text::line($teacher, Course::MAX_TEACHER);
-        $next->learn       = $learn === null ? $course->learn : array_map(static fn (string $point): string => Text::line($point, Course::MAX_LEARN_LINE), preg_split('/\R/u', mb_scrub($learn, 'UTF-8')) ?: array());
-
-        return $next;
+        return array('ok' => $result->ok, 'message' => $result->message, 'route' => $route, 'args' => $args);
     }
 
     /** What an admin is told when another save holds the course. */
     public static function busy(): string
     {
-        return __('Another save of this course is running. Try again in a moment.', 'lms');
-    }
-
-    /** @return array{ok:bool,message:string,route:string,args:array<string,int>} */
-    private static function say(bool $ok, string $message, string $route, int $course = 0): array
-    {
-        return array('ok' => $ok, 'message' => $message, 'route' => $route, 'args' => $course > 0 ? array('course' => $course) : array());
+        return CourseEditor::busy();
     }
 }

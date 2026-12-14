@@ -285,7 +285,7 @@ $courses = array($mk(10), $mk(11), $mk(12));
 $facts   = CourseList::facts(array(10, 11, 12));
 $v       = CourseList::view($courses, $facts, 'all', '', 1);
 pin('every course is listed, newest product first', array(12, 11, 10), array_map(static fn ($r) => $r['course']->itemId, $v['rows']));
-pin('the tab counts', array('all' => 3, 'published' => 2, 'hidden' => 1, 'free' => 1), $v['counts']);
+pin('the tab counts', array('all' => 3, 'waiting' => 0, 'published' => 2, 'hidden' => 1, 'free' => 1), $v['counts']);
 pin('Hidden shows the hidden product', array(12), array_map(static fn ($r) => $r['course']->itemId, CourseList::view($courses, $facts, 'hidden', '', 1)['rows']));
 pin('Free shows the course whose product price is 0', array(10), array_map(static fn ($r) => $r['course']->itemId, CourseList::view($courses, $facts, 'free', '', 1)['rows']));
 pin('an unknown tab is All', 3, CourseList::view($courses, $facts, 'zzz', '', 1)['total']);
@@ -298,5 +298,20 @@ pin('paging: page 2 of 2 holds the last course', array(10, 2, 2), array($p['rows
 pin('a page past the end is the last page', 2, CourseList::view($courses, $facts, 'all', '', 9, 2)['page']);
 $gone = CourseList::view(array($mk(55)), $facts, 'all', '', 1);
 pin('a course whose product is gone counts as hidden', array(1, null), array($gone['counts']['hidden'], $gone['rows'][0]['fact']));
+
+harness_section('the review queue');
+$store = fresh();
+for ($id = 1000; $id < 1300; $id++) {
+    $course = new Course($id, state: Course::WAITING, submittedAt: '2026-11-15 12:00:00');
+    Plugin::courses()->save($course);
+    if ($id <= 1100) {
+        $store->set('lms_review', (string) $id, ['at' => $course->submittedAt, 'teacher' => 7, 'what' => 'new']);
+    }
+}
+$store->reads = ['get' => 0, 'getMany' => 0];
+$queued = CourseList::waiting();
+pin('only queued courses across two pages', range(1000, 1100), array_column($queued, 'itemId'));
+pin('the queue never reads the whole catalogue', 101, $store->reads['get']);
+pin('course records are batched', 1, $store->reads['getMany']);
 
 exit(harness_result());

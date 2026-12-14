@@ -1,4 +1,4 @@
-// LMS course builder: drag or keyboard reorder of sections and lessons, and the outline field the form posts.
+// LMS course builder, shared by the admin and the teacher pages: reorder of sections and lessons by drag (when the admin sortable exists), keyboard or up/down buttons, and the outline field the form posts.
 (function () {
     'use strict';
 
@@ -21,13 +21,16 @@
 
     function say(text) { if (status) { status.textContent = text; } }
 
+    var counts = {};
+    try { counts = JSON.parse(root.dataset.msgCounts || '{}'); } catch (e) { counts = {}; }
+    function counted(kind, n) { return (counts[kind] && counts[kind][n]) || String(n); }
+
     function tally(section) {
         var items = itemsOf(section);
         var quizzes = items.filter(function (li) { return li.hasAttribute('data-quiz'); }).length;
         var lessons = items.length - quizzes;
-        var d = root.dataset;
-        var text = fmt(lessons === 1 ? d.msgLesson : d.msgLessons, [lessons]);
-        if (quizzes > 0) { text += ' · ' + fmt(quizzes === 1 ? d.msgQuiz : d.msgQuizzes, [quizzes]); }
+        var text = counted('lesson', lessons);
+        if (quizzes > 0) { text += ' · ' + counted('quiz', quizzes); }
         return text;
     }
 
@@ -123,7 +126,28 @@
         dialog.querySelector('.osc-dialog-text').textContent = fmt(dialog.dataset.msg, [titleOf(item)]);
     }
 
+    function confirmed(target) {
+        var guarded = target.closest('[data-confirm]');
+        return !guarded || typeof window.confirm !== 'function' || window.confirm(guarded.getAttribute('data-confirm'));
+    }
+
     root.addEventListener('click', function (e) {
+        var mover = e.target.closest('[data-move]');
+        if (mover) {
+            e.preventDefault();
+            moveItem(mover, mover.getAttribute('data-move') === 'up' ? -1 : 1);
+            return;
+        }
+        var sectionMover = e.target.closest('[data-move-section]');
+        if (sectionMover) {
+            e.preventDefault();
+            moveSection(sectionMover, sectionMover.getAttribute('data-move-section') === 'up' ? -1 : 1);
+            return;
+        }
+        if (!confirmed(e.target)) {
+            e.preventDefault();
+            return;
+        }
         var opener = e.target.closest('[data-entry-delete]');
         if (opener) {
             aimDelete(opener);
@@ -156,5 +180,14 @@
         });
     }
 
-    if (form) { form.addEventListener('submit', refresh); }
+    // Enter in the title of a new lesson or quiz adds a lesson, as the first button beside it does.
+    if (form) {
+        form.addEventListener('keydown', function (e) {
+            if (e.key !== 'Enter' || !e.target.matches('[data-new-title]')) { return; }
+            e.preventDefault();
+            var add = e.target.closest('[data-sort-section]').querySelector('[data-add-entry]');
+            if (add) { add.click(); }
+        });
+        form.addEventListener('submit', refresh);
+    }
 })();

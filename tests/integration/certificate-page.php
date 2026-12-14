@@ -35,6 +35,7 @@ use mindstellar\lms\Plugin;
 /** One request in this process: the result goes out as an LMS_RESULT line, however it ends. */
 if (($argv[1] ?? '') === 'child') {
     [, , $database, $route, $user, $target, $address] = $argv;
+    $database = scratchdb_name($database);
     $admin = scratchdb_bootstrap($database);
     $admin->select_db($database);
     lms_env();

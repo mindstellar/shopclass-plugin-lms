@@ -15,7 +15,6 @@ use mindstellar\lms\Admin\Screens;
 use mindstellar\lms\Front\Routes;
 use mindstellar\lms\Lesson;
 use mindstellar\lms\Quiz;
-use mindstellar\lms\Text;
 
 if (!defined('ABS_PATH')) {
     exit('Direct access is not allowed.');
@@ -37,59 +36,10 @@ if ($found === null) {
 }
 [$lesson, $course] = $found;
 $outline = osc_route_admin_url(Screens::COURSE, array('course' => $course->itemId));
-$stored  = $lesson->quiz ?? Quiz::blank();
 $retry   = Screens::$retry['post'] ?? null;
-$value   = $retry !== null ? LessonForm::shown($retry) : array(
-    'title'    => $lesson->title,
-    'intro'    => (string) ($stored['intro'] ?? ''),
-    'pass'     => (string) ($stored['pass'] ?? Quiz::DEFAULT_PASS),
-    'attempts' => (string) ($stored['attempts'] ?? 0),
-    'shuffle'  => !empty($stored['shuffle']) ? '1' : '',
-    'reveal'   => !empty($stored['reveal']) ? '1' : '',
-);
-$v = static fn (string $key): string => (string) ($value[$key] ?? '');
-
-// What the question builder starts from: the refused post, or the stored questions as a person types them.
-$questions = array();
-$posted    = $retry === null ? null : json_decode((string) ($retry['questions'] ?? ''), true);
-$typed     = static fn (mixed $text): string => is_array($posted) ? (is_string($text) ? $text : '') : Text::typed((string) $text);
-foreach (is_array($posted) ? $posted : ($stored['questions'] ?? array()) as $q) {
-    $options = array();
-    foreach (is_array($q['options'] ?? null) ? $q['options'] : array() as $o) {
-        $options[] = array(
-            'id'    => (int) ($o['id'] ?? 0),
-            'text'  => $typed($o['text'] ?? ''),
-            'right' => !empty($o['right']),
-        );
-    }
-    $questions[] = array(
-        'id'      => (int) ($q['id'] ?? 0),
-        'type'    => (string) ($q['type'] ?? Quiz::SINGLE),
-        'text'    => $typed($q['text'] ?? ''),
-        'options' => $options,
-    );
-}
-$labels = array(
-    'question'     => __('Question %d', 'lms'),
-    'questionText' => __('Question', 'lms'),
-    'type'         => __('Answer type', 'lms'),
-    'single'       => __('One right answer', 'lms'),
-    'multi'        => __('Several right answers', 'lms'),
-    'bool'         => __('True or false', 'lms'),
-    'hintSingle'   => __('Tick the right answer', 'lms'),
-    'hintMulti'    => __('Tick every right answer', 'lms'),
-    'right'        => __('Right', 'lms'),
-    'answer'       => __('Answer %d', 'lms'),
-    'removeAnswer' => __('Remove answer %d', 'lms'),
-    'addAnswer'    => __('Add answer', 'lms'),
-    'removeQ'      => __('Remove question', 'lms'),
-    'confirmQ'     => __('Remove this question?', 'lms'),
-    'true'         => __('True', 'lms'),
-    'false'        => __('False', 'lms'),
-    'count'        => __('%d questions', 'lms'),
-    'moved'        => __('Question removed.', 'lms'),
-);
-$config = array('questions' => $questions, 'labels' => $labels, 'maxQuestions' => Quiz::MAX_QUESTIONS, 'maxOptions' => Quiz::MAX_OPTIONS, 'minOptions' => Quiz::MIN_OPTIONS);
+$value   = LessonForm::values($lesson, $retry);
+$v       = static fn (string $key): string => (string) ($value[$key] ?? '');
+$config  = LessonForm::quizConfig($lesson, $retry);
 
 ContentActions::assets('admin-quiz');
 osc_admin_page_head(__('Edit quiz', 'lms'), array(
