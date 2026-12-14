@@ -26,6 +26,9 @@ final class Routes
 
     public const OUTLINE = 'lms-teach-outline';
 
+    /** Students of the teacher's courses; one student opens on the same page. */
+    public const STUDENTS = 'lms-teach-students';
+
     public const LESSON = 'lms-teach-lesson';
     public const QUIZ   = 'lms-teach-quiz';
 
@@ -41,7 +44,7 @@ final class Routes
     public const PROFILE_SAVE = 'lms-teach-profile-save';
 
     /** The routes that draw a page. */
-    public const PAGES = array(self::HOME, self::COURSES, self::COURSE, self::OUTLINE, self::LESSON, self::QUIZ);
+    public const PAGES = array(self::HOME, self::COURSES, self::COURSE, self::OUTLINE, self::LESSON, self::QUIZ, self::STUDENTS);
 
     /** Route values that go into the path; the rest go in the query string. */
     private const PATH_ARGS = array(
@@ -59,6 +62,7 @@ final class Routes
         $end = '(?:\?.*)?$';
         osc_add_route(self::HOME, 'learn/teach/?' . $end, 'learn/teach', $folder . 'views/teach/home.php', true, 'custom', 'custom', __('Teaching', 'lms'));
         osc_add_route(self::COURSES, 'learn/teach/courses/?' . $end, 'learn/teach/courses', $folder . 'views/teach/courses.php', true, 'custom', 'custom', __('Courses I teach', 'lms'));
+        osc_add_route(self::STUDENTS, 'learn/teach/students/?' . $end, 'learn/teach/students', $folder . 'views/teach/students.php', true, 'custom', 'custom', __('Students', 'lms'));
         osc_add_route(self::COURSE, 'learn/teach/course/([0-9]+)/?' . $end, 'learn/teach/course/{id}', $folder . 'views/teach/course.php', true, 'custom', 'custom', __('Course details', 'lms'));
         osc_add_route(self::OUTLINE, 'learn/teach/course/([0-9]+)/outline/?' . $end, 'learn/teach/course/{id}/outline', $folder . 'views/teach/outline.php', true, 'custom', 'custom', __('Lessons and quizzes', 'lms'));
         osc_add_route(self::LESSON, 'learn/teach/lesson/([0-9]+)/?' . $end, 'learn/teach/lesson/{id}', $folder . 'views/teach/content.php', true, 'custom', 'custom', __('Edit lesson', 'lms'));
@@ -125,6 +129,13 @@ final class Routes
             'class' => 'opt_lms_teach_courses',
             'order' => 20,
             'match' => array_map(static fn (string $r): string => 'route:' . $r, array(self::COURSES, self::COURSE, self::OUTLINE, self::LESSON, self::QUIZ)),
+        );
+        $items[] = $group + array(
+            'name'  => __('Students', 'lms'),
+            'url'   => self::url(self::STUDENTS),
+            'class' => 'opt_lms_teach_students',
+            'order' => 30,
+            'match' => array('route:' . self::STUDENTS),
         );
 
         return $items;

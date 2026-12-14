@@ -26,7 +26,7 @@ final class Pages
     /** What the view files print; null on a page that has none. */
     public static ?array $view = null;
 
-    public function __construct(private TeacherPolicy $policy, private CourseRows $rows)
+    public function __construct(private TeacherPolicy $policy, private CourseRows $rows, private ?StudentsPage $students = null)
     {
     }
 
@@ -51,7 +51,8 @@ final class Pages
         }
         FrontPages::noStore();
         $userId = osc_is_web_user_logged_in() ? (int) osc_logged_user_id() : 0;
-        $out    = self::real()->resolve($route, \Params::getParamInt('id'), $userId, \Params::getParamInt('iPage'));
+        $ask    = array('course' => \Params::getParamInt('course'), 'student' => \Params::getParamInt('student'), 'q' => \Params::getParamString('q'));
+        $out    = self::real()->resolve($route, \Params::getParamInt('id'), $userId, \Params::getParamInt('iPage'), $ask);
         if ($out['kind'] === 'redirect') {
             if (($out['flash'] ?? '') !== '') {
                 osc_add_flash_info_message($out['flash']);
@@ -88,12 +89,14 @@ final class Pages
     /**
      * What a request for a teacher page leads to.
      *
+     * @param array{course?:int,student?:int,q?:string} $ask the Students page's course, student and find
+     *
      * @return array{kind:string,to?:string,flash?:string,view?:array<string,mixed>} kind is "show", "redirect" or "not_found"
      */
-    public function resolve(string $route, int $id, int $userId, int $number = 1): array
+    public function resolve(string $route, int $id, int $userId, int $number = 1, array $ask = array()): array
     {
         if ($userId < 1) {
-            $args = in_array($route, array(Routes::HOME, Routes::COURSES), true) ? array() : array('id' => $id);
+            $args = in_array($route, array(Routes::HOME, Routes::COURSES, Routes::STUDENTS), true) ? array() : array('id' => $id);
 
             return array('kind' => 'redirect', 'to' => (string) osc_user_login_url(Routes::url($route, $args)));
         }
@@ -105,9 +108,13 @@ final class Pages
         }
         switch ($route) {
             case Routes::HOME:
-                return array('kind' => 'show', 'view' => (new Home($this->rows))->build($userId));
+                return array('kind' => 'show', 'view' => (new Home($this->rows, $this->students))->build($userId));
             case Routes::COURSES:
                 return array('kind' => 'show', 'view' => $this->list($userId, $number));
+            case Routes::STUDENTS:
+                $view = ($this->students ?? StudentsPage::real())->build($userId, (int) ($ask['course'] ?? 0), (int) ($ask['student'] ?? 0), (string) ($ask['q'] ?? ''), $number);
+
+                return $view === null ? array('kind' => 'not_found') : array('kind' => 'show', 'view' => $view);
             case Routes::LESSON:
             case Routes::QUIZ:
                 return ContentActions::resolve($route, $id, $userId, $this->policy);

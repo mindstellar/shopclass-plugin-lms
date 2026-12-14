@@ -14,6 +14,8 @@ use mindstellar\lms\Plugin;
 use mindstellar\lms\Teacher\CourseRows;
 use mindstellar\lms\Teacher\Pages;
 use mindstellar\lms\Teacher\Routes;
+use mindstellar\lms\Teacher\Students;
+use mindstellar\lms\Teacher\StudentsPage;
 use mindstellar\lms\Teacher\TeacherPolicy;
 
 const TEACHER_A = 7;
@@ -76,7 +78,14 @@ $rows  = new CourseRows(
     static fn (string $date): string => $date === '2026-12-09' ? '9 Dec' : $date,
     static fn (int $micros, string $code): string => $code . ' ' . number_format($micros / 1000000, 2)
 );
-$pages = new Pages($policy, $rows);
+$recentCalls = 0;
+$recent      = array(array('name' => 'Mia <i>K</i>', 'course' => 'Live one', 'item' => 12, 'enrolled' => 1765000000));
+$studentsPage = new StudentsPage(new Students($policy, Plugin::lessons()), static function (int $teacher) use (&$recentCalls, &$recent): array {
+    $recentCalls++;
+
+    return $teacher === TEACHER_A ? $recent : array();
+});
+$pages = new Pages($policy, $rows, $studentsPage);
 
 $login = static fn (string $route, int $id = 0): array => $pages->resolve($route, $id, 0);
 $as    = static fn (int $user, string $route, int $id = 0, int $number = 1): array => $pages->resolve($route, $id, $user, $number);
@@ -84,10 +93,10 @@ $as    = static fn (int $user, string $route, int $id = 0, int $number = 1): arr
 harness_section('the account menu');
 $GLOBALS['lmsUser'] = TEACHER_A;
 $menu = Routes::menu(array(array('name' => 'Dashboard', 'class' => 'opt_dashboard')), $policy);
-pin('a teacher sees both entries after the others', array('opt_dashboard', 'opt_lms_teach', 'opt_lms_teach_courses'), array_column($menu, 'class'));
-pin('both sit in the Teaching group', array(array('teaching', 'Teaching'), array('teaching', 'Teaching')), array_map(static fn (array $e): array => array($e['group'], $e['group_label']), array_slice($menu, 1)));
-pin('and light up on their own pages', array(array('route:lms-teach'), array('route:lms-teach-courses', 'route:lms-teach-course', 'route:lms-teach-outline', 'route:lms-teach-lesson', 'route:lms-teach-quiz')), array_column(array_slice($menu, 1), 'match'));
-pin('and their addresses', array('https://example.test/lms-teach', 'https://example.test/lms-teach-courses'), array_column($menu, 'url'));
+pin('a teacher sees the three entries after the others', array('opt_dashboard', 'opt_lms_teach', 'opt_lms_teach_courses', 'opt_lms_teach_students'), array_column($menu, 'class'));
+pin('all sit in the Teaching group', array_fill(0, 3, array('teaching', 'Teaching')), array_map(static fn (array $e): array => array($e['group'], $e['group_label']), array_slice($menu, 1)));
+pin('and light up on their own pages', array(array('route:lms-teach'), array('route:lms-teach-courses', 'route:lms-teach-course', 'route:lms-teach-outline', 'route:lms-teach-lesson', 'route:lms-teach-quiz'), array('route:lms-teach-students')), array_column(array_slice($menu, 1), 'match'));
+pin('and their addresses', array('https://example.test/lms-teach', 'https://example.test/lms-teach-courses', 'https://example.test/lms-teach-students'), array_column($menu, 'url'));
 $GLOBALS['lmsUser'] = MEMBER;
 pin('a member sees none', 1, count(Routes::menu(array(array('class' => 'opt_dashboard')), $policy)));
 $GLOBALS['lmsUser'] = 0;
@@ -127,11 +136,23 @@ foreach (array(Routes::COURSE, Routes::OUTLINE) as $route) {
 $add(60, 0, '');
 pin('an admin-made course with no owner is 404', 'not_found', $as(TEACHER_A, Routes::COURSE, 60)['kind']);
 
+harness_section('the students page gates');
+$recentCalls = 0;
+$r = $login(Routes::STUDENTS);
+check('signed out goes to sign in', $r['kind'] === 'redirect' && str_contains($r['to'], 'login?return='), json_encode($r));
+pin('a member gets 404', 'not_found', $as(MEMBER, Routes::STUDENTS)['kind']);
+pin('a former teacher with no course gets 404', 'not_found', $as(99, Routes::STUDENTS)['kind']);
+$r = $as(FORMER, Routes::STUDENTS);
+pin('the role taken away shows the closed page', array('show', 'closed'), array($r['kind'], $r['view']['page'] ?? ''));
+pin('and no student is read for any of them', 0, $recentCalls);
+
 harness_section('home numbers');
 $home = $as(TEACHER_B, Routes::HOME)['view'];
 pin('one draft: no live course, no student', array(0, 0, 1, false), array($home['live'], $home['students'], count($home['needs']), $home['first']));
 $home = $as(TEACHER_A, Routes::HOME)['view'];
 pin('two drafts and a live course: 1 live, 3 students, 2 need you', array(1, 3, array(11, 10)), array($home['live'], $home['students'], array_column($home['needs'], 'id')));
+pin('the home lists the newest enrolments with the page of the course', array(1, 'https://example.test/lms-teach-students'), array(count($home['recent']), $home['studentsUrl']));
+pin('and a teacher with no student gets none', array(), $as(TEACHER_B, Routes::HOME)['view']['recent']);
 $teachers[] = 55;
 $home = $as(55, Routes::HOME)['view'];
 pin('a teacher with no course is new and has nothing to do', array(true, 0, 0, array()), array($home['first'], $home['live'], $home['students'], $home['needs']));
@@ -210,5 +231,32 @@ $html = $print($as(FORMER, Routes::COURSES)['view'], 'courses');
 check('the list route closes the same way', str_contains($html, 'no longer have the teacher role'), $html);
 $html = $print($as(55, Routes::COURSES)['view'], 'courses');
 check('a teacher with no course gets the quiet line', str_contains($html, 'You have no courses yet.'), $html);
+$html = $print($as(TEACHER_A, Routes::HOME)['view'], 'home');
+check('the home lists recent enrolments, escaped, with All students', str_contains($html, 'Recent enrolments') && str_contains($html, 'Mia &lt;i&gt;K&lt;/i&gt;') && !str_contains($html, '<i>K</i>') && str_contains($html, 'All students'), $html);
+$html = $print($as(FORMER, Routes::STUDENTS)['view'], 'students');
+check('the students route closes the same way', str_contains($html, 'no longer have the teacher role'), $html);
+
+$studentsView = array(
+    'page' => 'students', 'action' => 'https://example.test/s', 'course' => 12, 'find' => '"><b>x', 'total' => 2, 'from' => 1, 'to' => 2, 'number' => 1, 'last' => 1, 'prev' => '', 'next' => '', 'openId' => 5,
+    'courses' => array(array('id' => 12, 'title' => 'Live <u>one</u>', 'students' => 2, 'selected' => true)),
+    'rows' => array(
+        array('id' => 5, 'name' => 'Ann <b>A</b>', 'initials' => 'A', 'enrolled' => '1 Dec 2026', 'done' => 1, 'total' => 2, 'percent' => 50, 'completed' => false, 'off' => false, 'url' => 'https://example.test/s?student=5'),
+        array('id' => 6, 'name' => 'Kev', 'initials' => 'K', 'enrolled' => '2 Dec 2026', 'done' => 2, 'total' => 2, 'percent' => 100, 'completed' => true, 'off' => true, 'url' => ''),
+    ),
+    'student' => array('name' => 'Ann <b>A</b>', 'initials' => 'A', 'enrolled' => '1 Dec 2026', 'done' => 1, 'total' => 2, 'last' => '3 Dec', 'closeUrl' => 'https://example.test/s?course=12',
+        'sections' => array(array('title' => 'One', 'items' => array(
+            array('title' => 'Hello', 'done' => true, 'note' => '', 'pass' => false),
+            array('title' => 'Quiz', 'done' => false, 'note' => 'Not passed · best 55% · pass mark 70%', 'pass' => false),
+        ))),
+    ),
+);
+$html = $print($studentsView, 'students');
+check('the students page escapes names, titles and the find box', !str_contains($html, '<b>A</b>') && !str_contains($html, '<u>one</u>') && !str_contains($html, '"><b>x') && str_contains($html, 'Ann &lt;b&gt;A&lt;/b&gt;'), $html);
+check('a taken-away seat is greyed, says so and is not a link', str_contains($html, 'is-off') && str_contains($html, 'No longer enrolled') && !str_contains($html, 'student=6'), $html);
+check('the open student shows done marks, the quiz line and a Close link', str_contains($html, 'Not passed · best 55% · pass mark 70%') && str_contains($html, '>Close<') && substr_count($html, 'lms-t-mark done') === 1, $html);
+$html = $print(array('page' => 'students', 'courses' => array(), 'rows' => array(), 'student' => null), 'students');
+check('a teacher with no course gets a quiet line and no form', str_contains($html, 'no students') && !str_contains($html, '<form'), $html);
+$html = $print(array('page' => 'students', 'action' => 'x', 'course' => 12, 'find' => '', 'courses' => $studentsView['courses'], 'rows' => array(), 'student' => null), 'students');
+check('a course with no students gets a quiet line', str_contains($html, 'No students in this course yet.') && !str_contains($html, '<table'), $html);
 
 exit(harness_result());

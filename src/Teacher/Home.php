@@ -23,7 +23,7 @@ final class Home
     /** Replaces the profile the home card reads, in tests. */
     public static ?Profile $profile = null;
 
-    public function __construct(private CourseRows $rows)
+    public function __construct(private CourseRows $rows, private ?StudentsPage $students = null)
     {
     }
 
@@ -51,13 +51,15 @@ final class Home
         $needs = array_values(array_filter($rows, static fn (array $row): bool => in_array($row['state'], array(Course::DRAFT, Course::REFUSED, Course::CHANGES), true)));
 
         return array(
-            'page'     => 'home',
-            'first'    => $rows === array(),
-            'live'     => count(array_filter($rows, static fn (array $row): bool => $row['published'])),
-            'students' => array_sum(array_column($rows, 'students')),
-            'needs'    => $needs,
-            'newUrl'   => Routes::url(Routes::COURSE, array('id' => 0)),
-            'listUrl'  => Routes::url(Routes::COURSES),
+            'page'        => 'home',
+            'first'       => $rows === array(),
+            'live'        => count(array_filter($rows, static fn (array $row): bool => $row['published'])),
+            'students'    => array_sum(array_column($rows, 'students')),
+            'needs'       => $needs,
+            'newUrl'      => Routes::url(Routes::COURSE, array('id' => 0)),
+            'listUrl'     => Routes::url(Routes::COURSES),
+            'recent'      => $rows === array() ? array() : ($this->students ?? StudentsPage::real())->recent($userId),
+            'studentsUrl' => Routes::url(Routes::STUDENTS),
         );
     }
 }

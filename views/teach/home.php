@@ -57,6 +57,20 @@ if (($view['page'] ?? '') !== 'home') {
             </ul>
         <?php } ?>
     </section>
+    <?php if ($view['recent'] !== array()) { ?>
+        <section class="lms-t-sec">
+            <h2><?php echo osc_esc_html(__('Recent enrolments', 'lms')); ?></h2>
+            <ul class="lms-t-rows">
+                <?php foreach ($view['recent'] as $lmsSeat) { ?>
+                    <li>
+                        <b><?php echo osc_esc_html($lmsSeat['name']); ?></b>
+                        <p class="lms-t-sub"><a href="<?php echo osc_esc_html($lmsSeat['url']); ?>"><?php echo osc_esc_html($lmsSeat['course']); ?></a> · <?php echo osc_esc_html($lmsSeat['enrolled']); ?></p>
+                    </li>
+                <?php } ?>
+            </ul>
+            <p><a class="lms-t-link" href="<?php echo osc_esc_html($view['studentsUrl']); ?>"><?php echo osc_esc_html(__('All students', 'lms')); ?></a></p>
+        </section>
+    <?php } ?>
     <?php $lmsCard = Home::profileCard((int) osc_logged_user_id()); ?>
     <section class="lms-t-sec lms-t-profile">
         <h2><?php echo osc_esc_html(__('Your teacher page', 'lms')); ?></h2>

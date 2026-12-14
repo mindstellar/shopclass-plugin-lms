@@ -130,7 +130,7 @@ if ($method === 'MENU') {
     }
 } else {
     Pages::prepare();
-    $file = array('lms-teach' => 'home', 'lms-teach-courses' => 'courses', 'lms-teach-course' => 'course', 'lms-teach-outline' => 'outline', 'lms-teach-lesson' => 'content', 'lms-teach-quiz' => 'content')[$route] ?? '';
+    $file = array('lms-teach' => 'home', 'lms-teach-courses' => 'courses', 'lms-teach-course' => 'course', 'lms-teach-outline' => 'outline', 'lms-teach-lesson' => 'content', 'lms-teach-quiz' => 'content', 'lms-teach-students' => 'students')[$route] ?? '';
     // A page whose view is not written yet still draws the closed line, which every teacher view includes.
     $file = is_file(dirname(__DIR__, 3) . '/views/teach/' . $file . '.php') ? $file : ((Pages::$view['page'] ?? '') === 'closed' ? 'closed' : '');
     if (Pages::$view !== null && $file !== '') {
