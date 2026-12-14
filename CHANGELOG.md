@@ -3,6 +3,12 @@
 ## 1.0.0-beta3
 
 ### New
+- Teachers add and remove lesson files (needs Digital Goods 2.6.0). Files added to a change that waits for approval stay private until it is approved.
+- Teachers get a Students page: their own students' names and progress, and one student's lessons and quiz scores. No contact details.
+- Each teacher has a public page at `learn/teacher/{username}`: photo, headline, About and live courses. The headline is set on Teaching.
+- Course boxes and cards link a teacher's name to their page.
+- Read-only teacher API routes under `ext/lms/teach`, with the `ext:lms:teach` scope.
+- The data export has a teacher's headline and courses. Deleting the user removes the headline.
 - New courses and their photos stay private until approval. Refused edits stay private until approval or discard.
 - Teachers can edit lessons and quizzes and send courses for approval.
 - Admins can preview submissions, set the final price and return a course with a note.
@@ -20,6 +26,7 @@
 
 ### For developers
 - The admin and the teacher pages share one course editor and one lesson editor.
+- `ext.lms.course` gains `teacher_url`, `teacher_headline` and `teacher_about` for a teacher's course.
 - `assets/admin-outline.js` is gone; the admin builder loads `assets/outline.js`.
 
 ## 1.0.0-beta2

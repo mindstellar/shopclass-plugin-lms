@@ -40,15 +40,19 @@ Sell courses from a Shopclass shop. A course is a shop product with sections, le
 
 A user who holds the **Teacher** role makes and sells their own courses from **My account**. Choose how people get the role in **Users → Settings → Roles**: only the admin gives it, users ask and the admin approves, or open to everyone.
 
-- **Menu:** a teacher sees **Teaching** and **Courses I teach** in My account. **Teaching** shows live courses, students and drafts.
+- **Menu:** a teacher sees **Teaching**, **Courses I teach** and **Students** in My account. **Teaching** shows live courses, students, drafts and recent enrolments.
 - **Course details:** title, description (bold, lists and links), category, price, one photo, what students will learn, a "Planned share" line and the Certificate switch. Enter a title, choose a category and add a photo if the shop requires one. Save the course as a **Draft**.
-- Teachers can write lessons, add videos, choose how many days after enrolment a lesson opens, enable previews, and build quizzes. Admins manage downloadable files.
+- Teachers can write lessons, add videos, choose how many days after enrolment a lesson opens, enable previews, and build quizzes.
+- **Lesson files:** teachers add and remove files on the lesson form, through Digital Goods 2.6.0 or later with its file types, size and count limits. A file added while a change waits for approval stays private until it is approved. A file taken off its last lesson is deleted.
 - To send a course for review, add a title, description, category, price and at least one lesson or quiz. Fill in every lesson and quiz. Enter 0 for a free course.
 - Courses accept one photo. Set the listing photo minimum to zero or one.
 - New courses and their photos stay private until approval. Lesson and quiz links open the read-only outline during review. Withdraw the submission to edit it.
 - Under **Plugins → LMS → Courses → Waiting**, admins can compare changes, preview the course, adjust the price and approve it, or return it with a note.
 - The teacher receives the decision by email. If the teacher loses access, an admin can return the course to drafts. The builder can discard unpublished changes after role removal.
-- **Teacher name:** a new course shows the teacher's account name on the course page. The admin can change it in the builder.
+- **Teacher name:** a teacher's course shows their account name, linked to their teacher page. Admin courses keep the name typed in the builder.
+- **Students:** the teacher's own students only: name, enrolled date, progress and completed date. Find by name, and open a student for their lessons and best quiz scores. Teachers never see e-mail, phone, address or orders.
+- **Teacher page:** `learn/teacher/{username}` shows the photo, name, headline, About text and live courses. The headline is set on **Teaching**; the photo and About come from the profile. The page shows while the user holds the role or owns a live teacher course; else it answers "not found".
+- **Privacy:** the user's data export has the headline and the teacher's courses. Deleting the user removes the headline.
 - **Own courses only:** a teacher reaches only their own courses. Any other course answers "not found". A course the admin gave to a teacher shows as live and cannot be edited by the teacher.
 - **Role taken away:** the teacher keeps the live courses and sees a closed line on the teacher pages.
 
@@ -125,7 +129,18 @@ Four routes under `/api/v1/ext/lms/` give a signed-in user their own courses. Th
 - The answer to the mark that completes a course has `certificate_url`.
 - No answer may be cached: all carry `Cache-Control: private, no-store`.
 
-Listings also carry `ext.lms.course`: whether the product is a course, its lesson and quiz counts, `certificate`, `teacher`, `learn`, `preview_url` (the first preview lesson), `files` (how many a student can download), `students` (when the setting is on and there is one or more), and for an enrolled caller the progress and `certificate_url`.
+Three read-only routes give a teacher their own courses and students. They need the `ext:lms:teach` scope on the teacher's personal key or token.
+
+| Route | What |
+|---|---|
+| `GET ext/lms/teach/courses` | The teacher's courses: id, title, state, published, students, `edited_at`. |
+| `GET ext/lms/teach/courses/{id}/students?q=&page=` | Students of one course, 20 a page, with `meta` (`page`, `per_page`, `total`). `q` finds by name. |
+| `GET ext/lms/teach/students/{id}` | One student by enrolment id: the outline with done marks and best quiz scores. |
+
+- A course or student that is not the teacher's, a user who is not a teacher and a teacher whose role was taken away all get `404` `not_found`.
+- No answer holds a student's e-mail, phone, address or order.
+
+Listings also carry `ext.lms.course`: whether the product is a course, its lesson and quiz counts, `certificate`, `teacher` (for a teacher's course also `teacher_url`, `teacher_headline` and `teacher_about`), `learn`, `preview_url` (the first preview lesson), `files` (how many a student can download), `students` (when the setting is on and there is one or more), and for an enrolled caller the progress and `certificate_url`.
 
 ## Themes
 
@@ -155,12 +170,14 @@ Tests: `./tests/run.sh` (unit; needs core and Digital Goods beside the plugin, o
 ### Teacher pages
 
 - **Role:** `lms_teacher`, registered with `posts_products`. Course posts are made as that role, so core keeps the description's sanitised HTML.
-- Teacher pages use `lms-teach`, `lms-teach-courses`, `lms-teach-course`, `lms-teach-outline`, `lms-teach-lesson` and `lms-teach-quiz`.
-- Teacher forms post to `lms-teach-course-save`, `lms-teach-outline-save`, `lms-teach-content-save` and `lms-teach-review`.
-- **Account menu:** items with the classes `opt_lms_teach` and `opt_lms_teach_courses`, added to `user_menu_filter` for teachers only, in a Teaching group. My courses (`opt_lms`) has an order and icon. The `group`, `order` and `icon` keys need Shopclass 7.2's grouped menu.
+- Teacher pages use `lms-teach`, `lms-teach-courses`, `lms-teach-course`, `lms-teach-outline`, `lms-teach-lesson`, `lms-teach-quiz` and `lms-teach-students`. The public teacher page is `lms-teacher-page`.
+- Teacher forms post to `lms-teach-course-save`, `lms-teach-outline-save`, `lms-teach-content-save`, `lms-teach-review` and `lms-teach-profile-save`.
+- **Account menu:** items with the classes `opt_lms_teach`, `opt_lms_teach_courses` and `opt_lms_teach_students`, added to `user_menu_filter` for teachers only, in a Teaching group. My courses (`opt_lms`) has an order and icon. The `group`, `order` and `icon` keys need Shopclass 7.2's grouped menu.
 - **Markup:** every teacher page sits in `.lms-t`. Themes can rely on `lms-t-card`, `lms-t-head`, `lms-t-status` (with `lms-t-draft`, `lms-t-live` or `lms-t-off`), `lms-t-tabs`, `lms-t-field`, `lms-t-link` and `lms-t-hint`. Other `lms-t-*` classes are layout details and may change. The plugin ships a plain look in `assets/teach*.css`.
+- **Teacher page markup:** sits in `.lms-tp`, with `lms-tp-head`, `lms-tp-photo`, `lms-tp-headline`, `lms-tp-about`, `lms-tp-counts`, `lms-tp-courses` and `lms-tp-card`. The plugin's plain look is `assets/teacher.css`.
 - LMS stores `teacher_share_percent`, `teacher_category_ids` and `teacher_live_edits` (`wait` or `live`) in section `lms`.
-- New courses use `draft`, `waiting` and `refused`. Published courses use `live`, `changes`, `waiting-edit` and `refused-edit`. The private copy uses `lms_draft`.
+- New courses use `draft`, `waiting` and `refused`. Published courses use `live`, `changes`, `waiting-edit` and `refused-edit`. The private copy uses `lms_draft`; key `f<productId>` there holds the files added and removed in a waiting change.
+- Headlines are in the `lms_teacher` group of `t_key_value`, keyed by user id.
 - Decision emails use the language the teacher submitted in. When unavailable, LMS uses the site language.
 - Review kind `lms.course` counts one `lms_review` entry per submission. Its mail preference is `notify_review_courses`.
 
