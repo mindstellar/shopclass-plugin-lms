@@ -21,6 +21,7 @@ if (getenv('LMS_NO_DG') !== '1') {
     require_once ABS_PATH . 'oc-includes/osclass/helpers/hDatabase.php';
     define('DG_PRIVATE_PATH', (string) getenv('LMS_DG_ROOT'));
     // The test's files were not sent by PHP, so the upload check accepts any file that is there.
+    define('DG_TESTING', true);
     \mindstellar\digitalgoods\Uploads::$uploadedCheck = static fn (string $path): bool => is_file($path);
 }
 if (is_string($posted = getenv('LMS_FILES')) && $posted !== '') {

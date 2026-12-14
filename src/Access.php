@@ -100,7 +100,7 @@ final class Access
     }
 
     /**
-     * The course owner gets every file. An active student of a live course gets a file that is not waiting for review:
+     * The course owner gets every file, with or without the Teacher role, as Digital Goods lets any seller. An active student of a live course gets a file that is not waiting for review:
      * one ticked on lessons opens once one of them is open for the student; one ticked on none is open at once.
      */
     public function download(int $userId, int $itemId, ?int $fileId, ?int $now = null): bool

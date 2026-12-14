@@ -125,8 +125,8 @@ final class Files
     }
 
     /**
-     * Store uploaded files on a course's product, one by one, so each refusal names its file.
-     * The caller has checked who may; Digital Goods checks the bytes, the billing and the count.
+     * Store uploaded files on a course's product. The caller has checked who may; Digital Goods checks the
+     * bytes, the size, the type, the billing and the count, and names each file it refuses.
      *
      * @param array<string,mixed> $files a $_FILES entry of a multiple input
      *
@@ -138,43 +138,13 @@ final class Files
         if ($itemId < 1 || !self::canUpload() || !is_array($files['error'] ?? null)) {
             return $out;
         }
-        $limits = self::limits();
-        foreach ($files['error'] as $i => $error) {
-            $error = (int) $error;
-            if ($error === UPLOAD_ERR_NO_FILE) {
+        foreach ((array) ((self::DG_UPLOADS)::attach($itemId, $files)['files'] ?? array()) as $file) {
+            if ($file['problem'] !== null) {
+                $out['problems'][] = $file['name'] . ': ' . $file['problem'];
                 continue;
             }
-            $raw  = is_string($files['name'][$i] ?? null) ? $files['name'][$i] : '';
-            $name = (string) (self::DG_UPLOADS)::safeLabel($raw);
-            $size = (int) ($files['size'][$i] ?? 0);
-            $ext  = strtolower((string) pathinfo($name, PATHINFO_EXTENSION));
-            if (in_array($error, array(UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE), true) || ($error === UPLOAD_ERR_OK && $size > $limits['bytes'])) {
-                $out['problems'][] = $size > 0
-                    ? sprintf(__('%1$s is %2$s. The limit is %3$s.', 'lms'), $name, self::size($size), self::size($limits['bytes']))
-                    : sprintf(__('%1$s is too big. The limit is %2$s.', 'lms'), $name, self::size($limits['bytes']));
-                continue;
-            }
-            if ($error !== UPLOAD_ERR_OK) {
-                $out['problems'][] = sprintf(__('%s did not upload. Try again.', 'lms'), $name);
-                continue;
-            }
-            if (!in_array($ext, $limits['types'], true)) {
-                $out['problems'][] = sprintf(__('%s: this file type is not allowed.', 'lms'), $name);
-                continue;
-            }
-            $one    = array('name' => array($raw), 'type' => array(''), 'tmp_name' => array((string) ($files['tmp_name'][$i] ?? '')), 'error' => array($error), 'size' => array($size));
-            $result = (self::DG_UPLOADS)::attach($itemId, $one);
-            foreach ($result['added'] as $id) {
-                $out['added'][] = (int) $id;
-            }
-            foreach ($result['problems'] as $problem) {
-                $out['problems'][] = sprintf(__('%1$s: %2$s', 'lms'), $name, $problem);
-            }
-        }
-        foreach ($out['added'] === array() ? array() : (self::DG_FILES)::forItem($itemId) as $row) {
-            if (in_array((int) $row['pk_i_id'], $out['added'], true)) {
-                $out['keys'][] = (string) $row['s_key'];
-            }
+            $out['added'][] = (int) $file['id'];
+            $out['keys'][]  = (string) $file['key'];
         }
 
         return $out;

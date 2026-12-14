@@ -6,3 +6,4 @@ tests
 tools
 *.zip
 assets/screenshot-*
+runs

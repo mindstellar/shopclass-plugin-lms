@@ -67,6 +67,7 @@ foreach (array('allowed_ext' => 'pdf,txt', 'max_mb' => '1', 'max_files' => '10',
 }
 osc_reset_preferences();
 scratchdb_forget_cache();
+define('DG_TESTING', true);
 Uploads::$uploadedCheck = static fn (string $path): bool => is_file($path);
 if (!Files::canUpload()) {
     echo "FAIL  Digital Goods has no Uploads::attach() (needs 2.6.0)\n";
@@ -109,15 +110,19 @@ $fresh = static function (): void {
 $rows   = static fn (int $item): array => array_column(DgFiles::forItem($item), null, 'pk_i_id');
 $keyOf  = static fn (int $item, int $file): string => (string) ($rows($item)[$file]['s_key'] ?? '');
 $bytes  = static fn (string $key): bool => $key !== '' && is_file($dgRoot . $key);
-// What Digital Goods answers for the user and the file, through the LMS filter; Files::allow() alone must agree.
-$gets = static function (int $user, int $item, int $file) use ($rows): bool {
+// What Digital Goods answers for the user and the file, through the LMS filter. Each time Files::allow() alone disagrees is noted.
+$disagree = array();
+$gets = static function (int $user, int $item, int $file) use ($rows, &$disagree): bool {
     $row = $rows($item)[$file] ?? null;
     if ($row === null) {
         return false;
     }
     $dg = DgAccess::answer($item, $user, null, $row);
+    if ($dg !== Files::allow(false, $item, $user, $row)) {
+        $disagree[] = $user . '/' . $file;
+    }
 
-    return $dg === Files::allow(false, $item, $user, $row) ? $dg : !$dg;
+    return $dg;
 };
 $mode = static function (string $mode): void {
     osc_set_preference('teacher_live_edits', $mode, Plugin::PAGE);
@@ -228,7 +233,7 @@ pin('the other lesson still opens it for the student', true, $gets($student, $b,
 harness_section('refused files');
 $before = array_keys($rows($b));
 $r      = $save($b1, $posted($big, $exe));
-pin('the lesson saves, each file says why', array(true, array('street-walk.pdf is 1.2 MB. The limit is 1 MB.', 'flashcards.exe: this file type is not allowed.')), array($r->ok, $r->errors));
+pin('the lesson saves, each file says why', array(true, array('street-walk.pdf: Files must be 1 MB or smaller.', 'flashcards.exe: Only these file types are accepted: pdf, txt')), array($r->ok, $r->errors));
 pin('no row is added', $before, array_keys($rows($b)));
 $r = $save($b1, $posted($one), 0, Editor::teacher($rival));
 pin('another teacher: not found, no row', array('not_found', $before), array($r->code, array_keys($rows($b))));
@@ -283,8 +288,8 @@ $fresh();
 $after = array_keys($rows($b));
 pin('the owner posts three: one is added', count($before) + 1, count($after));
 $shown = $route($teacher, Routes::LESSON, (string) $b1, kept: (array) $r['kept']);
-check('the page says which were not added', str_contains($shown['body'], '2 files were not added') && str_contains($shown['body'], 'street-walk.pdf is 1.2 MB. The limit is 1 MB.')
-    && str_contains($shown['body'], 'flashcards.exe: this file type is not allowed.'), json_encode($r['kept']));
+check('the page says which were not added', str_contains($shown['body'], '2 files were not added') && str_contains($shown['body'], 'street-walk.pdf: Files must be 1 MB or smaller.')
+    && str_contains($shown['body'], 'flashcards.exe: Only these file types are accepted: pdf, txt'), json_encode($r['kept']));
 $added = (int) (array_values(array_diff($after, $before))[0] ?? 0);
 check('the new file is listed with a remove button', str_contains($shown['body'], 'phrases.pdf') && str_contains($shown['body'], 'name="remove_file" value="' . $added . '"'));
 $r = $route($teacher, Routes::CONTENT_SAVE, '', 'POST', true, array('remove_file' => (string) $added) + $fields);
@@ -301,5 +306,12 @@ $key = $keyOf($b, $both[1]);
 check('delete the only lesson that ticks a file', LessonEditor::real()->delete($by, $b2, $b)->ok);
 $fresh();
 pin('its file is deleted, row and bytes', array(false, false), array(isset($rows($b)[$both[1]]), $bytes($key)));
+
+harness_section('the role taken away');
+pin('the owner gets a file of their course', true, $gets($teacher, $a, $kept));
+lms_teacher_take($teacher, $boss);
+$fresh();
+pin('a former teacher keeps their own course files, as any seller does', true, $gets($teacher, $a, $kept));
+pin('Files::allow() agrees with what Digital Goods answers every time', array(), $disagree);
 
 exit(harness_result());
