@@ -18,6 +18,7 @@ use mindstellar\lms\Plugin;
 use mindstellar\lms\Products;
 use mindstellar\lms\Progress;
 use mindstellar\lms\Syllabus;
+use mindstellar\lms\Teacher\Byline;
 
 /**
  * The course box on the product page: show_item decides whether the product is a course and loads
@@ -75,7 +76,7 @@ final class CourseBox
     /**
      * What the box shows for a course, or null for a product that is not one.
      *
-     * @return array{item:int,syllabus:array,certificate:bool,teacher:string,learn:string[],students:int,action:string,progress:?array{done:int,total:int},enrol:string,signIn:string,go:string}|null
+     * @return array{item:int,syllabus:array,certificate:bool,teacher:string,teacherUrl:string,learn:string[],students:int,action:string,progress:?array{done:int,total:int},enrol:string,signIn:string,go:string}|null
      */
     public static function view(int $itemId, int $userId, string $itemUrl): ?array
     {
@@ -85,6 +86,7 @@ final class CourseBox
         }
         $product  = Products::many(array($itemId), false)[$itemId] ?? null;
         $lessons  = Plugin::lessons()->many($course->lessonIds());
+        $byline   = Byline::real()->of(array($itemId => $course), array($itemId => !empty($product['live'])))[$itemId] ?? null;
         $seat     = $userId > 0 ? Plugin::enrolments()->active($userId, $itemId) : null;
         $action   = '';
         $progress = null;
@@ -100,7 +102,8 @@ final class CourseBox
             'item'        => $itemId,
             'syllabus'    => Syllabus::of($course, $lessons),
             'certificate' => $course->certificate,
-            'teacher'     => $course->teacher,
+            'teacher'     => $byline['name'] ?? $course->teacher,
+            'teacherUrl'  => $byline['url'] ?? '',
             'learn'       => $course->learn,
             'students'    => Plugin::enrolments()->shownCounts(array($itemId))[$itemId] ?? 0,
             'action'      => $action,

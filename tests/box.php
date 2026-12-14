@@ -8,10 +8,12 @@
 /** The course box on the product page. */
 
 require __DIR__ . '/lib/front.php';
+require __DIR__ . '/lib/byline-kit.php';
 
 use mindstellar\lms\Course;
 use mindstellar\lms\Front\CourseBox;
 use mindstellar\lms\Plugin;
+use mindstellar\lms\Teacher\Byline;
 
 /** The box for course 10 as user $user, as markup. */
 function box(int $user): string
@@ -144,6 +146,22 @@ ob_start();
 CourseBox::render(array('pk_i_id' => 11));
 pin('other product prints nothing', '', ob_get_clean());
 CourseBox::prepare(array('pk_i_id' => 10));
+harness_section('teacher link');
+lms_world(0);
+$free = Plugin::courses()->find(10);
+$free->teacher = 'Free Name';
+Plugin::courses()->save($free);
+$out = box(0);
+check('admin course: the free text, not a link', str_contains($out, 'Taught by Free Name') && !str_contains($out, '<a href="https://example.test/lms-teacher-page'));
+byline_world(array(10 => 7), array(7 => array('name' => 'Ana <López>', 'username' => 'ana', 'live' => true)), array(7));
+$out = box(0);
+check('teacher course: the account name links to the page, escaped', str_contains($out, 'Taught by <a href="https://example.test/lms-teacher-page/ana">Ana &lt;López&gt;</a>'), $out);
+pin('the view carries both', array('Ana <López>', 'https://example.test/lms-teacher-page/ana'), array(CourseBox::view(10, 0, 'x')['teacher'], CourseBox::view(10, 0, 'x')['teacherUrl']));
+byline_world(array(10 => 7), array(7 => array('name' => 'Ana', 'username' => 'ana', 'live' => false)), array(7));
+$out = box(0);
+check('a teacher whose page would 404: the course text, no link', str_contains($out, 'Taught by Free Name') && !str_contains($out, '<a href="https://example.test/lms-teacher-page'));
+Byline::use(null);
+
 ob_start();
 CourseBox::render(array('pk_i_id' => 10));
 check('course prints the box', str_contains(ob_get_clean(), 'lms-box'));

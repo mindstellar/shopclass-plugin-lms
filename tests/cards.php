@@ -8,6 +8,7 @@
 /** My courses (tabs and cards by state) and the Continue strip. */
 
 require __DIR__ . '/lib/pages-kit.php';
+require __DIR__ . '/lib/byline-kit.php';
 
 use mindstellar\lms\Course;
 use mindstellar\lms\Courses;
@@ -18,6 +19,7 @@ use mindstellar\lms\Lessons;
 use mindstellar\lms\Plugin;
 use mindstellar\lms\Products;
 use mindstellar\lms\Store;
+use mindstellar\lms\Teacher\Byline;
 
 /** Counts the reads that reach the store behind it. */
 final class CountingStore implements Store
@@ -369,6 +371,24 @@ $cards = ContinueLearning::mine(5, '', NOW)['cards'];
 $reads = $counting->reads;
 ContinueLearning::html($cards);
 pin('drawing the cards reads nothing more', 0, $counting->reads - $reads);
+
+harness_section('teacher link');
+cards_world();
+$free          = Plugin::courses()->find(10);
+$free->teacher = 'Free Name';
+Plugin::courses()->save($free);
+$world = byline_world(array(20 => 7, 30 => 8), array(7 => array('name' => 'Ana <López>', 'username' => 'ana', 'live' => true), 8 => array('name' => 'Off', 'username' => 'off', 'live' => false)), array(7, 8));
+$cards = ContinueLearning::mine(5, 'all', NOW)['cards'];
+pin('a teacher course: the account name and page', array('Ana <López>', 'https://example.test/lms-teacher-page/ana'), array(card_of($cards, 20)['teacher'], card_of($cards, 20)['teacherUrl']));
+pin('an admin course: the free text, no page', array('Free Name', ''), array(card_of($cards, 10)['teacher'], card_of($cards, 10)['teacherUrl']));
+pin('a teacher whose page would 404: no page', '', card_of($cards, 30)['teacherUrl']);
+$html = ContinueLearning::html($cards);
+check('the name is a link, escaped', str_contains($html, '<p class="lms-meta lms-by"><a href="https://example.test/lms-teacher-page/ana">Ana &lt;López&gt;</a></p>'));
+check('an admin name stays plain text', str_contains($html, '<p class="lms-meta lms-by">Free Name</p>'));
+$reads = array($world->items->calls['facts'], $world->reads['accounts']);
+pin('the strip names no teacher', '', ContinueLearning::cards(5, 0, NOW)[0]['teacherUrl'] ?? '');
+pin('one read of items and accounts for the whole list', array(1, 1), $reads);
+Byline::use(null);
 
 harness_section('reads');
 cards_world();

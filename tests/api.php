@@ -8,10 +8,13 @@
 /** The ext.lms listing field. */
 
 require __DIR__ . '/lib/front.php';
+require __DIR__ . '/lib/byline-kit.php';
 
 use mindstellar\lms\Api;
+use mindstellar\lms\Course;
 use mindstellar\lms\Plugin;
 use mindstellar\lms\Products;
+use mindstellar\lms\Teacher\Byline;
 
 /** A lesson of course 10 by title. */
 function api_lesson(string $title): int
@@ -206,6 +209,73 @@ if (is_file($core . '/oc-includes/vendor/autoload.php')) {
 } else {
     check('core found for the schema check', getenv('REQUIRE_CORE') !== '1');
 }
+
+harness_section('teacher link');
+lms_world(0);
+$owners   = array(21 => 7, 22 => 8, 23 => 9, 24 => 7);
+$accounts = array(
+    7 => array('name' => 'Ana López', 'username' => 'ana', 'live' => true),
+    8 => array('name' => 'Gone', 'username' => 'gone', 'live' => false),
+    9 => array('name' => 'Role &amp; none', 'username' => 'ex', 'live' => true),
+);
+$world = byline_world($owners, $accounts, array(7), array(7 => str_repeat('é', 400)), array(7 => 'Spanish &amp; more'));
+// Course 24 is the same teacher's, not on the shop; 23's owner lost the role.
+Plugin::courses()->save(new Course(25, false, array(), 'Free Name', array(), ''));
+Products::$finder = static function (array $ids): array {
+    $out = array();
+    foreach ($ids as $id) {
+        $out[$id] = array('title' => 'C' . $id, 'price' => 0, 'currency' => 'EUR', 'live' => $id !== 24, 'url' => 'u', 'image' => '');
+    }
+
+    return $out;
+};
+Api::reset();
+$t = Api::value(21, 0);
+pin('teacher course: name, page, headline', array('Ana López', 'https://example.test/lms-teacher-page/ana', 'Spanish & more'), array($t['teacher'] ?? null, $t['teacher_url'] ?? null, $t['teacher_headline'] ?? null));
+pin('about is plain and cut at 300 characters', 300, mb_strlen($t['teacher_about'] ?? '', 'UTF-8'));
+$free = Plugin::courses()->find(25);
+$free->teacher = 'Free Name';
+Plugin::courses()->save($free);
+$owners += array(25 => 0);
+Api::reset();
+$a = Api::value(25, 0);
+pin('admin course: free text, no page keys', array('Free Name', array()), array($a['teacher'] ?? null, array_values(array_intersect(array('teacher_url', 'teacher_headline', 'teacher_about'), array_keys($a)))));
+Api::reset();
+$gone = Api::value(22, 0);
+check('owner whose page would 404 (account off): no url, no name from the account', !isset($gone['teacher_url']) && !isset($gone['teacher']), json_encode($gone));
+$noRole = Api::value(23, 0);
+check('no role but the course is live: still a page', ($noRole['teacher_url'] ?? '') === 'https://example.test/lms-teacher-page/ex' && $noRole['teacher'] === 'Role & none');
+Api::reset();
+$off = Api::value(24, 0);
+check('a teacher with the role keeps a page for a course off the shop', ($off['teacher_url'] ?? '') === 'https://example.test/lms-teacher-page/ana');
+
+harness_section('teacher link costs');
+$count = static function (array $ids) use (&$world): array {
+    Api::reset();
+    $world->reads = array('accounts' => 0, 'infos' => 0);
+    $world->items->calls = array('facts' => 0, 'ids' => 0);
+    Api::prefetch($ids);
+
+    return array($world->reads, $world->items->calls);
+};
+$many = array();
+$accs = array();
+for ($i = 0; $i < 24; $i++) {
+    $many[100 + $i] = 100 + ($i % 6);
+}
+for ($u = 100; $u < 106; $u++) {
+    $accs[$u] = array('name' => 'T' . $u, 'username' => 't' . $u, 'live' => true);
+}
+$world = byline_world($many, $accs, range(100, 105));
+$six   = $count(array_keys($many));
+$one   = array();
+foreach (array_keys($many) as $id) {
+    $one[$id] = 100;
+}
+$world = byline_world($one, $accs, range(100, 105));
+pin('24 listings: the same reads for 1 teacher and for 6', $count(array_keys($one)), $six);
+pin('and each is one read', array(array('accounts' => 1, 'infos' => 1), array('facts' => 1, 'ids' => 0)), $six);
+Byline::use(null);
 
 harness_section('listing filter');
 Api::reset();
