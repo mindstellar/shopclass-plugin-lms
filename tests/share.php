@@ -79,5 +79,7 @@ $lines = array($item(0));
 pin('a free course is 0', array(0, 0), array(Share::gross($lines, $lines[0]['id'], 2), Share::net(0, 7000, 2)));
 pin('a rate of 0 gives nothing', 0, Share::net($m(40), 0, 2));
 pin('a big amount does not overflow', 6300000000000000, Share::net(9000000000000000, 7000, 2));
+$lines = array($item(9000000), $item(9000000), $discount(2000000));
+pin('a big discount on big lines splits evenly', array($m(8000000), $m(8000000)), $grosses($lines, 2));
 
 exit(harness_result());

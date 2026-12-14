@@ -72,10 +72,13 @@ final class Share
     /** The teacher's part of a gross amount at a rate in basis points, rounded half up to the currency's decimals. */
     public static function net(int $gross, int $bp, int $decimals): int
     {
-        return self::scale($gross, $bp, 10000, $decimals);
+        return self::scale($gross, $bp, Rates::FULL, $decimals);
     }
 
-    /** $a × $b / $c, rounded half away from zero to the currency's decimals, in micros. */
+    /**
+     * $a × $b / $c, rounded half away from zero to the currency's decimals, in micros. Core has no integer
+     * micros rounder, so this one stays integer and falls back to floats only when $a × $b passes PHP_INT_MAX.
+     */
     private static function scale(int $a, int $b, int $c, int $decimals): int
     {
         if ($c === 0) {
@@ -95,7 +98,10 @@ final class Share
 
     private static function round(int $micros, int $decimals): int
     {
-        return self::scale($micros, 1, 1, $decimals);
+        $step = self::step($decimals);
+        $q    = intdiv(abs($micros) + intdiv($step, 2), $step) * $step;
+
+        return $micros < 0 ? -$q : $q;
     }
 
     private static function step(int $decimals): int

@@ -97,7 +97,7 @@ pin('the demo seed\'s list is gone', array(), $store->rows['lms_demo'] ?? array(
 pin('another plugin\'s group stays', 1, $store->get('other_plugin', 'keep'));
 pin('no lms preferences stay', array(), $GLOBALS['prefs']['lms'] ?? array());
 pin('another section is untouched', 'y', osc_get_preference('keep', 'other'));
-pin('the enrolment and earning tables are dropped', array('DROP TABLE IF EXISTS oc_t_lms_enrolment', 'DROP TABLE IF EXISTS oc_t_lms_earning'), Db::$sql);
+pin('only the enrolment table is dropped; earnings stay as an accounting record', array('DROP TABLE IF EXISTS oc_t_lms_enrolment'), Db::$sql);
 pin('the plugin\'s migration ledger is cleared', array('lms'), MigrationRunner::$forgotten);
 
 exit(harness_result());

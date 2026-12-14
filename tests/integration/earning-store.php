@@ -151,7 +151,10 @@ pin('a payout is', array(true, null), array($store->removePayout($payId), $store
 pin('and the balance goes back up', true, $store->balance($ana)['USD'] === $m(36 * .7) - $m(25.2) + $m(27 * .7) - $m(3));
 
 harness_section('uninstall');
+$kept = (int) $scalar("SELECT COUNT(*) FROM {$p}t_lms_earning");
 Plugin::uninstall();
-pin('uninstall drops the table', 0, $table());
+pin('uninstall keeps the table and its rows, an accounting record', array(1, $kept), array($table(), (int) $scalar("SELECT COUNT(*) FROM {$p}t_lms_earning")));
+Plugin::install();
+pin('installing again keeps them too', array(1, $kept), array($table(), (int) $scalar("SELECT COUNT(*) FROM {$p}t_lms_earning")));
 
 exit(harness_result());

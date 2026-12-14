@@ -28,12 +28,26 @@ namespace mindstellar\database {
             return self::select($sql, $params)[0] ?? null;
         }
 
+        /** Thrown by the next execute(), then cleared. */
+        public static ?\Throwable $fail = null;
+
         public static function execute(string $sql, array $params = array()): int
         {
             self::$calls[] = array($sql, $params);
+            if (self::$fail !== null) {
+                $e          = self::$fail;
+                self::$fail = null;
+                throw $e;
+            }
 
             return 1;
         }
+    }
+}
+
+namespace mindstellar\database {
+    class DbException extends \RuntimeException
+    {
     }
 }
 
@@ -82,8 +96,47 @@ $reset();
 $store->monthRows(3, 'a', 'b', 0, -5);
 pin('a page never asks for fewer than one row or a negative start', true, str_contains(Db::$calls[0][0], 'LIMIT 1 OFFSET 0'));
 $reset();
-$store->add(array('teacher' => 3, 'kind' => 'payout', 'net' => -1, 'currency' => 'USD', 'date' => 'd', 'note' => str_repeat('é', 300)));
+$store->add(array('teacher' => 3, 'kind' => 'payout', 'net' => -1, 'currency' => 'USD', 'date' => '2026-11-25 00:00:00', 'note' => str_repeat('é', 300)));
 pin('a payout\'s order, line and course are null and the note is cut to 190 characters', array(null, null, null, 190), array(Db::$calls[0][1][2], Db::$calls[0][1][3], Db::$calls[0][1][4], mb_strlen(Db::$calls[0][1][10], 'UTF-8')));
+
+harness_section('a row the table would cut is refused');
+$good = array('teacher' => 3, 'kind' => 'sale', 'order' => 9, 'line' => 21, 'item' => 5, 'gross' => 100, 'rate' => 7000, 'net' => 70, 'currency' => 'USD', 'date' => '2026-11-10 12:00:00');
+foreach (array(
+    'a four-letter currency'    => array('currency' => 'USDX'),
+    'a lower-case currency'     => array('currency' => 'usd'),
+    'an unknown kind'           => array('kind' => 'bonus'),
+    'a rate above 100 %'        => array('rate' => 10001),
+    'a negative rate'           => array('rate' => -1),
+    'a teacher id of 0'         => array('teacher' => 0),
+    'an id past INT UNSIGNED'   => array('order' => 4294967296),
+    'a date that is not one'    => array('date' => '2026-13-40 99:00:00'),
+    'a date in another shape'   => array('date' => '10/11/2026'),
+    'an amount that is a float' => array('net' => 70.5),
+) as $what => $bad) {
+    $reset();
+    $threw = false;
+    try {
+        $store->add($bad + $good);
+    } catch (InvalidArgumentException) {
+        $threw = true;
+    }
+    pin($what . ' throws and sends nothing', array(true, 0), array($threw, count(Db::$calls)));
+}
+$reset();
+pin('a good row is sent as a plain INSERT', array(true, true), array($store->add($good), str_starts_with(Db::$calls[0][0], 'INSERT INTO ')));
+$reset();
+Db::$fail = new mindstellar\database\DbException('dup', 1062);
+pin('a duplicate line is no row, not an error', false, $store->add($good));
+$reset();
+Db::$fail = new mindstellar\database\DbException('gone', 1146);
+$threw = false;
+try {
+    $store->add($good);
+} catch (mindstellar\database\DbException) {
+    $threw = true;
+}
+pin('any other database error is thrown', true, $threw);
+
 $reset();
 $store->removePayout(4);
 pin('removing names the payout kind, so a sale id removes nothing', array(4, 'payout'), Db::$calls[0][1]);

@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace mindstellar\lms\Earnings;
 
 use mindstellar\database\Db;
+use mindstellar\database\DbException;
 
 /**
  * The earnings table: one row per sale, refund or payout, in micros. Rows are never edited; only a payout is ever removed.
@@ -31,15 +32,15 @@ final class EarningStore
     /** Every kind, named in each teacher query so the (teacher, kind, date) key is used. */
     public const KINDS = array(self::SALE, self::REFUND, self::PAYOUT);
 
+    /** MySQL's duplicate-entry error number. */
+    private const DUPLICATE = 1062;
+
+    /** The largest id the unsigned INT columns hold. */
+    private const MAX_ID = 4294967295;
+
     public static function table(): string
     {
         return DB_TABLE_PREFIX . self::TABLE;
-    }
-
-    /** Uninstall: the table and every row in it. */
-    public static function drop(): void
-    {
-        Db::execute('DROP TABLE IF EXISTS ' . self::table());
     }
 
     /**
@@ -48,29 +49,38 @@ final class EarningStore
      * @param array{teacher:int,kind:string,order?:?int,line?:?int,item?:?int,gross?:int,rate?:int,net:int,currency:string,date:string,note?:?string} $row
      *
      * @return bool true when a row was written
+     * @throws \InvalidArgumentException on a value the table would cut or reject
+     * @throws DbException                on any database failure but a duplicate line
      */
     public function add(array $row): bool
     {
+        self::check($row);
         $note = $row['note'] ?? null;
-
-        return Db::execute(
-            'INSERT IGNORE INTO ' . self::table()
-            . ' (fk_i_teacher_id, s_kind, fk_i_order_id, fk_i_line_id, fk_i_item_id, i_gross, i_rate, i_net, s_currency, dt_date, s_note)'
-            . ' VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-            array(
-                $row['teacher'],
-                $row['kind'],
-                $row['order'] ?? null,
-                $row['line'] ?? null,
-                $row['item'] ?? null,
-                $row['gross'] ?? 0,
-                $row['rate'] ?? 0,
-                $row['net'],
-                $row['currency'],
-                $row['date'],
-                $note === null ? null : mb_substr($note, 0, 190, 'UTF-8'),
-            )
-        ) > 0;
+        try {
+            return Db::execute(
+                'INSERT INTO ' . self::table()
+                . ' (fk_i_teacher_id, s_kind, fk_i_order_id, fk_i_line_id, fk_i_item_id, i_gross, i_rate, i_net, s_currency, dt_date, s_note)'
+                . ' VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                array(
+                    $row['teacher'],
+                    $row['kind'],
+                    $row['order'] ?? null,
+                    $row['line'] ?? null,
+                    $row['item'] ?? null,
+                    $row['gross'] ?? 0,
+                    $row['rate'] ?? 0,
+                    $row['net'],
+                    $row['currency'],
+                    $row['date'],
+                    $note === null ? null : mb_substr($note, 0, 190, 'UTF-8'),
+                )
+            ) > 0;
+        } catch (DbException $e) {
+            if ((int) $e->getCode() === self::DUPLICATE) {
+                return false;
+            }
+            throw $e;
+        }
     }
 
     /**
@@ -243,6 +253,27 @@ final class EarningStore
         ));
     }
 
+    /**
+     * The titles of some order lines, for a course that is gone.
+     *
+     * @param int[] $ids
+     *
+     * @return array<int,string> line id => title
+     */
+    public static function lineTitles(array $ids): array
+    {
+        $ids = self::ids($ids);
+        if ($ids === array()) {
+            return array();
+        }
+        $out = array();
+        foreach (Db::select('SELECT pk_i_id, s_title FROM ' . DB_TABLE_PREFIX . 't_billing_order_line WHERE pk_i_id IN (' . self::marks($ids) . ')', $ids) as $row) {
+            $out[(int) $row['pk_i_id']] = (string) $row['s_title'];
+        }
+
+        return $out;
+    }
+
     /** Whether the user has any row. */
     public function hasRows(int $teacher): bool
     {
@@ -275,6 +306,32 @@ final class EarningStore
     public function removePayout(int $id): bool
     {
         return Db::execute('DELETE FROM ' . self::table() . ' WHERE pk_i_id = ? AND s_kind = ?', array($id, self::PAYOUT)) > 0;
+    }
+
+    /**
+     * Refuse a row the table would store cut or changed on a host that is not in strict mode.
+     *
+     * @param array<string,mixed> $row
+     */
+    private static function check(array $row): void
+    {
+        $id = static fn (mixed $v, bool $nullable): bool => ($nullable && $v === null) || (is_int($v) && $v > 0 && $v <= self::MAX_ID);
+        $problem = match (true) {
+            !$id($row['teacher'] ?? null, false)                                   => 'teacher',
+            !in_array($row['kind'] ?? null, self::KINDS, true)                     => 'kind',
+            !$id($row['order'] ?? null, true)                                      => 'order',
+            !$id($row['line'] ?? null, true)                                       => 'line',
+            !$id($row['item'] ?? null, true)                                       => 'item',
+            !is_int($row['gross'] ?? 0)                                             => 'gross',
+            !is_int($row['net'] ?? null)                                            => 'net',
+            !is_int($row['rate'] ?? 0) || ($row['rate'] ?? 0) < 0 || ($row['rate'] ?? 0) > Rates::FULL => 'rate',
+            !is_string($row['currency'] ?? null) || preg_match('/^[A-Z]{3}$/D', $row['currency']) !== 1 => 'currency',
+            !is_string($row['date'] ?? null) || (\DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $row['date']) ?: null)?->format('Y-m-d H:i:s') !== $row['date'] => 'date',
+            default => null,
+        };
+        if ($problem !== null) {
+            throw new \InvalidArgumentException('Earning row: bad ' . $problem);
+        }
     }
 
     /**

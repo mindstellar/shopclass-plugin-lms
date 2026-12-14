@@ -8,9 +8,12 @@
 
 ### Changed
 - The teacher's share now pays out by hand; its help text says what it covers.
+- An earnings row that fails to write is tried again on the job queue.
+- A deleted teacher who is still owed money stays on the Teachers screen and can be paid.
+- A former teacher with earnings keeps the Earnings link in the account menu.
 
 ### For developers
-- Table `t_lms_earning` holds sales, refunds and payouts; uninstall drops it, so download the CSV first.
+- Table `t_lms_earning` holds sales, refunds and payouts; uninstall keeps it as an accounting record.
 
 ## 1.0.0-beta3
 

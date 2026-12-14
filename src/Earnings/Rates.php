@@ -21,6 +21,9 @@ use mindstellar\lms\Teacher\TeacherSettings;
  */
 final class Rates
 {
+    /** 100 % in basis points. */
+    public const FULL = 10000;
+
     public function __construct(private Profile $profile, private TeacherSettings $settings)
     {
     }
@@ -44,7 +47,7 @@ final class Rates
         $site = $this->settings->share();
         $out  = array();
         foreach ($ids as $id) {
-            $out[$id] = ($own[$id] ?? $site) * 100;
+            $out[$id] = self::points($own[$id] ?? $site);
         }
 
         return $out;
@@ -61,6 +64,18 @@ final class Rates
         $this->profile->setRate($teacher, $typed === '' ? null : (int) $typed);
 
         return null;
+    }
+
+    /** A whole percent in basis points. */
+    public static function points(int $percent): int
+    {
+        return intdiv($percent * self::FULL, 100);
+    }
+
+    /** Basis points as a whole percent, rounded down. */
+    public static function percent(int $points): int
+    {
+        return intdiv($points * 100, self::FULL);
     }
 
     public function isCustom(int $teacher): bool

@@ -14,16 +14,19 @@ declare(strict_types=1);
 namespace mindstellar\lms\Earnings;
 
 use mindstellar\billing\Document;
+use mindstellar\billing\DocumentStore;
 use mindstellar\billing\event\DocumentIssued;
 use mindstellar\billing\event\OrderCancelled;
 use mindstellar\billing\event\OrderPaid;
+use mindstellar\billing\Order;
 use mindstellar\billing\OrderLineStore;
 use mindstellar\billing\OrderStore;
 use mindstellar\boot\CoreServices;
 use mindstellar\currency\CurrencyService;
-use mindstellar\database\Db;
+use mindstellar\job\Job;
 use mindstellar\lms\Course;
 use mindstellar\lms\Plugin;
+use mindstellar\lms\Teacher\DbItemStore;
 use mindstellar\lms\Teacher\Role;
 use mindstellar\user\role\UserRoleStore;
 
@@ -33,6 +36,9 @@ use mindstellar\user\role\UserRoleStore;
  */
 final class Ledger
 {
+    /** The job that writes an order's rows again after a failed write. */
+    public const JOB = 'lms.earnings_sync';
+
     public function __construct(private EarningStore $store, private Rates $rates)
     {
     }
@@ -50,6 +56,15 @@ final class Ledger
         $events->listen(DocumentIssued::class, array(self::class, 'issued'));
         // Core has no typed refund event; a full refund fires only this hook.
         osc_add_hook('billing_order_refunded', array(self::class, 'refunded'));
+        osc_add_hook('register_jobs', array(self::class, 'registerJobs'));
+    }
+
+    public static function registerJobs(): void
+    {
+        osc_job_register_handler(self::JOB, static function (Job $job): void {
+            self::real()->sync((int) $job->get('order', 0));
+        });
+        osc_job_describe(self::JOB, __('Write teacher earnings for an order', 'lms'), static fn (array $payload): string => '#' . (int) ($payload['order'] ?? 0));
     }
 
     public static function paid(OrderPaid $event): void
@@ -131,6 +146,27 @@ final class Ledger
         return $written;
     }
 
+    /**
+     * Bring an order's rows up to date from its state now: sales when it is paid, every sale reversed when it is
+     * refunded or cancelled, and a refund for each line a credit note names. Returns the rows written.
+     */
+    public function sync(int $orderId): int
+    {
+        $order = $orderId > 0 ? OrderStore::find($orderId) : null;
+        if ($order === null) {
+            return 0;
+        }
+        $written = $this->onPaid($orderId);
+        if (in_array($order->getStatus(), array(Order::STATUS_REFUNDED, Order::STATUS_CANCELLED), true)) {
+            $written += $this->reverseOrder($orderId);
+        }
+        foreach (DocumentStore::forOrder($orderId) as $document) {
+            $written += $this->onCreditNote($document);
+        }
+
+        return $written;
+    }
+
     /** A refund row for every sale row of the order. Returns the rows written. */
     public function reverseOrder(int $orderId): int
     {
@@ -197,12 +233,9 @@ final class Ledger
             return array();
         }
         $owners = array();
-        foreach (Db::select(
-            'SELECT pk_i_id, fk_i_user_id FROM ' . DB_TABLE_PREFIX . 't_item WHERE pk_i_id IN (' . implode(', ', array_fill(0, count($items), '?')) . ')',
-            $items
-        ) as $row) {
-            if ((int) $row['fk_i_user_id'] > 0) {
-                $owners[(int) $row['pk_i_id']] = (int) $row['fk_i_user_id'];
+        foreach ((new DbItemStore())->facts($items) as $id => $facts) {
+            if ($facts['owner'] > 0) {
+                $owners[$id] = $facts['owner'];
             }
         }
         $held = (new UserRoleStore())->heldByUsers(array_values(array_unique($owners)));
@@ -216,6 +249,20 @@ final class Ledger
             $fn();
         } catch (\Throwable $e) {
             error_log('LMS earnings: order ' . $orderId . ' ' . $what . ': ' . $e->getMessage());
+            self::retry($orderId);
+        }
+    }
+
+    /** Queue the order so the job queue writes its rows again; the unique (kind, line) key makes a rerun safe. */
+    private static function retry(int $orderId): void
+    {
+        if ($orderId <= 0) {
+            return;
+        }
+        try {
+            osc_job_enqueue(self::JOB, array('order' => $orderId), array('unique_key' => 'order-' . $orderId));
+        } catch (\Throwable $e) {
+            error_log('LMS earnings: order ' . $orderId . ' could not be queued: ' . $e->getMessage());
         }
     }
 }

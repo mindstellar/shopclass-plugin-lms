@@ -78,13 +78,12 @@ final class Plugin
         }
     }
 
-    /** Remove the enrolments, the earnings, every course, lesson and counter, the demo seed's list and the settings. */
+    /** Remove the enrolments, every course, lesson and counter, the demo seed's list and the settings. The earnings table stays as an accounting record. */
     public static function uninstall(): void
     {
         // A core without plugin migrations never made the table.
         if (class_exists(MigrationRunner::class)) {
             DbEnrolmentStore::drop();
-            Earnings\EarningStore::drop();
             MigrationRunner::forPlugin(self::FOLDER)->forget();
         }
         DraftCover::uninstall();

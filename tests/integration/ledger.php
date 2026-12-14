@@ -36,6 +36,7 @@ use mindstellar\billing\Order;
 use mindstellar\billing\OrderStore;
 use mindstellar\billing\Receipts;
 use mindstellar\boot\CoreServices;
+use mindstellar\job\JobWorker;
 use mindstellar\currency\CurrencyService;
 use mindstellar\lms\Earnings\EarningStore;
 use mindstellar\lms\Earnings\Ledger;
@@ -112,6 +113,8 @@ osc_set_preference('teacher_share_percent', '50', Plugin::PAGE);
 osc_reset_preferences();
 $rates->set($ben, '60');
 pin('the old rows keep their rate and share', $pick($r1, 'r', 'n'), $pick($rows($o1->getId()), 'r', 'n'));
+Ledger::real()->onPaid($o1->getId());
+pin('the old order paid again keeps its rate and share', $pick($r1, 'r', 'n'), $pick($rows($o1->getId()), 'r', 'n'));
 $o2 = earning_order($buyer, array(earning_line($spanish, $m(30)), earning_line($chess, $m(20))));
 pin('the next sale uses the new site rate and the new own rate', array(array('5000', (string) $m(15)), array('6000', (string) $m(12))), $pick($rows($o2->getId()), 'r', 'n'));
 osc_set_preference('teacher_share_percent', '70', Plugin::PAGE);
@@ -129,6 +132,8 @@ $o5 = earning_order($buyer, array(earning_line($carls, $m(10)), earning_line($do
 pin('an owner without the role, or who only asked for it, gets none', array(), $rows($o5->getId()));
 $o6 = earning_order($buyer, array(earning_line($spanish, 0)));
 pin('a free course in a 0 order is a sale of 0', array(array('sale', '0', '0')), $pick($rows($o6->getId()), 'k', 'g', 'n'));
+$pending = earning_order($buyer, array(earning_line($sheets, $m(40))), 'USD', false);
+pin('an order that is not paid gets no row of any kind', array(0, array()), array(Ledger::real()->onPaid($pending->getId()), $rows($pending->getId())));
 
 harness_section('a full refund');
 $saleRows = $rows($o1->getId());
@@ -141,8 +146,13 @@ pin(
 );
 pin('the order nets 0', 0, $net($o1->getId()));
 Billing::refund(OrderStore::find($o1->getId()));
-Ledger::real()->reverseOrder($o1->getId());
 pin('refunded again: no more rows', 4, count($rows($o1->getId())));
+
+harness_section('a refund with no credit note');
+$o1b = earning_order($buyer, array(earning_line($spanish, $m(30))));
+$admin->query("UPDATE {$p}t_billing_order SET s_status = 'refunded' WHERE pk_i_id = " . $o1b->getId());
+osc_run_hook('billing_order_refunded', $o1b->getId());
+pin('the refund hook alone reverses the sale', array(array('sale', (string) $m(21)), array('refund', (string) -$m(21))), $pick($rows($o1b->getId()), 'k', 'n'));
 
 harness_section('a cancel');
 $o7 = earning_order($buyer, array(earning_line($spanish, $m(30))), 'USD', 'settle');
@@ -194,6 +204,11 @@ $admin->query("RENAME TABLE {$p}t_lms_earning_away TO {$p}t_lms_earning");
 pin('the order is paid', Order::STATUS_PAID, OrderStore::find($o12->getId())->getStatus());
 pin('the student is enrolled', Enrolment::ACTIVE, Plugin::enrolments()->active($buyer, $chess)?->status);
 pin('and no row was written', array(), $rows($o12->getId()));
+$queued = static fn (): int => (int) $admin->query("SELECT COUNT(*) FROM {$p}t_job_queue WHERE s_type = '" . Ledger::JOB . "' AND s_status = 'pending' AND s_unique = 'order-" . $o12->getId() . "'")->fetch_row()[0];
+pin('the order is queued to be written again', 1, $queued());
+JobWorker::run(10, 5, 'lms.');
+pin('the queued job writes the sale row', array(array((string) $chess, 'sale')), $pick($rows($o12->getId()), 'i', 'k'));
+pin('and leaves the queue', 0, $queued());
 
 pin('Ana\'s balance is the sum of her rows', (int) $admin->query("SELECT SUM(i_net) FROM {$p}t_lms_earning WHERE fk_i_teacher_id = {$ana} AND s_currency = 'USD'")->fetch_row()[0], $store->balance($ana)['USD'] ?? null);
 
