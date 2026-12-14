@@ -55,6 +55,7 @@ $items->owners = &$owners;
 Privacy::$policy = new TeacherPolicy(Plugin::store(), $items, static fn (int $user): bool => $user === 7);
 
 harness_section('export');
+Privacy::$earnings = static fn (int $user): array => array();
 $out = Privacy::export(array('data' => array('t_user' => array('rows' => array(1)))), 7);
 check('other sections are left alone', ($out['data']['t_user'] ?? null) === array('rows' => array(1)));
 $section = $out['data'][Privacy::SECTION] ?? array();
@@ -125,6 +126,27 @@ pin('the headline, the own courses with state and the last note', array(array(
 check('nothing of another teacher', !str_contains((string) json_encode($teacher), 'OTHER'), json_encode($teacher));
 pin('a user with no headline and no course has no teacher section', false, isset(Privacy::export(array(), 99)['data'][Privacy::TEACHER_SECTION]));
 pin('an admin-made course is not a teacher course', false, isset(Privacy::export(array(), 3)['data'][Privacy::TEACHER_SECTION]));
+
+harness_section('the earnings section');
+$mine = array(
+    array('id' => 1, 'teacher' => 7, 'kind' => 'sale', 'order' => 900, 'line' => 21, 'item' => 10, 'gross' => 36000000, 'rate' => 7000, 'net' => 25200000, 'currency' => 'EUR', 'date' => '2026-12-02 10:00:00', 'note' => null),
+    array('id' => 2, 'teacher' => 7, 'kind' => 'payout', 'order' => null, 'line' => null, 'item' => null, 'gross' => 0, 'rate' => 0, 'net' => -1000000, 'currency' => 'EUR', 'date' => '2026-12-09 00:00:00', 'note' => 'FH-04'),
+);
+$asked = array();
+Privacy::$earnings = static function (int $user) use ($mine, &$asked): array {
+    $asked[] = $user;
+
+    return $user === 7 ? $mine : array();
+};
+$earn = Privacy::export(array(), 7)['data'][Privacy::EARNINGS_SECTION] ?? array();
+pin('kept as an accounting record, with a reason', array('kept: accounting record', true), array($earn['retention'] ?? null, is_string($earn['why'] ?? null) && $earn['why'] !== ''));
+pin('a sale row and a payout row, in plain amounts', array(
+    array('date' => '2026-12-02 10:00:00', 'kind' => 'sale', 'order_id' => 900, 'course_id' => 10, 'amount' => '36.00', 'rate' => 70, 'share' => '25.20', 'currency' => 'EUR', 'reference' => null),
+    array('date' => '2026-12-09 00:00:00', 'kind' => 'payout', 'order_id' => null, 'course_id' => null, 'amount' => null, 'rate' => null, 'share' => '-1.00', 'currency' => 'EUR', 'reference' => 'FH-04'),
+), $earn['rows'] ?? null);
+pin('only the exported user\'s rows are asked for', array(7), array_values(array_unique($asked)));
+pin('a user with no rows gets no earnings section', false, isset(Privacy::export(array(), 8)['data'][Privacy::EARNINGS_SECTION]));
+Privacy::$earnings = null;
 
 harness_section('erase');
 Privacy::erase('7');
