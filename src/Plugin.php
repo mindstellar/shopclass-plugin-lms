@@ -23,7 +23,7 @@ final class Plugin
     public const PAGE = 'lms';
 
     /** Bump with every new migration file. */
-    public const SCHEMA = 3;
+    public const SCHEMA = 4;
 
     /** The plugin's folder, and its migrations' scope in core's ledger. */
     public const FOLDER = 'lms';
@@ -78,12 +78,13 @@ final class Plugin
         }
     }
 
-    /** Remove the enrolments, every course, lesson and counter, the demo seed's list and the settings. */
+    /** Remove the enrolments, the earnings, every course, lesson and counter, the demo seed's list and the settings. */
     public static function uninstall(): void
     {
         // A core without plugin migrations never made the table.
         if (class_exists(MigrationRunner::class)) {
             DbEnrolmentStore::drop();
+            Earnings\EarningStore::drop();
             MigrationRunner::forPlugin(self::FOLDER)->forget();
         }
         DraftCover::uninstall();
