@@ -2718,7 +2718,7 @@ msgid "What a certificate says, how often one address may check codes, what a co
 msgstr ""
 
 #: settings.php:115
-msgid "What a teacher will get from each sale, after discounts and without tax. Teachers see it as their planned share; nothing is paid out yet."
+msgid "What a teacher gets from each sale, after discounts and without tax. A change counts for new sales only."
 msgstr ""
 
 #: admin/review.php:83
@@ -2854,7 +2854,7 @@ msgstr ""
 msgid "Your teacher page"
 msgstr ""
 
-#: src/Teacher/Profile.php:141
+#: src/Teacher/Profile.php:142
 msgid "Your teacher page is saved."
 msgstr ""
 

@@ -132,13 +132,54 @@ final class Profile
             return EditResult::fail(EditResult::NOT_FOUND, '');
         }
         $line = Text::line($text, self::MAX_HEADLINE);
-        if ($line === '') {
-            $this->store->delete(self::GROUP, (string) $userId);
-        } else {
-            $this->store->set(self::GROUP, (string) $userId, array('headline' => $line));
+        $row  = $this->row($userId);
+        unset($row['headline']);
+        if ($line !== '') {
+            $row['headline'] = $line;
         }
+        $this->write($userId, $row);
 
         return EditResult::ok(EditResult::SAVED, __('Your teacher page is saved.', 'lms'), 0);
+    }
+
+    /** The teacher's own share in whole percent, or null when the site rate applies. */
+    public function rate(int $userId): ?int
+    {
+        return $userId < 1 ? null : self::rateOf($this->row($userId));
+    }
+
+    /**
+     * Own rates of these users in one read; a user on the site rate is left out.
+     *
+     * @param int[] $ids
+     *
+     * @return array<int,int>
+     */
+    public function rates(array $ids): array
+    {
+        $out = array();
+        foreach ($this->store->getMany(self::GROUP, array_map('strval', $this->ids($ids))) as $key => $row) {
+            $rate = self::rateOf(is_array($row) ? $row : array());
+            if ($rate !== null) {
+                $out[(int) $key] = $rate;
+            }
+        }
+
+        return $out;
+    }
+
+    /** Saves an own share of 0 to 100, or null to go back to the site rate. Other kept keys stay. */
+    public function setRate(int $userId, ?int $percent): void
+    {
+        if ($userId < 1) {
+            return;
+        }
+        $row = $this->row($userId);
+        unset($row['rate']);
+        if ($percent !== null) {
+            $row['rate'] = max(0, min(100, $percent));
+        }
+        $this->write($userId, $row);
     }
 
     /** Removes what is kept for a user who leaves. */
@@ -232,6 +273,32 @@ final class Profile
         $text = html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
         return Text::store((string) preg_replace("/\n{3,}/", "\n\n", $text), self::MAX_ABOUT);
+    }
+
+    /** @return array<string,mixed> */
+    private function row(int $userId): array
+    {
+        $row = $this->store->get(self::GROUP, (string) $userId);
+
+        return is_array($row) ? $row : array();
+    }
+
+    /** @param array<string,mixed> $row */
+    private function write(int $userId, array $row): void
+    {
+        if ($row === array()) {
+            $this->store->delete(self::GROUP, (string) $userId);
+        } else {
+            $this->store->set(self::GROUP, (string) $userId, $row);
+        }
+    }
+
+    /** @param array<string,mixed> $row */
+    private static function rateOf(array $row): ?int
+    {
+        $rate = $row['rate'] ?? null;
+
+        return is_int($rate) && $rate >= 0 && $rate <= 100 ? $rate : null;
     }
 
     /** @param array<string,mixed> $row */
