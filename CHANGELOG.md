@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### New
+- Teacher earnings: each paid course line pays the teacher a share (the site rate or their own), taken back on a refund or cancel. Teachers get an Earnings page, an earned-this-month number and a read-only API route.
+- Plugins → LMS → Teachers: set a teacher's rate, record hand payouts (the teacher is told by e-mail) and download a month's CSV.
+
+### Changed
+- The teacher's share now pays out by hand; its help text says what it covers.
+
+### For developers
+- Table `t_lms_earning` holds sales, refunds and payouts; uninstall drops it, so download the CSV first.
+
 ## 1.0.0-beta3
 
 ### New
