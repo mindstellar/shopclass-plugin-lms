@@ -92,6 +92,10 @@ msgstr ""
 msgid "%d used"
 msgstr ""
 
+#: views/teacher.php:53
+msgid "%s has no live course yet."
+msgstr ""
+
 #: views/certificate-check.php:42
 msgid "%s has withdrawn this certificate."
 msgstr ""
@@ -158,6 +162,10 @@ msgstr ""
 
 #: src/Quiz.php:90
 msgid "A quiz holds at most %d questions."
+msgstr ""
+
+#: views/teacher.php:44
+msgid "About"
 msgstr ""
 
 #: admin/course.php:230
@@ -573,7 +581,7 @@ msgstr ""
 msgid "Course content"
 msgstr ""
 
-#: src/Teacher/Routes.php:59
+#: src/Teacher/Routes.php:62
 msgid "Course details"
 msgstr ""
 
@@ -613,15 +621,16 @@ msgstr ""
 
 #: src/Admin/Screens.php:53
 #: src/Admin/Screens.php:68
+#: src/Front/TeacherPage.php:116
 msgid "Courses"
 msgstr ""
 
-#: src/Teacher/Routes.php:58
-#: src/Teacher/Routes.php:118
+#: src/Teacher/Routes.php:61
+#: src/Teacher/Routes.php:123
 #: views/teach/content.php:43
 #: views/teach/course.php:48
 #: views/teach/courses.php:33
-#: views/teach/home.php:59
+#: views/teach/home.php:74
 #: views/teach/outline.php:44
 msgid "Courses I teach"
 msgstr ""
@@ -629,6 +638,10 @@ msgstr ""
 #: admin/courses.php:42
 #: admin/students.php:32
 msgid "Courses are products of a shop. Switch this site to shop mode to use them."
+msgstr ""
+
+#: views/teacher.php:51
+msgid "Courses by %s"
 msgstr ""
 
 #: admin/course.php:152
@@ -726,7 +739,7 @@ msgstr ""
 
 #: views/teach/course.php:48
 #: views/teach/courses.php:66
-#: views/teach/home.php:53
+#: views/teach/home.php:54
 #: views/teach/outline.php:103
 msgid "Edit"
 msgstr ""
@@ -738,7 +751,7 @@ msgstr ""
 
 #: admin/lesson.php:48
 #: src/Admin/Screens.php:82
-#: src/Teacher/Routes.php:61
+#: src/Teacher/Routes.php:64
 msgid "Edit lesson"
 msgstr ""
 
@@ -753,7 +766,7 @@ msgstr ""
 
 #: admin/quiz.php:45
 #: src/Admin/Screens.php:83
-#: src/Teacher/Routes.php:62
+#: src/Teacher/Routes.php:65
 msgid "Edit quiz"
 msgstr ""
 
@@ -764,7 +777,7 @@ msgstr ""
 
 #: admin/courses.php:211
 #: views/teach/courses.php:55
-#: views/teach/home.php:51
+#: views/teach/home.php:52
 msgid "Edited %s"
 msgstr ""
 
@@ -888,6 +901,7 @@ msgstr ""
 #: admin/courses.php:105
 #: admin/courses.php:201
 #: src/Admin/ReviewView.php:111
+#: src/Front/TeacherPage.php:163
 #: src/Teacher/CourseRows.php:129
 msgid "Free"
 msgstr ""
@@ -928,6 +942,10 @@ msgstr ""
 #: views/lesson.php:175
 #: views/locked.php:30
 msgid "Go to the next open lesson"
+msgstr ""
+
+#: views/teach/home.php:65
+msgid "Headline"
 msgstr ""
 
 #: admin/course.php:225
@@ -972,7 +990,7 @@ msgstr ""
 msgid "LMS"
 msgstr ""
 
-#: index.php:70
+#: index.php:71
 msgid "LMS needs Shopclass 7.2 or later with shop mode and is switched off. Update Shopclass to use it."
 msgstr ""
 
@@ -1007,7 +1025,7 @@ msgstr ""
 msgid "Lessons"
 msgstr ""
 
-#: src/Teacher/Routes.php:60
+#: src/Teacher/Routes.php:63
 #: views/teach/course.php:56
 #: views/teach/course.php:58
 #: views/teach/outline.php:48
@@ -1031,7 +1049,7 @@ msgstr ""
 msgid "Live"
 msgstr ""
 
-#: views/teach/home.php:39
+#: views/teach/home.php:40
 msgid "Live courses"
 msgstr ""
 
@@ -1051,7 +1069,7 @@ msgstr ""
 msgid "Make your first course"
 msgstr ""
 
-#: views/teach/home.php:36
+#: views/teach/home.php:37
 msgid "Make your first course: add the details, then the lessons and quizzes."
 msgstr ""
 
@@ -1117,7 +1135,7 @@ msgstr ""
 msgid "Name or e-mail"
 msgstr ""
 
-#: views/teach/home.php:43
+#: views/teach/home.php:44
 msgid "Needs you"
 msgstr ""
 
@@ -1130,7 +1148,7 @@ msgstr ""
 #: views/teach/course.php:48
 #: views/teach/course.php:50
 #: views/teach/courses.php:34
-#: views/teach/home.php:33
+#: views/teach/home.php:34
 msgid "New course"
 msgstr ""
 
@@ -1312,7 +1330,7 @@ msgstr ""
 msgid "Note to the teacher"
 msgstr ""
 
-#: views/teach/home.php:45
+#: views/teach/home.php:46
 msgid "Nothing needs you."
 msgstr ""
 
@@ -1476,6 +1494,10 @@ msgstr ""
 #: admin/review.php:89
 #: views/teach/course.php:135
 msgid "Photo"
+msgstr ""
+
+#: views/teach/home.php:67
+msgid "Photo and About come from your profile."
 msgstr ""
 
 #: views/teach/course.php:124
@@ -1647,6 +1669,10 @@ msgstr ""
 msgid "Quiz"
 msgstr ""
 
+#: src/Front/TeacherPage.php:120
+msgid "Rating"
+msgstr ""
+
 #: admin/review.php:68
 msgid "Refuse"
 msgstr ""
@@ -1778,6 +1804,7 @@ msgstr ""
 
 #: views/teach/course.php:169
 #: views/teach/course.php:171
+#: views/teach/home.php:69
 msgid "Save"
 msgstr ""
 
@@ -2001,7 +2028,8 @@ msgstr ""
 #: admin/courses.php:197
 #: src/Admin/Screens.php:60
 #: src/Admin/Screens.php:85
-#: views/teach/home.php:40
+#: src/Front/TeacherPage.php:118
+#: views/teach/home.php:41
 msgid "Students"
 msgstr ""
 
@@ -2072,6 +2100,7 @@ msgstr ""
 #: admin/course.php:191
 #: admin/courses.php:132
 #: admin/courses.php:184
+#: src/Front/TeacherPage.php:50
 #: src/Teacher/Role.php:34
 msgid "Teacher"
 msgstr ""
@@ -2092,11 +2121,11 @@ msgstr ""
 msgid "Teachers pick from these when they make a course. None ticked means every category."
 msgstr ""
 
-#: src/Teacher/Routes.php:57
-#: src/Teacher/Routes.php:109
-#: src/Teacher/Routes.php:111
+#: src/Teacher/Routes.php:60
+#: src/Teacher/Routes.php:114
+#: src/Teacher/Routes.php:116
 #: views/teach/closed.php:23
-#: views/teach/home.php:32
+#: views/teach/home.php:33
 msgid "Teaching"
 msgstr ""
 
@@ -2541,6 +2570,10 @@ msgstr ""
 msgid "View course"
 msgstr ""
 
+#: views/teach/home.php:70
+msgid "View your page"
+msgstr ""
+
 #: settings.php:105
 msgid "Wait for approval"
 msgstr ""
@@ -2630,7 +2663,7 @@ msgstr ""
 msgid "You can take this quiz from %s."
 msgstr ""
 
-#: views/teach/home.php:36
+#: views/teach/home.php:37
 msgid "You can teach on %s."
 msgstr ""
 
@@ -2686,6 +2719,14 @@ msgstr ""
 
 #: src/Admin/CourseNotices.php:114
 msgid "Your course “%s” is now live."
+msgstr ""
+
+#: views/teach/home.php:62
+msgid "Your teacher page"
+msgstr ""
+
+#: src/Teacher/Profile.php:141
+msgid "Your teacher page is saved."
 msgstr ""
 
 #: views/certificate.php:31
@@ -2744,6 +2785,7 @@ msgstr[1] ""
 
 #: src/Admin/CourseList.php:208
 #: src/Admin/CourseList.php:220
+#: src/Front/TeacherPage.php:148
 #: views/box.php:32
 #: views/box.php:53
 #: views/box.php:117
@@ -2770,6 +2812,7 @@ msgstr[1] ""
 
 #: src/Admin/CourseList.php:210
 #: src/Admin/CourseList.php:221
+#: src/Front/TeacherPage.php:151
 #: views/box.php:56
 #: views/box.php:120
 #: views/certificate.php:28

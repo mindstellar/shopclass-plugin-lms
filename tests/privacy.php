@@ -10,10 +10,13 @@
 require __DIR__ . '/lib/bootstrap.php';
 require __DIR__ . '/lib/MemoryEnrolments.php';
 
+use mindstellar\lms\Course;
 use mindstellar\lms\Enrolment;
 use mindstellar\lms\Plugin;
 use mindstellar\lms\Privacy;
 use mindstellar\lms\Products;
+use mindstellar\lms\Teacher\Profile;
+use mindstellar\lms\Teacher\TeacherPolicy;
 
 fresh();
 $enrol                  = new MemoryEnrolments();
@@ -45,6 +48,11 @@ $ended = $enrol->insert(7, 11, null, $t0 + 60);
 $enrol->setStatus($ended->id, Enrolment::REVOKED, null);
 $enrol->insert(8, 10, 32, $t0);
 $enrol->insert(7, 12, null, $t0 - 60);
+
+$owners        = array(10 => 3, 13 => 7, 14 => 7, 15 => 8);
+$items         = new MemoryItems();
+$items->owners = &$owners;
+Privacy::$policy = new TeacherPolicy(Plugin::store(), $items, static fn (int $user): bool => $user === 7);
 
 harness_section('export');
 $out = Privacy::export(array('data' => array('t_user' => array('rows' => array(1)))), 7);
@@ -92,6 +100,32 @@ $enrol->deleteForUser(6);
 pin('a non-array comes back untouched', 'nope', Privacy::export('nope', 7));
 pin('null too', null, Privacy::export(null, 7));
 
+harness_section('the teacher section');
+Plugin::courses()->save(new Course(13, false, array(), '', array(), Course::REFUSED, 'Please fix the title & photo'));
+Plugin::courses()->save(new Course(14, false, array(), '', array(), Course::LIVE));
+Plugin::courses()->save(new Course(15, false, array(), '', array(), Course::LIVE));
+Products::$finder = static fn (array $ids): array => array_intersect_key(array(
+    10 => array('title' => 'Spreadsheets', 'price' => 100, 'currency' => 'USD', 'live' => true, 'url' => 'u10', 'image' => ''),
+    11 => array('title' => 'Spanish', 'price' => 0, 'currency' => 'USD', 'live' => false, 'url' => 'u11', 'image' => ''),
+    13 => array('title' => 'Draft course', 'price' => 0, 'currency' => 'USD', 'live' => false, 'url' => 'u13', 'image' => ''),
+    14 => array('title' => 'Live course', 'price' => 0, 'currency' => 'USD', 'live' => true, 'url' => 'u14', 'image' => ''),
+    15 => array('title' => 'OTHER TEACHER COURSE', 'price' => 0, 'currency' => 'USD', 'live' => true, 'url' => 'u15', 'image' => ''),
+), array_flip($ids));
+Plugin::store()->set(Profile::GROUP, '7', array('headline' => 'Maths &amp; more'));
+Plugin::store()->set(Profile::GROUP, '8', array('headline' => 'OTHER HEADLINE'));
+$teacher = Privacy::export(array(), 7)['data'][Privacy::TEACHER_SECTION] ?? array();
+pin('retention and a reason', array('deleted', true), array($teacher['retention'] ?? null, is_string($teacher['why'] ?? null) && $teacher['why'] !== ''));
+pin('the headline, the own courses with state and the last note', array(array(
+    'headline' => 'Maths & more',
+    'courses'  => array(
+        array('course_id' => 14, 'title' => 'Live course', 'state' => 'live', 'note' => ''),
+        array('course_id' => 13, 'title' => 'Draft course', 'state' => 'refused', 'note' => 'Please fix the title & photo'),
+    ),
+)), $teacher['rows'] ?? null);
+check('nothing of another teacher', !str_contains((string) json_encode($teacher), 'OTHER'), json_encode($teacher));
+pin('a user with no headline and no course has no teacher section', false, isset(Privacy::export(array(), 99)['data'][Privacy::TEACHER_SECTION]));
+pin('an admin-made course is not a teacher course', false, isset(Privacy::export(array(), 3)['data'][Privacy::TEACHER_SECTION]));
+
 harness_section('erase');
 Privacy::erase('7');
 pin('this user\'s rows are gone', array(), $enrol->forUser(7, false));
@@ -99,6 +133,7 @@ pin('and no one else\'s', array(8), array_values(array_map(static fn (array $r):
 Privacy::erase(0);
 Privacy::erase('x');
 pin('an id that is no user removes nothing', 1, count($enrol->rows));
+pin('the teacher headline is gone with the account', array(null, 'OTHER HEADLINE'), array(Plugin::store()->get(Profile::GROUP, '7'), Plugin::store()->get(Profile::GROUP, '8')['headline'] ?? null));
 pin('forgetUser says how many', 1, Plugin::enrolments()->forgetUser(8));
 
 exit(harness_result());

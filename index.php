@@ -36,6 +36,7 @@ use mindstellar\lms\Front\ContinueLearning;
 use mindstellar\lms\Front\CourseBox;
 use mindstellar\lms\Front\Pages;
 use mindstellar\lms\Front\Routes;
+use mindstellar\lms\Front\TeacherPage;
 use mindstellar\lms\Plugin;
 use mindstellar\lms\Privacy;
 use mindstellar\lms\Shop\Cart;
@@ -122,6 +123,7 @@ CourseBox::register();
 ContinueLearning::register();
 Pages::register();
 Actions::register();
+TeacherPage::register(osc_plugin_folder(__FILE__));
 
 // The teacher pages under teach/ and the menu entries of a teacher.
 TeacherRoutes::register(osc_plugin_folder(__FILE__));

@@ -184,6 +184,13 @@ pin('its details page sends the teacher back to the list', 'redirect', $as(TEACH
 $items->enabled[11] = false;
 
 harness_section('the view files');
+\mindstellar\lms\Teacher\Home::$profile = new \mindstellar\lms\Teacher\Profile(
+    $store,
+    $policy,
+    static fn (array $ids): array => array_fill_keys($ids, array('name' => 'Teacher', 'username' => 'teacher', 'live' => true)),
+    static fn (array $ids): array => array(),
+    static fn (int $userId): array => array()
+);
 $print = static function (array $view, string $file): string {
     Pages::$view = $view;
     ob_start();

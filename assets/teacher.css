@@ -1,0 +1,29 @@
+/* The public teacher page: layout only. Campus and other themes set colour and type. */
+.lms-tp { display: grid; gap: 2rem; }
+.lms-tp-head { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 1.5rem 2rem; align-items: center; }
+.lms-tp-photo, .lms-tp-initials { inline-size: 140px; block-size: 140px; border-radius: 50%; }
+.lms-tp-photo { object-fit: cover; }
+.lms-tp-initials { display: grid; place-items: center; font-size: 3rem; font-weight: 700; background: color-mix(in srgb, currentColor 12%, transparent); }
+.lms-tp-who h1 { margin: 0; overflow-wrap: anywhere; }
+.lms-tp-headline { margin: .4rem 0 .9rem; overflow-wrap: anywhere; }
+.lms-tp-counts { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; margin: 0; }
+.lms-tp-counts div { display: grid; }
+.lms-tp-counts dt { font-size: .8125rem; opacity: .75; }
+.lms-tp-counts dd { margin: 0; font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.lms-tp-about { max-inline-size: 72ch; }
+.lms-tp-about h2, .lms-tp-courses h2 { margin: 0 0 .75rem; }
+.lms-tp-about p { margin: 0 0 .75rem; overflow-wrap: anywhere; }
+.lms-tp-quiet { margin: 0; opacity: .75; }
+.lms-tp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 1.5rem; }
+.lms-tp-card { display: grid; gap: .35rem; align-content: start; color: inherit; text-decoration: none; }
+.lms-tp-media { display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: .5rem; background: color-mix(in srgb, currentColor 10%, transparent); }
+.lms-tp-media img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
+.lms-tp-card h3 { margin: .25rem 0 0; font-size: 1.0625rem; overflow-wrap: anywhere; }
+.lms-tp-card:hover h3 { text-decoration: underline; }
+.lms-tp-card:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.lms-tp-meta, .lms-tp-votes { font-size: .875rem; opacity: .75; }
+.lms-tp-price { font-weight: 700; }
+@media (max-width: 40rem) {
+    .lms-tp-head { grid-template-columns: minmax(0, 1fr); }
+    .lms-tp-photo, .lms-tp-initials { inline-size: 96px; block-size: 96px; font-size: 2rem; }
+}

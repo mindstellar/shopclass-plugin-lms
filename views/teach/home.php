@@ -11,6 +11,7 @@
 
 // The Teaching home: live courses, students and the drafts that need the teacher. Data comes from Teacher\Home.
 
+use mindstellar\lms\Teacher\Home;
 use mindstellar\lms\Teacher\Pages;
 
 if (!defined('ABS_PATH')) {
@@ -55,6 +56,20 @@ if (($view['page'] ?? '') !== 'home') {
                 <?php } ?>
             </ul>
         <?php } ?>
+    </section>
+    <?php $lmsCard = Home::profileCard((int) osc_logged_user_id()); ?>
+    <section class="lms-t-sec lms-t-profile">
+        <h2><?php echo osc_esc_html(__('Your teacher page', 'lms')); ?></h2>
+        <form method="post" action="<?php echo osc_esc_html($lmsCard['saveUrl']); ?>">
+            <?php echo osc_csrf_token_form(); ?>
+            <label for="lms-headline"><?php echo osc_esc_html(__('Headline', 'lms')); ?></label>
+            <input id="lms-headline" type="text" name="headline" maxlength="<?php echo (int) $lmsCard['max']; ?>" value="<?php echo osc_esc_html($lmsCard['headline']); ?>">
+            <p class="lms-t-sub"><?php echo osc_esc_html(__('Photo and About come from your profile.', 'lms')); ?></p>
+            <div class="lms-t-act">
+                <button class="lms-btn" type="submit"><?php echo osc_esc_html(__('Save', 'lms')); ?></button>
+                <?php if ($lmsCard['pageUrl'] !== '') { ?><a class="lms-t-link" href="<?php echo osc_esc_html($lmsCard['pageUrl']); ?>"><?php echo osc_esc_html(__('View your page', 'lms')); ?></a><?php } ?>
+            </div>
+        </form>
     </section>
     <p><a class="lms-t-link" href="<?php echo osc_esc_html($view['listUrl']); ?>"><?php echo osc_esc_html(__('Courses I teach', 'lms')); ?></a></p>
 </div>

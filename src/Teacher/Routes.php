@@ -37,6 +37,9 @@ final class Routes
     /** The post of the outline page. */
     public const OUTLINE_SAVE = 'lms-teach-outline-save';
 
+    /** The post of the headline form on the Teaching home. */
+    public const PROFILE_SAVE = 'lms-teach-profile-save';
+
     /** The routes that draw a page. */
     public const PAGES = array(self::HOME, self::COURSES, self::COURSE, self::OUTLINE, self::LESSON, self::QUIZ);
 
@@ -64,10 +67,12 @@ final class Routes
         osc_add_hook(self::CONTENT_SAVE, array(ContentActions::class, 'handle'));
         osc_add_route_hook(self::COURSE_SAVE, 'learn/teach/course/save/?' . $end, 'learn/teach/course/save');
         osc_add_route_hook(self::OUTLINE_SAVE, 'learn/teach/outline/save/?' . $end, 'learn/teach/outline/save');
+        osc_add_route_hook(self::PROFILE_SAVE, 'learn/teach/profile/save/?' . $end, 'learn/teach/profile/save');
         osc_add_filter('user_menu_filter', array(self::class, 'menu'));
         Pages::register();
         DetailsActions::register();
         OutlineActions::register();
+        ProfileActions::register();
     }
 
     /**
@@ -97,7 +102,7 @@ final class Routes
     {
         $route = self::$current ?? (class_exists('Params') ? \Params::getParamString('route') : '');
 
-        return in_array($route, array_merge(self::PAGES, array(self::COURSE_SAVE, self::OUTLINE_SAVE, self::CONTENT_SAVE)), true) ? $route : '';
+        return in_array($route, array_merge(self::PAGES, array(self::COURSE_SAVE, self::OUTLINE_SAVE, self::CONTENT_SAVE, self::PROFILE_SAVE)), true) ? $route : '';
     }
 
     /** The account menu entries of a teacher; nobody else sees them. */

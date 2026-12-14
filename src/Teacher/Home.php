@@ -20,8 +20,28 @@ use mindstellar\lms\Course;
  */
 final class Home
 {
+    /** Replaces the profile the home card reads, in tests. */
+    public static ?Profile $profile = null;
+
     public function __construct(private CourseRows $rows)
     {
+    }
+
+    /**
+     * The "Your teacher page" card: the saved headline, the form's address and the public page ('' while it would answer 404).
+     *
+     * @return array{headline:string,max:int,saveUrl:string,pageUrl:string}
+     */
+    public static function profileCard(int $userId): array
+    {
+        $profile = self::$profile ?? Profile::real();
+
+        return array(
+            'headline' => $profile->headline($userId),
+            'max'      => Profile::MAX_HEADLINE,
+            'saveUrl'  => Routes::url(Routes::PROFILE_SAVE),
+            'pageUrl'  => $profile->url($userId),
+        );
     }
 
     /** @return array<string,mixed> */

@@ -13,6 +13,9 @@ declare(strict_types=1);
 
 namespace mindstellar\lms;
 
+use mindstellar\lms\Teacher\Profile;
+use mindstellar\lms\Teacher\TeacherPolicy;
+
 /**
  * A user's enrolments in core's personal data export, and their removal with the account.
  */
@@ -20,6 +23,12 @@ final class Privacy
 {
     /** Key of the plugin's section in the export. */
     public const SECTION = 'lms_enrolments';
+
+    /** Key of the teacher section. */
+    public const TEACHER_SECTION = 'lms_teacher';
+
+    /** Replaces the policy that finds a user's courses, in tests. */
+    public static ?TeacherPolicy $policy = null;
 
     /** The personal_data_export filter. */
     public static function export(mixed $out, mixed $userId = 0): mixed
@@ -32,6 +41,14 @@ final class Privacy
             'why'       => 'The courses they enrolled in, the lessons they marked done and their quiz results. Removed when the account is deleted.',
             'rows'      => self::rows(is_numeric($userId) ? (int) $userId : 0),
         );
+        $teacher = self::teacherRows(is_numeric($userId) ? (int) $userId : 0);
+        if ($teacher !== array()) {
+            $out['data'][self::TEACHER_SECTION] = array(
+                'retention' => 'deleted',
+                'why'       => 'Your teacher headline and the courses you made as a teacher, with their state and the last note from the admin. Removed when the account is deleted.',
+                'rows'      => $teacher,
+            );
+        }
 
         return $out;
     }
@@ -40,6 +57,25 @@ final class Privacy
     public static function erase(mixed $userId): void
     {
         Plugin::enrolments()->forgetUser(is_numeric($userId) ? (int) $userId : 0);
+        Profile::real()->forget(is_numeric($userId) ? (int) $userId : 0);
+    }
+
+    /** @return array<int,array<string,mixed>> */
+    private static function teacherRows(int $userId): array
+    {
+        $profile = Profile::real();
+        $courses = array_filter((self::$policy ?? TeacherPolicy::real())->coursesOf($userId), static fn (Course $course): bool => $course->state !== '');
+        $headline = $profile->headline($userId);
+        if ($courses === array() && $headline === '') {
+            return array();
+        }
+        $titles = Products::many(array_keys($courses), false);
+        $rows   = array();
+        foreach ($courses as $id => $course) {
+            $rows[] = array('course_id' => $id, 'title' => (string) ($titles[$id]['title'] ?? ''), 'state' => $course->status(), 'note' => Text::typed($course->note));
+        }
+
+        return array(array('headline' => Text::typed($headline), 'courses' => $rows));
     }
 
     /** @return array<int,array<string,mixed>> */
