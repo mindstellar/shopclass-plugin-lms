@@ -41,10 +41,10 @@ final class TeacherPolicy
     ) {
     }
 
-    /** The policy that asks core and the site's database. */
+    /** The policy that asks core and the site's database. Only a shop has teachers. */
     public static function real(): self
     {
-        return new self(Plugin::store(), new DbItemStore(), static fn (int $userId): bool => osc_user_has_role(Role::ID, $userId));
+        return new self(Plugin::store(), new DbItemStore(), static fn (int $userId): bool => osc_is_shop_mode() && osc_user_has_role(Role::ID, $userId));
     }
 
     public function isTeacher(int $userId): bool

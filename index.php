@@ -24,6 +24,7 @@ Modes: shop
  */
 
 use mindstellar\boot\CoreServices;
+use mindstellar\listing\ListingInput;
 use mindstellar\listing\event\ListingEnabling;
 use mindstellar\lms\Admin\CourseNotices;
 use mindstellar\lms\Admin\Screens;
@@ -63,7 +64,7 @@ osc_register_plugin(osc_plugin_path(__FILE__), array(Plugin::class, 'install'));
 osc_add_hook(osc_plugin_path(__FILE__) . '_uninstall', array(Plugin::class, 'uninstall'));
 
 // A manual plugin update can arrive before the core update that protects teacher drafts.
-if (!function_exists('osc_register_user_role') || !class_exists(ListingEnabling::class)) {
+if (!function_exists('osc_register_user_role') || !class_exists(ListingEnabling::class) || !method_exists(ListingInput::class, 'withPrivatePhotos')) {
     osc_add_hook('admin_page_header', static function (): void {
         echo '<div class="flashmessage flashmessage-warning" role="status">'
             . osc_esc_html(__('LMS needs Shopclass 7.2 or later with shop mode and is switched off. Update Shopclass to use it.', 'lms'))

@@ -125,6 +125,12 @@ foreach ($cases as $label => [$user, $course, $yes]) {
         pin($label . ': mayEdit on their draft', $yes, $policy->mayEdit($user, $draft($course)));
     }
 }
+osc_set_preference('site_mode', 'classifieds');
+osc_reset_preferences();
+pin('a holder on a site that is not a shop: isTeacher', false, $policy->isTeacher($tess));
+osc_set_preference('site_mode', 'shop');
+osc_reset_preferences();
+pin('back in shop mode: isTeacher', true, $policy->isTeacher($tess));
 check('owns is about the row, not the role: a user whose role was taken still owns the course', $policy->owns($tim, $timDraft));
 check('but user id 0 owns nothing', !$policy->owns(0, $tessDraft));
 
