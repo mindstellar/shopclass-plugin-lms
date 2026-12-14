@@ -20,6 +20,7 @@
 
 ### For developers
 - The admin and the teacher pages share one course editor and one lesson editor.
+- `assets/admin-outline.js` is gone; the admin builder loads `assets/outline.js`.
 
 ## 1.0.0-beta2
 
