@@ -64,22 +64,22 @@ $sum = static function (array $byCurrency, bool $withCount = false): string {
     $parts = array();
     foreach ($byCurrency as $code => $v) {
         $parts[] = $withCount
-            ? Teachers::money($v['gross'], (string) $code) . ' · ' . sprintf(_n('%d sale', '%d sales', $v['count'], 'lms'), $v['count'])
-            : Teachers::money((int) $v, (string) $code);
+            ? Report::money($v['gross'], (string) $code) . ' · ' . sprintf(_n('%d sale', '%d sales', $v['count'], 'lms'), $v['count'])
+            : Report::money((int) $v, (string) $code);
     }
 
     return implode(' + ', $parts);
 };
 
-if ($detail > 0 && Teachers::listed($detail)) {
-    $name     = (string) Teachers::name($detail);
+$name = $detail > 0 ? Teachers::name($detail) : null;
+if ($name !== null) {
     $earned   = $report->month($detail, $month, Params::getParamInt('rp', 1));
     $payouts  = (new EarningStore())->payouts($detail, Report::PAYOUTS_PER_PAGE);
     $owed     = $report->balances(array($detail))[$detail] ?? array();
     $closeUrl = Teachers::url($here);
     osc_admin_panel_open(sprintf(__('Earnings of %s', 'lms'), $name), array(
         'id'      => 'lms-teacher-rows',
-        'hint'    => sprintf(__('%1$s. Owed: %2$s', 'lms'), Teachers::monthLabel($month), $owed === array() ? __('nothing', 'lms') : $sum($owed)),
+        'hint'    => sprintf(__('%1$s. Owed: %2$s', 'lms'), Report::monthLabel($month), $owed === array() ? __('nothing', 'lms') : $sum($owed)),
         'actions' => array(array('label' => __('Close', 'lms'), 'url' => $closeUrl, 'variant' => 'dim')),
     ));
     if ($earned['rows'] === array()) { ?>
@@ -100,24 +100,20 @@ if ($detail > 0 && Teachers::listed($detail)) {
                         <td <?php echo $col(__('Date', 'lms')); ?>><?php echo osc_esc_html(substr((string) $r['date'], 0, 10)); ?></td>
                         <td class="col-title" <?php echo $col(__('Course', 'lms')); ?>><?php echo osc_esc_html($r['title'] !== '' ? $r['title'] : sprintf(__('Product %d', 'lms'), (int) $r['item'])); ?></td>
                         <td <?php echo $col(__('Type', 'lms')); ?>><?php echo osc_esc_html($r['kind'] === 'refund' ? __('Refund', 'lms') : __('Sale', 'lms')); ?></td>
-                        <td class="col-numeric" <?php echo $col(__('Paid by students', 'lms')); ?>><?php echo osc_esc_html(Teachers::money((int) $r['gross'], (string) $r['currency'])); ?></td>
-                        <td class="col-numeric" <?php echo $col(__('Teacher share', 'lms')); ?>><?php echo osc_esc_html(Teachers::money((int) $r['net'], (string) $r['currency'])); ?></td>
+                        <td class="col-numeric" <?php echo $col(__('Paid by students', 'lms')); ?>><?php echo osc_esc_html(Report::money((int) $r['gross'], (string) $r['currency'])); ?></td>
+                        <td class="col-numeric" <?php echo $col(__('Teacher share', 'lms')); ?>><?php echo osc_esc_html(Report::money((int) $r['net'], (string) $r['currency'])); ?></td>
                     </tr>
                 <?php } ?>
                 </tbody>
             </table>
         </div>
         <?php if ($earned['total'] > count($earned['rows'])) { ?>
-            <p class="lms-muted small"><?php echo osc_esc_html(sprintf(__('The newest %d rows. Download the CSV for all of them.', 'lms'), count($earned['rows']))); ?></p>
+            <p class="lms-muted small"><?php echo osc_esc_html(sprintf(_n('The newest %d row. Download the CSV for all of them.', 'The newest %d rows. Download the CSV for all of them.', count($earned['rows']), 'lms'), count($earned['rows']))); ?></p>
         <?php }
     }
     if ($payouts === array()) { ?>
         <p class="lms-muted lms-quiet"><?php _e('No payouts yet.', 'lms'); ?></p>
-    <?php } else {
-        $ids = array();
-        foreach ((new \mindstellar\lms\Earnings\EarningStore())->payouts($detail, Report::PAYOUTS_PER_PAGE) as $p) {
-            $ids[] = (int) $p['id'];
-        } ?>
+    <?php } else { ?>
         <h3 class="osc-section-title"><?php _e('Payouts', 'lms'); ?></h3>
         <div class="table-contains-actions osc-table-stack">
             <table class="table">
@@ -132,7 +128,7 @@ if ($detail > 0 && Teachers::listed($detail)) {
                     <tr>
                         <td <?php echo $col(__('Date', 'lms')); ?>><?php echo osc_esc_html(substr((string) $p['date'], 0, 10)); ?></td>
                         <td <?php echo $col(__('Reference', 'lms')); ?>><?php echo (string) $p['note'] === '' ? '<span class="lms-muted">—</span>' : osc_esc_html((string) $p['note']); ?></td>
-                        <td class="col-numeric" <?php echo $col(__('Amount', 'lms')); ?>><?php echo osc_esc_html(Teachers::money(-$p['net'], (string) $p['currency'])); ?></td>
+                        <td class="col-numeric" <?php echo $col(__('Amount', 'lms')); ?>><?php echo osc_esc_html(Report::money(-$p['net'], (string) $p['currency'])); ?></td>
                         <td class="osc-row-btns-cell">
                             <form method="post" action="<?php echo osc_esc_html($listUrl); ?>">
                                 <?php echo $post('remove-payout', $detail, array('row' => (int) $p['id'])); ?>
@@ -163,7 +159,7 @@ osc_admin_toolbar_open();
         <label class="visually-hidden" for="lms-t-month"><?php _e('Month', 'lms'); ?></label>
         <select id="lms-t-month" name="month" class="form-select form-select-sm" data-lms-submit>
             <?php foreach ($view['months'] as $ym) { ?>
-                <option value="<?php echo osc_esc_html($ym); ?>"<?php echo $ym === $month ? ' selected' : ''; ?>><?php echo osc_esc_html(Teachers::monthLabel($ym)); ?></option>
+                <option value="<?php echo osc_esc_html($ym); ?>"<?php echo $ym === $month ? ' selected' : ''; ?>><?php echo osc_esc_html(Report::monthLabel($ym)); ?></option>
             <?php } ?>
         </select>
         <button type="submit" class="btn btn-sm btn-dim" data-lms-submit-btn><?php _e('Show', 'lms'); ?></button>
@@ -203,7 +199,9 @@ osc_admin_toolbar_close();
                 <td class="col-title" <?php echo $col(__('Teacher', 'lms')); ?>>
                     <div class="lms-teacher-cell">
                         <div>
-                            <strong><a href="<?php echo osc_esc_html(Teachers::userUrl($id)); ?>"><?php echo osc_esc_html($t['name']); ?></a></strong>
+                            <strong><?php if ($t['gone']) {
+                                echo osc_esc_html($t['name']);
+                            } else { ?><a href="<?php echo osc_esc_html(Teachers::userUrl($id)); ?>"><?php echo osc_esc_html($t['name']); ?></a><?php } ?></strong>
                             <small class="text-muted"><?php echo osc_esc_html($t['email']); ?></small>
                             <div class="actions"><ul>
                                 <li><a href="<?php echo osc_esc_html(Teachers::url($here + array('rate' => $id)) . '#lms-t-' . $id); ?>"><?php _e('Set rate', 'lms'); ?></a></li>
@@ -259,12 +257,12 @@ osc_admin_toolbar_close();
                             <b><?php echo osc_esc_html(sprintf(__('Record a payout to %s', 'lms'), $t['name'])); ?></b>
                             <div class="grid">
                                 <label><?php _e('Amount', 'lms'); ?>
-                                    <input type="text" name="amount" class="form-control form-control-sm" inputmode="decimal" required value="<?php echo osc_esc_html(Teachers::plain($positive[$first], $first)); ?>">
+                                    <input type="text" name="amount" class="form-control form-control-sm" inputmode="decimal" required value="<?php echo osc_esc_html(Report::plain($positive[$first], $first)); ?>">
                                 </label>
                                 <label><?php _e('Currency', 'lms'); ?>
                                     <select name="currency" class="form-select form-select-sm">
                                         <?php foreach ($positive as $code => $micros) { ?>
-                                            <option value="<?php echo osc_esc_html((string) $code); ?>"><?php echo osc_esc_html($code . ' · ' . Teachers::money($micros, (string) $code)); ?></option>
+                                            <option value="<?php echo osc_esc_html((string) $code); ?>"><?php echo osc_esc_html($code . ' · ' . Report::money($micros, (string) $code)); ?></option>
                                         <?php } ?>
                                     </select>
                                 </label>
@@ -299,3 +297,4 @@ osc_admin_pager(array(
 ?>
 <p class="lms-muted small"><?php echo osc_esc_html(sprintf(__('Site rate: %d %%.', 'lms'), (int) $view['site'])); ?>
     <a href="<?php echo osc_esc_html(osc_settings_page_url(Plugin::PAGE)); ?>"><?php _e('Change it in Settings', 'lms'); ?></a></p>
+<p class="lms-muted small"><?php _e('A part refund by amount does not lower a teacher’s share. Refund the course line to take it back.', 'lms'); ?></p>

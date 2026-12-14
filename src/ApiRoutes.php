@@ -100,7 +100,7 @@ final class ApiRoutes
         if (is_array($scopes)) {
             $scopes[self::READ]  = array('description' => 'Read own courses, lessons and progress.', 'audience' => 'user');
             $scopes[self::WRITE] = array('description' => 'Mark own lessons done.', 'audience' => 'user');
-            $scopes[TeacherApi::SCOPE] = array('description' => 'Read own teacher courses and their students\' names and progress.', 'audience' => 'user');
+            $scopes[TeacherApi::SCOPE] = array('description' => 'Read own teacher courses, their students\' names and progress, and own earnings and payouts.', 'audience' => 'user');
         }
 
         return $scopes;
@@ -497,9 +497,10 @@ final class ApiRoutes
         return array_filter(array('certificate_url' => Certificates::urlFor($seat, $course)));
     }
 
-    private static function time(?int $timestamp): ?string
+    /** A Unix time as RFC 3339 in UTC; anything else is null. */
+    public static function time(mixed $timestamp): ?string
     {
-        return $timestamp === null ? null : gmdate('Y-m-d\TH:i:s\Z', $timestamp);
+        return is_int($timestamp) ? gmdate('Y-m-d\TH:i:s\Z', $timestamp) : null;
     }
 
     /**

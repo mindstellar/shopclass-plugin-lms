@@ -13,17 +13,17 @@ declare(strict_types=1);
 
 namespace mindstellar\lms\Admin;
 
-use mindstellar\currency\CurrencyService;
 use mindstellar\database\Db;
 use mindstellar\lms\Course;
 use mindstellar\lms\Earnings\EarningStore;
 use mindstellar\lms\Earnings\Report;
-use mindstellar\lms\Front\PageData;
 use mindstellar\lms\KvStore;
 use mindstellar\lms\Plugin;
+use mindstellar\lms\Teacher\DbItemStore;
 use mindstellar\lms\Teacher\Profile;
 use mindstellar\lms\Teacher\Role;
 use mindstellar\lms\Teacher\TeacherSettings;
+use mindstellar\lms\Text;
 use mindstellar\user\role\UserRoleStore;
 
 /**
@@ -49,24 +49,6 @@ final class Teachers
         return osc_route_admin_url(Screens::TEACHERS) . ($args === array() ? '' : '&' . http_build_query($args));
     }
 
-    /** The month as a name, like "December 2026". */
-    public static function monthLabel(string $ym): string
-    {
-        return PageData::date((int) gmmktime(12, 0, 0, (int) substr($ym, 5, 2), 15, (int) substr($ym, 0, 4)), 'F Y');
-    }
-
-    /** An amount for people, like "€412.30" or "−€4.20". */
-    public static function money(int $micros, string $currency): string
-    {
-        return CurrencyService::make()->money($micros, $currency, false, true);
-    }
-
-    /** An amount as the plain number a form takes, in the currency's decimals. */
-    public static function plain(int $micros, string $currency): string
-    {
-        return \mindstellar\currency\Money::fromMicros($micros, CurrencyService::make()->decimals($currency));
-    }
-
     /** The address of the user's edit page. */
     public static function userUrl(int $id): string
     {
@@ -74,42 +56,38 @@ final class Teachers
     }
 
     /**
-     * Whether the user is one the screen lists: holds the Teacher role now, or has earnings rows.
+     * The name of a user the screen lists: one who holds the Teacher role now or has earnings rows, or a deleted
+     * user whose rows stay. Null for any other id.
      */
-    public static function listed(int $id): bool
-    {
-        if ($id < 1) {
-            return false;
-        }
-        [$held, $args] = UserRoleStore::heldClause(Role::ID);
-
-        return Db::selectOne(
-            'SELECT 1 AS x FROM ' . DB_TABLE_PREFIX . 't_user WHERE pk_i_id = ? AND (' . $held . ' OR pk_i_id IN (SELECT fk_i_teacher_id FROM ' . EarningStore::table() . '))',
-            array_merge(array($id), $args)
-        ) !== null;
-    }
-
-    /** The name of a user the screen lists, or null for any other id. */
     public static function name(int $id): ?string
     {
-        if (!self::listed($id)) {
+        if ($id < 1) {
             return null;
         }
-        $row = Db::selectOne('SELECT pk_i_id, s_name, s_username, s_email FROM ' . DB_TABLE_PREFIX . 't_user WHERE pk_i_id = ?', array($id));
-
-        return $row === null ? null : self::nameOf($row);
-    }
-
-    /** A user's name, else the username, else the e-mail. */
-    public static function nameOf(array $row): string
-    {
-        foreach (array('s_name', 's_username', 's_email') as $key) {
-            if (trim((string) ($row[$key] ?? '')) !== '') {
-                return trim((string) $row[$key]);
-            }
+        [$held, $args] = UserRoleStore::heldClause(Role::ID);
+        $row = Db::selectOne(
+            'SELECT pk_i_id, s_name, s_username, ' . $held . ' AS held FROM ' . DB_TABLE_PREFIX . 't_user WHERE pk_i_id = ?',
+            array_merge($args, array($id))
+        );
+        if (($row === null || (int) $row['held'] !== 1) && !(new EarningStore())->hasRows($id)) {
+            return null;
         }
 
-        return '#' . (int) ($row['pk_i_id'] ?? 0);
+        return $row === null ? self::gone($id) : self::nameOf($row);
+    }
+
+    /** A user's name, else the username. */
+    public static function nameOf(array $row): string
+    {
+        $name = Text::userName($row);
+
+        return $name !== '' ? $name : '#' . (int) ($row['pk_i_id'] ?? 0);
+    }
+
+    /** What the screen calls a deleted user whose earnings rows stay. */
+    public static function gone(int $id): string
+    {
+        return sprintf(__('Deleted user #%d', 'lms'), $id);
     }
 
     /**
@@ -123,13 +101,16 @@ final class Teachers
         $ym      = $report->pick($ym);
         $site    = (new TeacherSettings())->share();
         [$where, $args] = self::where($find);
-        $table   = DB_TABLE_PREFIX . 't_user';
-        $total   = (int) Db::scalar('SELECT COUNT(*) FROM ' . $table . ' WHERE ' . $where, $args);
+        $list    = 'SELECT pk_i_id, s_name, s_username, s_email, 0 AS gone FROM ' . DB_TABLE_PREFIX . 't_user WHERE ' . $where;
+        if (trim($find) === '') {
+            $list .= ' UNION ALL SELECT DISTINCT e.fk_i_teacher_id, \'\', \'\', \'\', 1 FROM ' . EarningStore::table() . ' e'
+                . ' LEFT JOIN ' . DB_TABLE_PREFIX . 't_user u ON u.pk_i_id = e.fk_i_teacher_id WHERE u.pk_i_id IS NULL';
+        }
+        $total   = (int) Db::scalar('SELECT COUNT(*) FROM (' . $list . ') t', $args);
         $pages   = max(1, (int) ceil($total / self::PER_PAGE));
         $page    = max(1, min($page, $pages));
         $users   = $total === 0 ? array() : Db::select(
-            'SELECT pk_i_id, s_name, s_username, s_email FROM ' . $table . ' WHERE ' . $where
-            . ' ORDER BY COALESCE(NULLIF(s_name, \'\'), s_username), pk_i_id LIMIT ' . self::PER_PAGE . ' OFFSET ' . (($page - 1) * self::PER_PAGE),
+            'SELECT * FROM (' . $list . ') t ORDER BY gone, ' . Text::userNameSql() . ', pk_i_id LIMIT ' . self::PER_PAGE . ' OFFSET ' . (($page - 1) * self::PER_PAGE),
             $args
         );
         $ids     = array_map(static fn (array $u): int => (int) $u['pk_i_id'], $users);
@@ -155,7 +136,8 @@ final class Teachers
             $id     = (int) $u['pk_i_id'];
             $rows[] = array(
                 'id'       => $id,
-                'name'     => self::nameOf($u),
+                'name'     => (int) $u['gone'] === 1 ? self::gone($id) : self::nameOf($u),
+                'gone'     => (int) $u['gone'] === 1,
                 'email'    => (string) $u['s_email'],
                 'courses'  => $courses[$id] ?? 0,
                 'students' => $students[$id] ?? 0,
@@ -181,13 +163,7 @@ final class Teachers
         if ($ids === array()) {
             return array(array(), array());
         }
-        $owner = array();
-        foreach (Db::select(
-            'SELECT pk_i_id, fk_i_user_id FROM ' . DB_TABLE_PREFIX . 't_item WHERE fk_i_user_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')',
-            $ids
-        ) as $row) {
-            $owner[(int) $row['pk_i_id']] = (int) $row['fk_i_user_id'];
-        }
+        $owner    = (new DbItemStore())->ownedBy($ids);
         $courses  = array();
         $students = array();
         if ($owner === array()) {

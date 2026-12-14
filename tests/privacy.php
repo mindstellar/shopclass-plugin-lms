@@ -141,8 +141,8 @@ Privacy::$earnings = static function (int $user) use ($mine, &$asked): array {
 $earn = Privacy::export(array(), 7)['data'][Privacy::EARNINGS_SECTION] ?? array();
 pin('kept as an accounting record, with a reason', array('kept: accounting record', true), array($earn['retention'] ?? null, is_string($earn['why'] ?? null) && $earn['why'] !== ''));
 pin('a sale row and a payout row, in plain amounts', array(
-    array('date' => '2026-12-02 10:00:00', 'kind' => 'sale', 'order_id' => 900, 'course_id' => 10, 'amount' => '36.00', 'rate' => 70, 'share' => '25.20', 'currency' => 'EUR', 'reference' => null),
-    array('date' => '2026-12-09 00:00:00', 'kind' => 'payout', 'order_id' => null, 'course_id' => null, 'amount' => null, 'rate' => null, 'share' => '-1.00', 'currency' => 'EUR', 'reference' => 'FH-04'),
+    array('date' => '2026-12-02 10:00:00', 'kind' => 'sale', 'course_id' => 10, 'amount' => '36.00', 'rate' => 70, 'share' => '25.20', 'currency' => 'EUR', 'reference' => null),
+    array('date' => '2026-12-09 00:00:00', 'kind' => 'payout', 'course_id' => null, 'amount' => null, 'rate' => null, 'share' => '-1.00', 'currency' => 'EUR', 'reference' => 'FH-04'),
 ), $earn['rows'] ?? null);
 pin('only the exported user\'s rows are asked for', array(7), array_values(array_unique($asked)));
 pin('a user with no rows gets no earnings section', false, isset(Privacy::export(array(), 8)['data'][Privacy::EARNINGS_SECTION]));

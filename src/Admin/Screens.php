@@ -162,7 +162,9 @@ final class Screens
         foreach (self::downloadHeaders($ym) as $line) {
             header($line);
         }
-        echo Csv::real()->csv($ym);
+        $out = fopen('php://output', 'w');
+        Csv::real()->stream($ym, $out);
+        fclose($out);
         exit;
     }
 

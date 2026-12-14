@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace mindstellar\lms\Teacher;
 
+use mindstellar\lms\Earnings\EarningStore;
 /**
  * The teacher pages under learn/teach/, beside the learner pages, and the account menu entries that lead to them.
  */
@@ -113,34 +114,45 @@ final class Routes
         return in_array($route, array_merge(self::PAGES, array(self::COURSE_SAVE, self::OUTLINE_SAVE, self::CONTENT_SAVE, self::PROFILE_SAVE)), true) ? $route : '';
     }
 
-    /** The account menu entries of a teacher; nobody else sees them. */
-    public static function menu(mixed $items, ?TeacherPolicy $policy = null): mixed
+    /**
+     * The account menu entries of a teacher. A former teacher with earnings rows sees Earnings alone; nobody else sees any.
+     *
+     * @param \Closure(int):bool|null $hasRows whether the user has earnings rows; null reads the table
+     */
+    public static function menu(mixed $items, ?TeacherPolicy $policy = null, ?\Closure $hasRows = null): mixed
     {
-        if (!is_array($items) || !osc_is_web_user_logged_in() || !($policy ?? TeacherPolicy::real())->isTeacher((int) osc_logged_user_id())) {
+        if (!is_array($items) || !osc_is_web_user_logged_in()) {
+            return $items;
+        }
+        $user    = (int) osc_logged_user_id();
+        $teacher = ($policy ?? TeacherPolicy::real())->isTeacher($user);
+        if (!$teacher && !($hasRows ?? static fn (int $id): bool => (new EarningStore())->hasRows($id))($user)) {
             return $items;
         }
         $group = array('group' => 'teaching', 'group_label' => __('Teaching', 'lms'), 'icon' => 'graduation');
-        $items[] = $group + array(
-            'name'  => __('Teaching', 'lms'),
-            'url'   => self::url(self::HOME),
-            'class' => 'opt_lms_teach',
-            'order' => 10,
-            'match' => array('route:' . self::HOME),
-        );
-        $items[] = $group + array(
-            'name'  => __('Courses I teach', 'lms'),
-            'url'   => self::url(self::COURSES),
-            'class' => 'opt_lms_teach_courses',
-            'order' => 20,
-            'match' => array_map(static fn (string $r): string => 'route:' . $r, array(self::COURSES, self::COURSE, self::OUTLINE, self::LESSON, self::QUIZ)),
-        );
-        $items[] = $group + array(
-            'name'  => __('Students', 'lms'),
-            'url'   => self::url(self::STUDENTS),
-            'class' => 'opt_lms_teach_students',
-            'order' => 30,
-            'match' => array('route:' . self::STUDENTS),
-        );
+        if ($teacher) {
+            $items[] = $group + array(
+                'name'  => __('Teaching', 'lms'),
+                'url'   => self::url(self::HOME),
+                'class' => 'opt_lms_teach',
+                'order' => 10,
+                'match' => array('route:' . self::HOME),
+            );
+            $items[] = $group + array(
+                'name'  => __('Courses I teach', 'lms'),
+                'url'   => self::url(self::COURSES),
+                'class' => 'opt_lms_teach_courses',
+                'order' => 20,
+                'match' => array_map(static fn (string $r): string => 'route:' . $r, array(self::COURSES, self::COURSE, self::OUTLINE, self::LESSON, self::QUIZ)),
+            );
+            $items[] = $group + array(
+                'name'  => __('Students', 'lms'),
+                'url'   => self::url(self::STUDENTS),
+                'class' => 'opt_lms_teach_students',
+                'order' => 30,
+                'match' => array('route:' . self::STUDENTS),
+            );
+        }
         $items[] = $group + array(
             'name'  => __('Earnings', 'lms'),
             'url'   => self::url(self::EARNINGS),

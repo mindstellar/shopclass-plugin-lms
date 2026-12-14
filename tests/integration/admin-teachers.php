@@ -212,4 +212,15 @@ $rowsNow = $rowsOf();
 $send($boss, 'GET', array(), array('csv' => $ym));
 pin('downloading writes nothing', $rowsNow, $rowsOf());
 
+harness_section('a deleted teacher with a balance');
+$admin->query("DELETE FROM {$p}t_user WHERE pk_i_id = {$carl}");
+$gone = 'Deleted user #' . $carl;
+$last = Teachers::view($ym, '', 2)['rows'];
+pin('the list still shows them last, marked as gone', array($carl, $gone, true), array(end($last)['id'] ?? 0, end($last)['name'] ?? '', end($last)['gone'] ?? false));
+pin('a find leaves them out', array(), array_filter(Teachers::view($ym, 'carl', 1)['rows'], static fn (array $t): bool => $t['gone']));
+$r = $post($boss, array('lms_do' => 'record-payout', 'teacher' => $carl, 'amount' => '7', 'currency' => 'USD', 'paid_on' => date('Y-m-d'), 'reference' => 'Last'));
+pin('their payout is recorded and no mail goes', array(array('USD' => 0), 'ok', 0), array($store->balance($carl), $flash($r), count($r['mails'])));
+check('the flash says no e-mail went', str_contains($text($r), 'No e-mail'), $text($r));
+pin('an id with no account and no rows is refused', 'error', $flash($post($boss, array('lms_do' => 'record-payout', 'teacher' => 999999, 'amount' => '1', 'currency' => 'USD', 'paid_on' => date('Y-m-d')))));
+
 exit(harness_result());

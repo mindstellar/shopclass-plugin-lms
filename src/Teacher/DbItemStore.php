@@ -49,4 +49,21 @@ final class DbItemStore implements ItemStore
             Db::select('SELECT pk_i_id FROM ' . DB_TABLE_PREFIX . 't_item WHERE fk_i_user_id = ? ORDER BY pk_i_id DESC', array($userId))
         );
     }
+
+    public function ownedBy(array $userIds): array
+    {
+        $userIds = array_values(array_unique(array_filter(array_map('intval', $userIds), static fn (int $id): bool => $id > 0)));
+        if ($userIds === array()) {
+            return array();
+        }
+        $out = array();
+        foreach (Db::select(
+            'SELECT pk_i_id, fk_i_user_id FROM ' . DB_TABLE_PREFIX . 't_item WHERE fk_i_user_id IN (' . implode(',', array_fill(0, count($userIds), '?')) . ')',
+            $userIds
+        ) as $row) {
+            $out[(int) $row['pk_i_id']] = (int) $row['fk_i_user_id'];
+        }
+
+        return $out;
+    }
 }

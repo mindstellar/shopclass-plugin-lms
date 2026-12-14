@@ -16,6 +16,7 @@ namespace mindstellar\lms\Admin;
 use mindstellar\lms\Earnings\EarningStore;
 use mindstellar\lms\Earnings\Payouts;
 use mindstellar\lms\Earnings\Rates;
+use mindstellar\lms\Earnings\Report;
 use Params;
 
 /**
@@ -107,13 +108,12 @@ final class TeacherActions
         if (!$r['ok'] || $r['row'] === null) {
             return self::say(false, (string) $r['error'], 'pay');
         }
-        $row   = (new EarningStore())->find($r['row']);
-        $money = $row === null ? '' : Teachers::money(-$row['net'], $row['currency']);
-        $told  = $payouts->mailPaid($r['row'])
-            ? __('They were told by e-mail.', 'lms')
-            : __('The e-mail to them could not be sent.', 'lms');
+        $money = Report::money($r['micros'], $r['currency']);
+        $text  = $payouts->mailPaid($r['row'])
+            ? __('Payout of %1$s to %2$s recorded. They were told by e-mail.', 'lms')
+            : __('Payout of %1$s to %2$s recorded. No e-mail could be sent to them.', 'lms');
 
-        return self::say(true, sprintf(__('Payout of %1$s to %2$s recorded. %3$s', 'lms'), osc_esc_html($money), osc_esc_html($name), $told));
+        return self::say(true, sprintf($text, osc_esc_html($money), osc_esc_html($name)));
     }
 
     /**

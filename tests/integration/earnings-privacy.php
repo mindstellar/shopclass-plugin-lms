@@ -113,7 +113,7 @@ harness_section('the privacy export');
 $mine = Privacy::export(array(), $ana)['data'][Privacy::EARNINGS_SECTION] ?? array();
 pin('kept as an accounting record', 'kept: accounting record', $mine['retention'] ?? null);
 pin('Ana\'s four rows, no one else\'s', array('sale', 'sale', 'refund', 'payout'), array_column($mine['rows'] ?? array(), 'kind'));
-pin('a sale in plain amounts', array('2026-11-04 10:00:00', 900, '36.00', 70, '25.20', 'USD'), array($mine['rows'][0]['date'] ?? null, $mine['rows'][0]['order_id'] ?? null, $mine['rows'][0]['amount'] ?? null, $mine['rows'][0]['rate'] ?? null, $mine['rows'][0]['share'] ?? null, $mine['rows'][0]['currency'] ?? null));
+pin('a sale in plain amounts, with no order id', array('2026-11-04 10:00:00', false, '36.00', 70, '25.20', 'USD'), array($mine['rows'][0]['date'] ?? null, array_key_exists('order_id', $mine['rows'][0] ?? array()), $mine['rows'][0]['amount'] ?? null, $mine['rows'][0]['rate'] ?? null, $mine['rows'][0]['share'] ?? null, $mine['rows'][0]['currency'] ?? null));
 pin('the payout reference is there', '@wire 7', $mine['rows'][3]['reference'] ?? null);
 $json = (string) json_encode($mine);
 check('nothing of Ben\'s', !str_contains($json, 'evil.test') && !str_contains($json, '902'), $json);

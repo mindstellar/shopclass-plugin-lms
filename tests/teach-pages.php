@@ -98,12 +98,13 @@ pin('all sit in the Teaching group', array_fill(0, 4, array('teaching', 'Teachin
 pin('and light up on their own pages', array(array('route:lms-teach'), array('route:lms-teach-courses', 'route:lms-teach-course', 'route:lms-teach-outline', 'route:lms-teach-lesson', 'route:lms-teach-quiz'), array('route:lms-teach-students'), array('route:lms-teach-earnings')), array_column(array_slice($menu, 1), 'match'));
 pin('and their addresses', array('https://example.test/lms-teach', 'https://example.test/lms-teach-courses', 'https://example.test/lms-teach-students', 'https://example.test/lms-teach-earnings'), array_column($menu, 'url'));
 $GLOBALS['lmsUser'] = MEMBER;
-pin('a member sees none', 1, count(Routes::menu(array(array('class' => 'opt_dashboard')), $policy)));
+pin('a member sees none', 1, count(Routes::menu(array(array('class' => 'opt_dashboard')), $policy, static fn (int $id): bool => false)));
 $GLOBALS['lmsUser'] = 0;
-pin('a signed-out visitor sees none', 1, count(Routes::menu(array(array('class' => 'opt_dashboard')), $policy)));
+pin('a signed-out visitor sees none', 1, count(Routes::menu(array(array('class' => 'opt_dashboard')), $policy, static fn (int $id): bool => true)));
 $teachers = array(TEACHER_B);
 $GLOBALS['lmsUser'] = TEACHER_A;
-pin('a user whose role is not held (asked, refused or taken away) sees none', 1, count(Routes::menu(array(array('class' => 'opt_dashboard')), $policy)));
+pin('a user whose role is not held (asked, refused or taken away) sees none', 1, count(Routes::menu(array(array('class' => 'opt_dashboard')), $policy, static fn (int $id): bool => false)));
+pin('a former teacher with earnings rows sees Earnings alone', array('opt_dashboard', 'opt_lms_teach_earnings'), array_column(Routes::menu(array(array('class' => 'opt_dashboard')), $policy, static fn (int $id): bool => $id === TEACHER_A), 'class'));
 $teachers = array(TEACHER_A, TEACHER_B);
 pin('a menu that is not a list is returned as it came', 'x', Routes::menu('x'));
 

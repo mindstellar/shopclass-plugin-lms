@@ -33,4 +33,13 @@ interface ItemStore
      * @return list<int>
      */
     public function idsOf(int $userId): array;
+
+    /**
+     * The products the users own, by product id.
+     *
+     * @param int[] $userIds
+     *
+     * @return array<int,int> product id => owner id
+     */
+    public function ownedBy(array $userIds): array;
 }

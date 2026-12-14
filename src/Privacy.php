@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace mindstellar\lms;
 
 use mindstellar\lms\Earnings\EarningStore;
+use mindstellar\lms\Earnings\Rates;
 use mindstellar\lms\Teacher\Profile;
 use mindstellar\lms\Teacher\TeacherPolicy;
 
@@ -89,10 +90,9 @@ final class Privacy
             $rows[] = array(
                 'date'      => (string) $r['date'],
                 'kind'      => (string) $r['kind'],
-                'order_id'  => $r['order'],
                 'course_id' => $r['item'],
                 'amount'    => $payout ? null : self::money((int) $r['gross']),
-                'rate'      => $payout ? null : (int) $r['rate'] / 100,
+                'rate'      => $payout ? null : (int) $r['rate'] / (Rates::FULL / 100),
                 'share'     => self::money((int) $r['net']),
                 'currency'  => (string) $r['currency'],
                 'reference' => $r['note'],

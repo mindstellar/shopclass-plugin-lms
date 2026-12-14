@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace mindstellar\lms\Earnings;
 
+use mindstellar\currency\CurrencyService;
 use mindstellar\currency\Money;
 use mindstellar\database\Db;
 use mindstellar\listing\ListingStore;
@@ -49,18 +50,8 @@ final class Csv
             new EarningStore(),
             static fn (array $ids): array => UserStore::displayNames($ids),
             static fn (array $ids): array => ListingStore::titles($ids),
-            static function (array $ids): array {
-                $out = array();
-                foreach (Db::select(
-                    'SELECT pk_i_id, s_title FROM ' . DB_TABLE_PREFIX . 't_billing_order_line WHERE pk_i_id IN (' . implode(', ', array_fill(0, count($ids), '?')) . ')',
-                    $ids
-                ) as $row) {
-                    $out[(int) $row['pk_i_id']] = (string) $row['s_title'];
-                }
-
-                return $out;
-            },
-            static fn (string $currency): int => Money::decimals($currency)
+            EarningStore::lineTitles(...),
+            static fn (string $currency): int => CurrencyService::make()->decimals($currency)
         );
     }
 
@@ -70,22 +61,33 @@ final class Csv
     public function csv(string $ym): string
     {
         $out = fopen('php://temp', 'w+');
-        fputcsv($out, self::HEADER, ',', '"', '');
-        if (preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $ym) === 1) {
-            [$from, $to] = Report::span($ym);
-            $after       = 0;
-            do {
-                $teachers = $this->store->teachers($after, self::CHUNK);
-                if ($teachers === array()) {
-                    break;
-                }
-                $after = max($teachers);
-                $this->write($out, $teachers, $from, $to);
-            } while (count($teachers) === self::CHUNK);
-        }
+        $this->stream($ym, $out);
         rewind($out);
 
         return (string) stream_get_contents($out);
+    }
+
+    /**
+     * The same, written to a stream as it is read, so a big month is never held whole.
+     *
+     * @param resource $out
+     */
+    public function stream(string $ym, $out): void
+    {
+        fputcsv($out, self::HEADER, ',', '"', '');
+        if (preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $ym) !== 1) {
+            return;
+        }
+        [$from, $to] = Report::span($ym);
+        $after       = 0;
+        do {
+            $teachers = $this->store->teachers($after, self::CHUNK);
+            if ($teachers === array()) {
+                break;
+            }
+            $after = max($teachers);
+            $this->write($out, $teachers, $from, $to);
+        } while (count($teachers) === self::CHUNK);
     }
 
     /**
@@ -143,7 +145,7 @@ final class Csv
             $r['fk_i_item_id'] === null ? '' : (string) $item,
             self::safe($title),
             $payout ? '' : self::amount((int) $r['i_gross'], $decimals),
-            $payout ? '' : rtrim(rtrim(number_format((int) $r['i_rate'] / 100, 2, '.', ''), '0'), '.'),
+            $payout ? '' : rtrim(rtrim(number_format((int) $r['i_rate'] / (Rates::FULL / 100), 2, '.', ''), '0'), '.'),
             self::amount((int) $r['i_net'], $decimals),
             $currency,
             self::safe((string) ($r['s_note'] ?? '')),
@@ -153,7 +155,7 @@ final class Csv
     /** Micros as a plain amount with the currency's decimals. */
     private static function amount(int $micros, int $decimals): string
     {
-        return number_format($micros / 1000000, $decimals, '.', '');
+        return Money::fromMicros($micros, $decimals);
     }
 
     /** A text cell a spreadsheet would run as a formula gets a leading quote. */

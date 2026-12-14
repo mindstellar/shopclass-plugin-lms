@@ -10,7 +10,7 @@ Sell courses from a Shopclass shop. A course is a shop product with sections, le
 ## Requirements
 
 - Shopclass 7.2.0 or later, in shop mode
-- Digital Goods 2.5.0 or later, only for lesson files
+- Digital Goods 2.6.0 or later for teacher lesson uploads; 2.5.0 is enough for files the admin manages
 - PHP 8.2 or later
 - No outside accounts. No cron, worker, Redis or shell needed.
 
@@ -68,7 +68,7 @@ Teacher pages work in any theme. Campus styles them; other themes show the plugi
 
 ## Earnings and payouts
 
-Each paid course line of a teacher makes one earning row: the teacher's share of what the student paid, after discounts and without tax, rounded to the currency's decimals. Rows are written only while the course owner holds the Teacher role. A full refund, a cancelled order or a credit note naming the course line adds a row that takes the share back. Changing a rate never changes old rows.
+Each paid course line of a teacher makes one earning row: the teacher's share of what the student paid, after discounts and without tax, rounded to the currency's decimals. Rows are written only while the course owner holds the Teacher role. A full refund, a cancelled order or a credit note naming the course line adds a row that takes the share back. Refunds take back whole lines: a part refund by amount does not lower the share. A row that fails to write is tried again on the job queue. Changing a rate never changes old rows.
 
 - **Rate:** the site rate is in **Settings → Teachers → Teacher's share**. A teacher can have their own rate (0 to 100) set on **Plugins → LMS → Teachers → Set rate**; empty goes back to the site rate.
 - **Balance:** the sum of a teacher's rows, per currency. It can go below zero, for a refund after a payout; the teacher sees "This will come off your next payout".
@@ -179,7 +179,7 @@ The plugin prints its own pages and the course box; a theme places and styles th
 - Up to 500 lessons and quizzes, 100 sections per course.
 - Videos are YouTube or Vimeo links. Nothing is hosted here.
 - Courses and lessons are rows in core's `t_key_value` table. Enrolments are in the plugin's `t_lms_enrolment` table and earnings in `t_lms_earning`.
-- Uninstalling removes them, the tables and the settings, including the earnings rows and payouts. Download the CSV for each month first. The products and orders stay.
+- Uninstalling removes them, the enrolment table and the settings. The earnings table stays as an accounting record, with its rows and payouts. The products and orders stay.
 
 ## For developers
 

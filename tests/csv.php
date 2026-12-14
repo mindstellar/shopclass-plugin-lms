@@ -41,6 +41,13 @@ namespace {
 require __DIR__ . '/lib/bootstrap.php';
 
 define('DB_TABLE_PREFIX', 'oc_');
+$lmsCore = rtrim(getenv('SHOPCLASS_CORE') ?: dirname(__DIR__, 2) . '/shopclass', '/');
+$money   = core_class_file($lmsCore, 'currency/Money.php');
+if (!is_file($money)) {
+    echo "SKIP  no core checkout with currency/Money.php\n";
+    exit(0);
+}
+require $money;
 
 use mindstellar\database\Db;
 use mindstellar\lms\Earnings\Csv;

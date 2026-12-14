@@ -15,7 +15,6 @@ namespace mindstellar\lms\Teacher;
 
 use mindstellar\lms\Earnings\Rates;
 use mindstellar\lms\Earnings\Report;
-use mindstellar\lms\Front\PageData;
 
 /**
  * What the Earnings page and the earnings API say for one teacher: balances, the rate, one month and the payouts.
@@ -43,7 +42,7 @@ final class EarningsPage
                 return array(
                     'amount'    => (string) \mindstellar\api\serializer\Format::amount($micros),
                     'currency'  => $code,
-                    'formatted' => \mindstellar\currency\CurrencyService::make()->money($micros, $code, false, true),
+                    'formatted' => Report::money($micros, $code),
                 );
             },
             static fn (string $date, string $format): string => function_exists('osc_format_date') ? (string) osc_format_date($date, $format) : (string) date($format, (int) strtotime($date)),
@@ -73,7 +72,7 @@ final class EarningsPage
 
         return array(
             'month'    => $month['month'],
-            'rate'     => array('percent' => intdiv($rate, 100), 'custom' => $this->rates->isCustom($userId)),
+            'rate'     => array('percent' => Rates::percent($rate), 'custom' => $this->rates->isCustom($userId)),
             'balances' => array_values(array_map(fn (string $cur): array => ($this->money)($balances[$cur], $cur), array_keys($balances))),
             'negative' => $balances !== array() && min($balances) < 0,
             'courses'  => array_map(fn (array $c): array => array(
@@ -118,7 +117,7 @@ final class EarningsPage
         $query = static fn (int $page): string => Routes::url(Routes::EARNINGS, array('month' => $data['month']) + ($page > 1 ? array('iPage' => $page) : array()));
         $months = array();
         foreach ($this->report->months() as $ym) {
-            $months[] = array('value' => $ym, 'label' => PageData::date((int) gmmktime(12, 0, 0, (int) substr($ym, 5, 2), 15, (int) substr($ym, 0, 4)), 'F Y'), 'selected' => $ym === $data['month']);
+            $months[] = array('value' => $ym, 'label' => Report::monthLabel($ym), 'selected' => $ym === $data['month']);
         }
         $balances = $data['balances'] === array() ? array(($this->money)(0, ($this->site)())) : $data['balances'];
 

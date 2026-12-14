@@ -339,7 +339,7 @@ harness_section('scopes and the problem code');
 pin('scopes', array(
     'ext:lms:read'  => array('description' => 'Read own courses, lessons and progress.', 'audience' => 'user'),
     'ext:lms:write' => array('description' => 'Mark own lessons done.', 'audience' => 'user'),
-    'ext:lms:teach' => array('description' => 'Read own teacher courses and their students\' names and progress.', 'audience' => 'user'),
+    'ext:lms:teach' => array('description' => 'Read own teacher courses, their students\' names and progress, and own earnings and payouts.', 'audience' => 'user'),
 ), ApiRoutes::scopes(array()));
 pin('scopes: not an array', 'x', ApiRoutes::scopes('x'));
 pin('problem code', array('ext_lms_locked' => array(403, 'This lesson is not open yet.')), ApiRoutes::problemCodes(array()));

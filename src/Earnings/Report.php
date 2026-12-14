@@ -13,7 +13,9 @@ declare(strict_types=1);
 
 namespace mindstellar\lms\Earnings;
 
-use mindstellar\database\Db;
+use mindstellar\currency\CurrencyService;
+use mindstellar\currency\Money;
+use mindstellar\lms\Front\PageData;
 
 /**
  * What the earnings rows add up to: balances, one month by course, the sales list and the payouts.
@@ -46,21 +48,7 @@ final class Report
         return new self(
             new EarningStore(),
             static fn (array $ids): array => \mindstellar\listing\ListingStore::titles($ids),
-            static function (array $ids): array {
-                $ids = array_values(array_unique(array_map('intval', $ids)));
-                if ($ids === array()) {
-                    return array();
-                }
-                $out = array();
-                foreach (Db::select(
-                    'SELECT pk_i_id, s_title FROM ' . DB_TABLE_PREFIX . 't_billing_order_line WHERE pk_i_id IN (' . implode(', ', array_fill(0, count($ids), '?')) . ')',
-                    $ids
-                ) as $row) {
-                    $out[(int) $row['pk_i_id']] = (string) $row['s_title'];
-                }
-
-                return $out;
-            },
+            EarningStore::lineTitles(...),
             static fn (): int => time()
         );
     }
@@ -99,6 +87,24 @@ final class Report
         $stamp = (int) mktime(12, 0, 0, (int) substr($ym, 5, 2), 15, (int) substr($ym, 0, 4));
 
         return array($ym . '-01 00:00:00', date('Y-m', (int) strtotime('+1 month', $stamp)) . '-01 00:00:00');
+    }
+
+    /** The month as a name, like "December 2026". */
+    public static function monthLabel(string $ym): string
+    {
+        return PageData::date((int) gmmktime(12, 0, 0, (int) substr($ym, 5, 2), 15, (int) substr($ym, 0, 4)), 'F Y');
+    }
+
+    /** An amount for people, like "€412.30" or "−€4.20". */
+    public static function money(int $micros, string $currency): string
+    {
+        return CurrencyService::make()->money($micros, strtoupper($currency), false, true);
+    }
+
+    /** An amount as the plain number a form or CSV takes, in the currency's decimals. */
+    public static function plain(int $micros, string $currency): string
+    {
+        return Money::fromMicros($micros, CurrencyService::make()->decimals($currency));
     }
 
     /**

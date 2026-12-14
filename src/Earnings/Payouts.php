@@ -16,9 +16,6 @@ namespace mindstellar\lms\Earnings;
 use mindstellar\currency\CurrencyService;
 use mindstellar\currency\Money;
 use mindstellar\database\Db;
-use mindstellar\lms\Teacher\Routes;
-use mindstellar\mail\CoreEmails;
-use mindstellar\mail\Mailer;
 use mindstellar\user\UserStore;
 
 /**
@@ -26,8 +23,6 @@ use mindstellar\user\UserStore;
  */
 final class Payouts
 {
-    private const EARNINGS_ROUTE = 'lms-teach-earnings';
-
     public function __construct(private EarningStore $store)
     {
     }
@@ -40,7 +35,7 @@ final class Payouts
     /**
      * Record a payout of at most what is owed in that currency. Amount in the currency's decimals, date Y-m-d.
      *
-     * @return array{ok:bool,error:?string,row:?int}
+     * @return array{ok:bool,error:?string,row:?int,micros?:int,currency?:string}
      */
     public function record(int $teacher, string $amount, string $currency, string $date, string $note): array
     {
@@ -92,7 +87,7 @@ final class Payouts
                     'note'     => $note === '' ? null : $note,
                 ));
 
-                return array('ok' => true, 'error' => null, 'row' => (int) Db::scalar('SELECT LAST_INSERT_ID()'));
+                return array('ok' => true, 'error' => null, 'row' => (int) Db::scalar('SELECT LAST_INSERT_ID()'), 'micros' => $micros, 'currency' => $currency);
             },
             static fn (): array => self::refused(__('Another payout for this teacher is being saved. Try again.', 'lms'))
         );
@@ -129,30 +124,8 @@ final class Payouts
             if (!$user || !UserStore::isLive($user) || empty($user['s_email'])) {
                 return false;
             }
-            // Core keeps no language per user, so the mail goes in the site's language.
-            $locale = (string) osc_language();
 
-            return (bool) \Translation::inLocale($locale, static function () use ($row, $user, $locale): bool {
-                $money = CurrencyService::make()->money(-$row['net'], $row['currency'], false, true);
-                $lines = array(
-                    sprintf(__('Amount: %s', 'lms'), $money),
-                    sprintf(__('Date: %s', 'lms'), substr($row['date'], 0, 10)),
-                );
-                if (($row['note'] ?? '') !== '') {
-                    $lines[] = sprintf(__('Reference: %s', 'lms'), $row['note']);
-                }
-                $body = '<p>' . osc_esc_html(__('The site paid you for your courses.', 'lms')) . '</p><p>'
-                    . implode('<br>', array_map(static fn (string $l): string => osc_esc_html($l), $lines)) . '</p>'
-                    . '<p><a href="' . osc_esc_html(Routes::url(self::EARNINGS_ROUTE)) . '">' . osc_esc_html(__('See your earnings', 'lms')) . '</a></p>';
-
-                return Mailer::send(array(
-                    'from'    => CoreEmails::fromAddress(),
-                    'to'      => $user['s_email'],
-                    'subject' => __('You were paid', 'lms'),
-                    'locale'  => $locale,
-                    'body'    => $body,
-                ));
-            });
+            return PayoutMail::send($row, (string) $user['s_email']);
         } catch (\Throwable $e) {
             error_log('LMS payout mail: ' . $e->getMessage());
 

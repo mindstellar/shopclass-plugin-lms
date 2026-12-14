@@ -184,6 +184,11 @@ harness_section('another teacher\'s rows');
 $html = teach($tara, Routes::EARNINGS, 'GET', array('teacher' => (string) $tess, 'user' => (string) $tess, 'id' => (string) $tess))['body'];
 check('asking for another teacher shows your own', $sees($html, 'Knife skills', '777.77') && !str_contains($html, 'Bread at home') && !str_contains($html, '56.44'), $html);
 check('tess never sees tara\'s rows', !str_contains(teach($tess, Routes::EARNINGS)['body'], 'Knife skills'));
+$payout($tara, 1.00, $here . '04 00:00:00', 'TARA-REF');
+$tessPage = teach($tess, Routes::EARNINGS)['body'];
+$taraPage = teach($tara, Routes::EARNINGS)['body'];
+check('each sees only their own payouts', str_contains($tessPage, 'FH-1') && !str_contains($tessPage, 'TARA-REF') && str_contains($taraPage, 'TARA-REF') && !str_contains($taraPage, 'FH-1'));
+pin('and the payouts list holds only theirs', array(array('Bank <b>x</b> FH-1'), array('TARA-REF')), array(array_column($store->payouts($tess), 'note'), array_column($store->payouts($tara), 'note')));
 
 harness_section('paging and the cost');
 $few  = teach($tess, Routes::EARNINGS);

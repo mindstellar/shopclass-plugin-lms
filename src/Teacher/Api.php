@@ -270,8 +270,8 @@ final class Api
                     'type'     => (string) $item['type'],
                     'title'    => Text::typed((string) $item['title']),
                     'state'    => (string) $item['state'],
-                    'done_at'  => $item['state'] === 'done' ? self::time($item['at']) : null,
-                    'opens_at' => $item['state'] === 'locked' ? self::time($item['at']) : null,
+                    'done_at'  => $item['state'] === 'done' ? ApiRoutes::time($item['at']) : null,
+                    'opens_at' => $item['state'] === 'locked' ? ApiRoutes::time($item['at']) : null,
                     'quiz'     => $quiz === null ? null : array('passed' => (bool) $quiz['passed'], 'score' => (int) $quiz['score'], 'attempts' => (int) $quiz['attempts']),
                 );
             }
@@ -280,7 +280,7 @@ final class Api
 
         return self::row($one) + array(
             'course'   => (int) $one['course'],
-            'last_at'  => self::time($one['last']),
+            'last_at'  => ApiRoutes::time($one['last']),
             'sections' => $sections,
         );
     }
@@ -297,7 +297,7 @@ final class Api
         return array(
             'id'          => (int) $row['id'],
             'name'        => (string) $row['name'],
-            'enrolled_at' => self::time($row['enrolled']),
+            'enrolled_at' => ApiRoutes::time($row['enrolled']),
             'status'      => (string) $row['status'],
             'done'        => (int) $row['done'],
             'total'       => (int) $row['total'],
@@ -321,13 +321,6 @@ final class Api
     /** A stored UTC date as RFC 3339. */
     private static function utc(string $utc): string
     {
-        $stamp = $utc === '' ? false : strtotime($utc . ' UTC');
-
-        return $stamp === false ? '' : gmdate('Y-m-d\TH:i:s\Z', $stamp);
-    }
-
-    private static function time(mixed $timestamp): ?string
-    {
-        return is_int($timestamp) ? gmdate('Y-m-d\TH:i:s\Z', $timestamp) : null;
+        return (string) ApiRoutes::time($utc === '' ? false : strtotime($utc . ' UTC'));
     }
 }
