@@ -20,6 +20,7 @@ use mindstellar\api\Response;
 use mindstellar\lms\Front\ContinueLearning;
 use mindstellar\lms\Front\PageData;
 use mindstellar\lms\Front\Routes;
+use mindstellar\lms\Teacher\Api as TeacherApi;
 
 /**
  * The endpoints under /api/v1/ext/lms/: a signed-in caller's courses, a course outline, a lesson
@@ -77,6 +78,7 @@ final class ApiRoutes
             'body'        => $refs['Mark'],
             'responses'   => array(200 => $one('Marked')),
         ));
+        TeacherApi::register($base);
     }
 
     /** The api_scopes filter. */
@@ -85,6 +87,7 @@ final class ApiRoutes
         if (is_array($scopes)) {
             $scopes[self::READ]  = array('description' => 'Read own courses, lessons and progress.', 'audience' => 'user');
             $scopes[self::WRITE] = array('description' => 'Mark own lessons done.', 'audience' => 'user');
+            $scopes[TeacherApi::SCOPE] = array('description' => 'Read own teacher courses and their students\' names and progress.', 'audience' => 'user');
         }
 
         return $scopes;
@@ -414,12 +417,14 @@ final class ApiRoutes
     /**
      * Runs a route's pure method; a refusal becomes core's problem answer, which core never lets a cache keep.
      *
-     * @param \Closure(): array<mixed> $fn
+     * @param \Closure(): (array<mixed>|Response) $fn
      */
-    private static function answer(\Closure $fn): Response
+    public static function answer(\Closure $fn): Response
     {
         try {
-            return Response::ok($fn())->withHeader('Cache-Control', self::NO_STORE);
+            $out = $fn();
+
+            return ($out instanceof Response ? $out : Response::ok($out))->withHeader('Cache-Control', self::NO_STORE);
         } catch (ApiRefusal $e) {
             throw ProblemException::from(Problem::make($e->problem, $e->getMessage(), $e->extra));
         }
