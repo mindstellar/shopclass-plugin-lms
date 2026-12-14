@@ -117,6 +117,17 @@ pin('nothing was written', 0, $orders());
 pin('a guest cart with no course is placed', array(), $refused(static fn () => $guest(array(array('variant' => $mugV, 'qty' => 1)))));
 pin('a signed-in buyer places the course', array(), $refused(static fn () => $checkout->place($tom, array(array('variant' => $spanishV, 'qty' => 1)), $address, 'standard', 'offline')));
 
+harness_section('the refusal kept for a core with no needAccount()');
+$starting = static function (int $user, array $itemIds): array {
+    $event = new \mindstellar\billing\event\CheckoutStarting(array('user_id' => $user, 'lines' => array_map(static fn (int $id): array => array('item_id' => $id, 'qty' => 1), $itemIds)));
+    Cart::onCheckout($event);
+
+    return array_map(static fn (array $r): array => array($r['pointer'], $r['code'], $r['message']), $event->refusals());
+};
+pin('a guest cart with a course is refused by the plugin itself', $refusal, $starting(0, array($mug, $spanish)));
+pin('a guest cart with no course is not', array(), $starting(0, array($mug)));
+pin('a signed-in buyer\'s course is not', array(), $starting($tom, array($spanish)));
+
 harness_section('through POST guest/orders');
 $admin->query('DELETE FROM ' . DB_TABLE_PREFIX . 't_rate_counter');
 $before = $orders();
