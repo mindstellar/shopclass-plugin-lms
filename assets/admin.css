@@ -268,3 +268,18 @@
 }
 
 .lms-approval-price input { inline-size: 7rem; }
+
+.lms-rate { font-variant-numeric: tabular-nums; }
+.lms-rate small { color: var(--osc-ink-muted); margin-inline-start: .25rem; }
+.lms-neg { color: var(--osc-danger); font-weight: 600; }
+.lms-inline-form { display: grid; gap: .6rem; padding: .9rem 1rem; border: 1px solid var(--osc-rule); border-radius: .375rem; background: var(--osc-bench-warm); }
+.lms-inline-form .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .6rem; }
+.lms-inline-form label { display: grid; gap: .25rem; font-size: .8125rem; font-weight: 600; }
+.lms-inline-form .acts { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+.lms-inline-form .help-box { margin: 0; }
+tr.lms-form-row > td { background: var(--osc-bench-warm); }
+.input-pct { display: inline-flex; align-items: center; gap: .4rem; }
+.input-pct input { inline-size: 6rem; }
+.lms-teachers-month form { display: flex; gap: .5rem; align-items: center; }
+.lms-teachers-month .form-select { inline-size: auto; }
+.lms-teacher-cell small { display: block; color: var(--osc-ink-muted); }

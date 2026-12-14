@@ -104,10 +104,12 @@ foreach (array(
     Screens::REVIEW   => 'admin/review.php',
     Screens::PREVIEW  => 'admin/preview.php',
     Screens::STUDENTS => 'admin/students.php',
+    Screens::TEACHERS => 'admin/teachers.php',
 ) as $lmsRoute => $lmsFile) {
     osc_add_route($lmsRoute, str_replace('-', '/', $lmsRoute), str_replace('-', '/', $lmsRoute), osc_plugin_folder(__FILE__) . $lmsFile);
 }
 osc_add_hook('init_admin', array(Screens::class, 'handlePost'));
+osc_add_hook('init_admin', array(Screens::class, 'download'));
 osc_add_hook('admin_menu_init', array(Screens::class, 'menu'));
 osc_add_hook('init_admin', array(Screens::class, 'pages'));
 
