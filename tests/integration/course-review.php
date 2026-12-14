@@ -85,6 +85,18 @@ $p = DB_TABLE_PREFIX;
 $enabled = static fn (int $id): bool => (bool) $admin->query("SELECT b_enabled FROM {$p}t_item WHERE pk_i_id = $id")->fetch_row()[0];
 $count = static fn (): int => (int) $admin->query("SELECT COUNT(*) FROM {$p}t_key_value WHERE s_group = 'lms_review'")->fetch_row()[0];
 pin('edits wait by default', false, (new TeacherSettings())->immediate());
+$stale = static function (int $id) use ($teacher, $review, $boss): bool {
+    $course = Plugin::courses()->find($id);
+    $course->submittedAt = '2026-01-01 00:00:00.000000';
+    Plugin::courses()->save($course);
+    Plugin::store()->set(CourseReview::GROUP, (string) $id, ['teacher' => $teacher, 'at' => $course->submittedAt, 'what' => 'edit', 'locale' => 'en_US']);
+    $approved = $review->approve($id, $boss, $course->submittedAt)->ok;
+    $course->submittedAt = '';
+    Plugin::courses()->save($course);
+    Plugin::store()->delete(CourseReview::GROUP, (string) $id);
+
+    return $approved;
+};
 foreach (['wait', 'live'] as $setting) {
     $mode($setting);
     $id = $details->create($by, $fields('Bread ' . $setting))->courseId;
@@ -166,6 +178,7 @@ foreach (['wait', 'live'] as $setting) {
     pin('teacher receives the note', 'Fix the timing', $review->course($id)->note);
     check('refusal links back to the teacher editor', str_contains(TestMailer::$sent[0]['body'] ?? '', 'href="' . osc_esc_html(Routes::url(Routes::COURSE, ['id' => $id])) . '"'));
     check('the refused draft did not go live', Plugin::lessons()->find($added) === null && $count() === 0);
+    pin('a refused edit with a stale queue row cannot be approved', [false, Course::REFUSED_EDIT, null], [$stale($id), $review->course($id)->state, Plugin::lessons()->find($added)]);
     foreach (['wait', 'live'] as $modeName) {
         $mode($modeName);
         pin('another teacher cannot discard', EditResult::NOT_FOUND, $review->discard($foreign, $id)->code);
@@ -214,4 +227,12 @@ foreach (['wait', 'live'] as $setting) {
     pin('deletion clears the review queue', 0, $count());
     pin('deletion clears private edits', [], Plugin::store()->page('lms_draft', 100));
 }
+$mode('wait');
+$new = $details->create($by, $fields('Rye'))->courseId;
+$courses->addSection($by, $new, []);
+$rye = $courses->addEntry($by, $new, Plugin::courses()->find($new)->sections[0]['id'], Lesson::LESSON, [], 'Rye')->lessonId;
+$lessons->save($by, $rye, Lesson::LESSON, $body('Rye'));
+$review->submit($by, $new);
+$review->refuse($new, $boss, 'Not yet', $review->course($new)->submittedAt);
+pin('a refused new course with a stale queue row cannot be approved', [false, Course::REFUSED, false], [$stale($new), $review->course($new)->state, $enabled($new)]);
 exit(harness_result());
