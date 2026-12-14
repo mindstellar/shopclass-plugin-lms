@@ -155,7 +155,7 @@ pin('a user whose role is asked', EditResult::NOT_FOUND, $details->create($as($a
 $outside = $details->create($as($tess), $in(array('category' => $closed)));
 pin('a category teachers may not use', array(EditResult::INVALID, array('category')), array($outside->code, array_keys($outside->errors)));
 $long = $details->create($as($tess), $in(array('title' => str_repeat('Bread ', 40))));
-pin('a title core refuses comes back with core\'s message', array(EditResult::INVALID, 'Title too long (English).'), array($long->code, $long->errors['title'] ?? ''));
+pin('a title core refuses comes back with core\'s message', array(EditResult::INVALID, 'Title too long.'), array($long->code, $long->errors['title'] ?? ''));
 pin('nothing was written', $before, $count());
 
 $broken = new class (new KvStore()) implements Store {
