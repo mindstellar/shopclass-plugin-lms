@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace mindstellar\lms;
 
 use mindstellar\lms\Admin\Screens;
+use mindstellar\lms\Teacher\TeacherPolicy;
 
 /**
  * Decides who may read a lesson and fetch a course file. It is the only class that reads an
@@ -24,15 +25,20 @@ final class Access
     /** Replaces the clock of Access::lesson() and Access::file() in tests: fn(): int. */
     public static ?\Closure $clock = null;
 
+    /** Replaces the owner lookup of Access::file() in tests: fn(int $userId, int $itemId): bool. */
+    public static ?\Closure $owner = null;
+
     /** @var \Closure fn(): int */
     private \Closure $now;
 
+    /** @param \Closure(int,int):bool|null $owns whether the user owns the course's product; null knows no owner */
     public function __construct(
         private Courses $courses,
         private Lessons $lessons,
         private Enrolments $enrolments,
         ?\Closure $clock = null,
-        private \DateTimeZone $zone = new \DateTimeZone('UTC')
+        private \DateTimeZone $zone = new \DateTimeZone('UTC'),
+        private ?\Closure $owns = null
     ) {
         $this->now = $clock ?? static fn (): int => time();
     }
@@ -94,8 +100,8 @@ final class Access
     }
 
     /**
-     * An active student of a live course gets its files. A file ticked on lessons opens once one
-     * of them is open for the student; a file ticked on none is open at once.
+     * The course owner gets every file. An active student of a live course gets a file that is not waiting for review:
+     * one ticked on lessons opens once one of them is open for the student; one ticked on none is open at once.
      */
     public function download(int $userId, int $itemId, ?int $fileId, ?int $now = null): bool
     {
@@ -103,6 +109,15 @@ final class Access
         if ($course === null || $userId < 1) {
             return false;
         }
+        if (!$this->student($userId, $itemId, $fileId, $course, $now)) {
+            return $this->owns !== null && ($this->owns)($userId, $itemId);
+        }
+
+        return true;
+    }
+
+    private function student(int $userId, int $itemId, ?int $fileId, Course $course, ?int $now): bool
+    {
         $product = Products::find($itemId);
         $seat    = $this->enrolments->active($userId, $itemId);
         if ($product === null || !$product['live'] || $seat === null) {
@@ -110,6 +125,9 @@ final class Access
         }
         if ($fileId === null) {
             return true;
+        }
+        if (in_array($fileId, (new DraftStore(Plugin::store()))->files($itemId)['added'], true)) {
+            return false;
         }
         $now ??= ($this->now)();
         $ticked = false;
@@ -171,6 +189,8 @@ final class Access
     {
         $zone = function_exists('osc_timezone') ? (string) osc_timezone() : '';
 
-        return new self(Plugin::courses(), Plugin::lessons(), Plugin::enrolments(), self::$clock, self::zone($zone));
+        $owns = self::$owner ?? static fn (int $userId, int $itemId): bool => TeacherPolicy::real()->owns($userId, $itemId);
+
+        return new self(Plugin::courses(), Plugin::lessons(), Plugin::enrolments(), self::$clock, self::zone($zone), $owns);
     }
 }

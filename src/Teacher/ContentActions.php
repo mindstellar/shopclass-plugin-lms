@@ -19,6 +19,7 @@ use mindstellar\lms\Admin\LessonForm;
 use mindstellar\lms\CourseReview;
 use mindstellar\lms\Editor;
 use mindstellar\lms\EditResult;
+use mindstellar\lms\Files;
 use mindstellar\lms\Front\Pages as FrontPages;
 use mindstellar\lms\Lesson;
 use mindstellar\lms\LessonEditor;
@@ -65,6 +66,14 @@ final class ContentActions
             ? ($review->details($course->itemId)['title'] ?? '')
             : (ListingStore::titles(array($course->itemId))[$course->itemId] ?? '');
 
+        $upload = $type === Lesson::LESSON && Files::canUpload();
+        $files  = array();
+        foreach ($upload ? Files::ofCourse($course->itemId, true) : array() as $file) {
+            if (in_array($file['id'], $lesson->files, true)) {
+                $files[] = array('id' => $file['id'], 'name' => $file['name'], 'kind' => Files::size($file['size']));
+            }
+        }
+
         $view = array(
             'page'      => $type,
             'id'        => $id,
@@ -77,6 +86,10 @@ final class ContentActions
             'value'     => $value,
             'config'    => $type === Lesson::QUIZ ? LessonForm::quizConfig($lesson, $retry) : null,
             'errors'    => $kept['errors'] ?? array(),
+            'head'      => (string) ($kept['head'] ?? ''),
+            'upload'    => $upload,
+            'files'     => $files,
+            'limits'    => $upload ? Files::limitsLine() : '',
         );
 
         return array('kind' => 'show', 'view' => $view);
@@ -102,20 +115,34 @@ final class ContentActions
             FrontPages::notFound();
         }
 
-        $post = LessonForm::posted($type, false);
-        $by = Editor::teacher($userId, \Params::getParamInt('private_copy') === 1);
-        $result = LessonEditor::real()->save($by, $id, $type, $post);
+        $post    = LessonForm::posted($type, false);
+        $uploads = $type === Lesson::LESSON ? \Params::getFiles('lesson_files') : array();
+        $sent    = 0;
+        foreach (is_array($uploads['error'] ?? null) ? $uploads['error'] : array() as $error) {
+            $sent += (int) $error === UPLOAD_ERR_NO_FILE ? 0 : 1;
+        }
+        $by     = Editor::teacher($userId, \Params::getParamInt('private_copy') === 1);
+        $result = LessonEditor::real()->save($by, $id, $type, $post, $sent > 0 ? $uploads : array(), max(0, \Params::getParamInt('remove_file')));
         if ($result->code === EditResult::NOT_FOUND) {
             FrontPages::notFound();
         }
         if ($result->ok) {
             osc_add_flash_ok_message($result->message);
-        } else {
+        }
+        if (!$result->ok || $result->errors !== array()) {
+            $errors = $result->errors ?: array($result->message);
+            if (!$result->ok && $sent > 0) {
+                $errors[] = __('Choose the files again.', 'lms');
+            }
+            $head = $result->ok
+                ? sprintf(_n('%d file was not added', '%d files were not added', count($result->errors), 'lms'), count($result->errors))
+                : ($type === Lesson::QUIZ ? __('The quiz was not saved', 'lms') : __('The lesson was not saved', 'lms'));
             \Session::getInstance()->_set(self::KEPT, array(
                 'user'   => $userId,
                 'id'     => $id,
-                'post'   => $post,
-                'errors' => $result->errors ?: array($result->message),
+                'post'   => $result->ok ? null : $post,
+                'errors' => $errors,
+                'head'   => $head,
             ));
         }
         $route = $type === Lesson::QUIZ ? Routes::QUIZ : Routes::LESSON;

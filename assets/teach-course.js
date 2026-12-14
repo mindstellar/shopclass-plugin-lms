@@ -115,6 +115,34 @@
         });
     }
 
+    // The lesson files card: dropped files join the file input, and the chosen names show before saving.
+    var drop = root.querySelector('[data-drop]');
+    var pick = drop ? drop.querySelector('[data-drop-input]') : null;
+    var picked = root.querySelector('[data-drop-list]');
+    if (drop && pick && picked) {
+        drop.classList.add('is-ready');
+        var showPicked = function () {
+            picked.textContent = '';
+            Array.prototype.forEach.call(pick.files || [], function (file) { picked.appendChild(el('li', {}, file.name)); });
+            picked.hidden = !picked.children.length;
+        };
+        pick.addEventListener('change', showPicked);
+        ['dragenter', 'dragover'].forEach(function (type) {
+            drop.addEventListener(type, function (e) { e.preventDefault(); drop.classList.add('is-over'); });
+        });
+        drop.addEventListener('dragleave', function () { drop.classList.remove('is-over'); });
+        drop.addEventListener('drop', function (e) {
+            e.preventDefault();
+            drop.classList.remove('is-over');
+            if (!e.dataTransfer || typeof DataTransfer !== 'function') { return; }
+            var all = new DataTransfer();
+            Array.prototype.forEach.call(pick.files || [], function (file) { all.items.add(file); });
+            Array.prototype.forEach.call(e.dataTransfer.files || [], function (file) { all.items.add(file); });
+            pick.files = all.files;
+            showPicked();
+        });
+    }
+
     // The rich-text bar: bold, italic, heading, lists and a link. The server cleans what is posted.
     var area = root.querySelector('[data-rte]');
     if (area && document.execCommand) {

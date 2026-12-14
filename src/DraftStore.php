@@ -52,6 +52,46 @@ final class DraftStore
         return 'l' . $id;
     }
 
+    private static function filesKey(int $id): string
+    {
+        return 'f' . $id;
+    }
+
+    /**
+     * Files uploaded for the draft and live files it drops, by Digital Goods id.
+     *
+     * @return array{added:list<int>,removed:list<int>}
+     */
+    public function files(int $itemId): array
+    {
+        $row  = $this->store->get(self::GROUP, self::filesKey($itemId));
+        $list = static fn (mixed $ids): array => array_values(array_unique(array_filter(array_map('intval', is_array($ids) ? $ids : array()), static fn (int $id): bool => $id > 0)));
+
+        return array('added' => $list($row['added'] ?? null), 'removed' => $list($row['removed'] ?? null));
+    }
+
+    /**
+     * @param list<int> $added
+     * @param list<int> $removed
+     */
+    public function saveFiles(int $itemId, array $added, array $removed): void
+    {
+        if ($added === array() && $removed === array()) {
+            $this->store->delete(self::GROUP, self::filesKey($itemId));
+
+            return;
+        }
+        $this->store->set(self::GROUP, self::filesKey($itemId), array('added' => array_values(array_unique($added)), 'removed' => array_values(array_unique($removed))));
+    }
+
+    /** Drop the list and, after commit, the files uploaded for the draft. */
+    public function clearFiles(int $itemId): void
+    {
+        $added = $this->files($itemId)['added'];
+        $this->store->delete(self::GROUP, self::filesKey($itemId));
+        Files::detachLater($itemId, $added);
+    }
+
     /** Omit the product when only the course or its lessons changed. */
     public function save(Course $course, ?array $product = null): void
     {
@@ -152,6 +192,7 @@ final class DraftStore
         foreach ($this->changed($draft) as $lesson) {
             $this->removeLesson($lesson->id);
         }
+        $this->clearFiles($draft->itemId);
         $this->clearProduct($draft->itemId);
     }
 

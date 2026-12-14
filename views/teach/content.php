@@ -46,12 +46,13 @@ $say    = static fn (string $text): string => osc_esc_html($text);
     </nav>
     <div class="lms-t-head"><h1><?php echo $say($v['title'] ?: $kind); ?></h1></div>
     <?php if ($f['errors']) { ?>
-        <div class="lms-t-errs" role="alert"><ul>
+        <div class="lms-t-errs" role="alert"><?php if ($f['head'] !== '') { ?><b><?php echo $say($f['head']); ?></b><?php } ?><ul>
             <?php foreach ($f['errors'] as $error) { ?><li><?php echo $say($error); ?></li><?php } ?>
         </ul></div>
     <?php } ?>
-    <form class="lms-t-form nocsrf" method="post" action="<?php echo $say(Routes::url(Routes::CONTENT_SAVE)); ?>">
+    <form class="lms-t-form nocsrf" method="post" action="<?php echo $say(Routes::url(Routes::CONTENT_SAVE)); ?>"<?php echo $f['upload'] ? ' enctype="multipart/form-data"' : ''; ?>>
         <?php echo osc_csrf_token_form(); ?>
+        <?php if ($f['upload']) { ?><button class="lms-t-hide" type="submit" tabindex="-1" aria-hidden="true"><?php echo $say(__('Save lesson', 'lms')); ?></button><?php } ?>
         <input type="hidden" name="private_copy" value="<?php echo $f['immediate'] ? 0 : 1; ?>">
         <input type="hidden" name="id" value="<?php echo (int) $f['id']; ?>">
         <input type="hidden" name="type" value="<?php echo $say($f['page']); ?>">
@@ -92,6 +93,29 @@ $say    = static fn (string $text): string => osc_esc_html($text);
                         <small><span data-video-provider></span> · <span data-video-id></span></small>
                     </div>
                 </div>
+                <?php if ($f['upload']) { ?>
+                    <div class="lms-t-card lms-t-files-card">
+                        <h2 id="lms-t-files"><?php echo $say(__('Files', 'lms')); ?></h2>
+                        <?php if ($f['files']) { ?>
+                            <ul class="lms-t-files" aria-labelledby="lms-t-files">
+                                <?php foreach ($f['files'] as $file) { ?>
+                                    <li>
+                                        <span class="lms-t-ext" aria-hidden="true"><?php echo $say(strtoupper((string) pathinfo($file['name'], PATHINFO_EXTENSION)) ?: '·'); ?></span>
+                                        <span><?php echo $say($file['name']); ?><small><?php echo $say($file['kind']); ?></small></span>
+                                        <button class="lms-t-icon-btn" type="submit" name="remove_file" value="<?php echo (int) $file['id']; ?>" formnovalidate aria-label="<?php echo $say(sprintf(__('Remove %s', 'lms'), $file['name'])); ?>">×</button>
+                                    </li>
+                                <?php } ?>
+                            </ul>
+                        <?php } ?>
+                        <label class="lms-t-drop" data-drop>
+                            <input type="file" name="lesson_files[]" multiple data-drop-input>
+                            <span><?php echo $say(__('Drop files here or', 'lms')); ?> <b><?php echo $say(__('choose files', 'lms')); ?></b></span>
+                            <small><?php echo $say($f['limits']); ?></small>
+                        </label>
+                        <ul class="lms-t-picked" data-drop-list hidden></ul>
+                        <span class="lms-t-hint"><?php echo $say(__('Students download them once the lesson opens.', 'lms')); ?></span>
+                    </div>
+                <?php } ?>
             <?php } ?>
         </div>
         <aside class="lms-t-side">

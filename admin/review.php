@@ -121,7 +121,14 @@ $changedPrice = $before && ReviewView::price($before) !== $price;
                     <?php echo osc_esc_html($removed->title); ?>
                     <small><?php echo osc_esc_html(sprintf(_n('%d student finished this lesson', '%d students finished this lesson', $n, 'lms'), $n)); ?> · <?php _e('No longer counts toward completion', 'lms'); ?></small>
                 </div>
-            <?php } ?>
+            <?php }
+            foreach (array('added' => __('Files added', 'lms'), 'removed' => __('Files removed', 'lms')) as $kind => $label) {
+                if ($review->files[$kind] !== array()) { ?>
+                    <div><strong<?php echo $kind === 'removed' ? ' class="text-danger"' : ''; ?>><?php echo osc_esc_html($label); ?></strong>
+                        <?php echo osc_esc_html(implode(', ', $review->files[$kind])); ?>
+                    </div>
+                <?php }
+            } ?>
         </div>
     <?php } ?>
     <h2><?php _e('Details', 'lms'); ?></h2>

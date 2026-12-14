@@ -352,13 +352,21 @@ final class CourseReview
             }
         }
         if ($live->published()) {
+            $files = $this->drafts->files($id);
+            $gone  = array_values(array_diff($live->lessonIds(), $next->lessonIds()));
+            $loose = array_merge($files['added'], $files['removed']);
+            foreach ($this->lessons->many($gone) as $lesson) {
+                $loose = array_merge($loose, $lesson->files);
+            }
             foreach ($this->drafts->changed($next) as $lesson) {
                 $this->lessons->save($lesson);
             }
-            foreach (array_diff($live->lessonIds(), $next->lessonIds()) as $removed) {
+            foreach ($gone as $removed) {
                 $this->store->delete(Lesson::GROUP, (string) $removed);
             }
+            $this->drafts->saveFiles($id, array(), array());
             $this->drafts->clear($next);
+            Files::detachLater($id, Files::unticked(array_values(array_unique($loose)), $this->lessons->many($next->lessonIds())));
         }
         $next->state = Course::LIVE;
         $next->submittedAt = $next->note = '';
