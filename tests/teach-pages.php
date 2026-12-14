@@ -93,10 +93,10 @@ $as    = static fn (int $user, string $route, int $id = 0, int $number = 1): arr
 harness_section('the account menu');
 $GLOBALS['lmsUser'] = TEACHER_A;
 $menu = Routes::menu(array(array('name' => 'Dashboard', 'class' => 'opt_dashboard')), $policy);
-pin('a teacher sees the three entries after the others', array('opt_dashboard', 'opt_lms_teach', 'opt_lms_teach_courses', 'opt_lms_teach_students'), array_column($menu, 'class'));
-pin('all sit in the Teaching group', array_fill(0, 3, array('teaching', 'Teaching')), array_map(static fn (array $e): array => array($e['group'], $e['group_label']), array_slice($menu, 1)));
-pin('and light up on their own pages', array(array('route:lms-teach'), array('route:lms-teach-courses', 'route:lms-teach-course', 'route:lms-teach-outline', 'route:lms-teach-lesson', 'route:lms-teach-quiz'), array('route:lms-teach-students')), array_column(array_slice($menu, 1), 'match'));
-pin('and their addresses', array('https://example.test/lms-teach', 'https://example.test/lms-teach-courses', 'https://example.test/lms-teach-students'), array_column($menu, 'url'));
+pin('a teacher sees the four entries after the others', array('opt_dashboard', 'opt_lms_teach', 'opt_lms_teach_courses', 'opt_lms_teach_students', 'opt_lms_teach_earnings'), array_column($menu, 'class'));
+pin('all sit in the Teaching group', array_fill(0, 4, array('teaching', 'Teaching')), array_map(static fn (array $e): array => array($e['group'], $e['group_label']), array_slice($menu, 1)));
+pin('and light up on their own pages', array(array('route:lms-teach'), array('route:lms-teach-courses', 'route:lms-teach-course', 'route:lms-teach-outline', 'route:lms-teach-lesson', 'route:lms-teach-quiz'), array('route:lms-teach-students'), array('route:lms-teach-earnings')), array_column(array_slice($menu, 1), 'match'));
+pin('and their addresses', array('https://example.test/lms-teach', 'https://example.test/lms-teach-courses', 'https://example.test/lms-teach-students', 'https://example.test/lms-teach-earnings'), array_column($menu, 'url'));
 $GLOBALS['lmsUser'] = MEMBER;
 pin('a member sees none', 1, count(Routes::menu(array(array('class' => 'opt_dashboard')), $policy)));
 $GLOBALS['lmsUser'] = 0;

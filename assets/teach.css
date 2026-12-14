@@ -101,3 +101,13 @@ a.lms-t-name:hover { text-decoration: underline; }
     .lms-t-table td { display: flex; justify-content: space-between; gap: 1rem; border: 0; padding-block: .2rem; }
     .lms-t-table td[data-label]::before { content: attr(data-label); color: var(--lms-muted); }
 }
+
+/* Earnings */
+.lms-t-earn .lms-t-head .lms-t-toolbar { margin: 0; }
+.lms-t-stat dd small { display: block; margin-block-start: .35rem; color: var(--lms-muted); font-size: .875rem; font-weight: 400; }
+.lms-t-stat.neg dd { color: var(--lms-warn); }
+.lms-t-rate-line { margin-block: 0 1.5rem; }
+.lms-t-table .num { text-align: end; font-variant-numeric: tabular-nums; }
+.lms-t-table tfoot td { font-weight: 700; }
+.lms-t-table tr.is-minus td { color: var(--lms-warn); }
+.lms-t-small { font-size: .875rem; }

@@ -21,6 +21,8 @@ use mindstellar\lms\Front\ContinueLearning;
 use mindstellar\lms\Front\PageData;
 use mindstellar\lms\Front\Routes;
 use mindstellar\lms\Teacher\Api as TeacherApi;
+use mindstellar\lms\Teacher\EarningsPage;
+use mindstellar\lms\Teacher\TeacherPolicy;
 
 /**
  * The endpoints under /api/v1/ext/lms/: a signed-in caller's courses, a course outline, a lesson
@@ -79,6 +81,17 @@ final class ApiRoutes
             'responses'   => array(200 => $one('Marked')),
         ));
         TeacherApi::register($base);
+        osc_api_register_route('GET', 'ext/lms/teach/earnings', $base + array(
+            'handler'     => array(self::class, 'showEarnings'),
+            'scope'       => TeacherApi::SCOPE,
+            'summary'     => 'The teacher\'s own earnings',
+            'description' => 'The balance, the rate, one month by course, its sales and refunds (50 a page, newest first) and the payouts. No buyer or order is named. A caller who is not a teacher and has no earnings gets 404.',
+            'query'       => array('type' => 'object', 'properties' => array(
+                'month' => array('type' => 'string', 'pattern' => '^[0-9]{4}-[0-9]{2}$', 'description' => 'YYYY-MM, the current month back 12 months. Anything else answers the current month.'),
+                'page'  => array('type' => 'integer', 'minimum' => 1, 'description' => 'A page of the month\'s sales; past the end answers the last page.'),
+            )),
+            'responses'   => array(200 => $one('Earnings')),
+        ));
     }
 
     /** The api_scopes filter. */
@@ -119,7 +132,44 @@ final class ApiRoutes
         $cert  = $link + array('description' => 'The certificate page; only when the course gives certificates and the caller completed it.');
         $count = array('done' => $int + array('description' => 'Lessons and quizzes done.'), 'total' => $int + array('description' => 'Lessons and quizzes in the course.'));
 
+        $amount = array('type' => 'object', 'required' => array('amount', 'currency', 'formatted'), 'properties' => array(
+            'amount'    => $text + array('description' => 'A decimal string, negative for a refund.'),
+            'currency'  => $text,
+            'formatted' => $text + array('description' => 'As the site writes it.'),
+        ));
+        $amounts = array('type' => 'array', 'items' => $amount, 'description' => 'One amount per currency.');
+        $day     = array('type' => 'string', 'description' => 'A date in the site\'s time, YYYY-MM-DD.');
+
         return array(
+            'Earnings' => array(
+                'type'       => 'object',
+                'required'   => array('month', 'rate', 'balances', 'negative', 'courses', 'totals', 'sales', 'payouts', 'page', 'pages', 'total'),
+                'properties' => array(
+                    'month'    => $text + array('description' => 'YYYY-MM.'),
+                    'rate'     => array('type' => 'object', 'required' => array('percent', 'custom'), 'properties' => array('percent' => $int, 'custom' => $bool + array('description' => 'False when the site rate applies.'))),
+                    'balances' => $amounts + array('description' => 'What is owed per currency; below zero comes off the next payout.'),
+                    'negative' => $bool,
+                    'courses'  => array('type' => 'array', 'items' => array(
+                        'type'       => 'object',
+                        'required'   => array('title', 'sales', 'refunds', 'gross', 'share'),
+                        'properties' => array('title' => $text, 'sales' => $int, 'refunds' => $int, 'gross' => $amounts, 'share' => $amounts),
+                    )),
+                    'totals'   => array('type' => 'object', 'required' => array('sales', 'refunds', 'gross', 'share'), 'properties' => array('sales' => $int, 'refunds' => $int, 'gross' => $amounts, 'share' => $amounts)),
+                    'sales'    => array('type' => 'array', 'items' => array(
+                        'type'       => 'object',
+                        'required'   => array('date', 'kind', 'course', 'gross', 'share'),
+                        'properties' => array('date' => $day, 'kind' => array('type' => 'string', 'enum' => array('sale', 'refund')), 'course' => $text, 'gross' => $amount, 'share' => $amount),
+                    )),
+                    'payouts'  => array('type' => 'array', 'items' => array(
+                        'type'       => 'object',
+                        'required'   => array('date', 'amount', 'reference'),
+                        'properties' => array('date' => $day, 'amount' => $amount, 'reference' => $text),
+                    )),
+                    'page'     => $int,
+                    'pages'    => $int,
+                    'total'    => $int + array('description' => 'Sales and refunds in the month.'),
+                ),
+            ),
             'Course'  => array(
                 'type'       => 'object',
                 'required'   => array('id', 'title', 'status', 'url', 'enrolled_at', 'done', 'total', 'completed', 'completed_at'),
@@ -209,6 +259,44 @@ final class ApiRoutes
     public static function listCourses(ApiCall $call): Response
     {
         return self::answer(static fn (): array => self::courses($call->userId()));
+    }
+
+    public static function showEarnings(ApiCall $call): Response
+    {
+        $request = $call->request();
+        $month   = $request->queryString('month');
+        $page    = max(1, $request->queryInt('page', 1));
+
+        return self::answer(static fn (): array => self::earnings($call->userId(), $month, $page));
+    }
+
+    /**
+     * The caller's own earnings, as the Earnings page has them.
+     *
+     * @return array<string,mixed>
+     * @throws ApiRefusal
+     */
+    public static function earnings(int $userId, string $month, int $page, ?EarningsPage $source = null, ?TeacherPolicy $policy = null): array
+    {
+        $source ??= EarningsPage::real();
+        if ($userId < 1 || !$source->mayOpen(($policy ?? TeacherPolicy::real())->isTeacher($userId), $userId)) {
+            throw new ApiRefusal('not_found', __('No earnings here.', 'lms'));
+        }
+        $data = $source->data($userId, $month, $page);
+
+        return array(
+            'month'    => $data['month'],
+            'rate'     => $data['rate'],
+            'balances' => $data['balances'],
+            'negative' => $data['negative'],
+            'courses'  => $data['courses'],
+            'totals'   => $data['totals'],
+            'sales'    => array_map(static fn (array $r): array => array('date' => substr($r['date'], 0, 10)) + $r, $data['sales']),
+            'payouts'  => array_map(static fn (array $p): array => array('date' => substr($p['date'], 0, 10), 'amount' => $p['amount'], 'reference' => $p['reference']), $data['payouts']),
+            'page'     => $data['page'],
+            'pages'    => $data['pages'],
+            'total'    => $data['total'],
+        );
     }
 
     public static function showCourse(ApiCall $call): Response

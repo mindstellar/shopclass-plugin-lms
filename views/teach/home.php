@@ -39,6 +39,9 @@ if (($view['page'] ?? '') !== 'home') {
     <dl class="lms-t-stats">
         <div class="lms-t-stat"><dt><?php echo osc_esc_html(__('Live courses', 'lms')); ?></dt><dd><?php echo (int) $view['live']; ?></dd></div>
         <div class="lms-t-stat"><dt><?php echo osc_esc_html(__('Students', 'lms')); ?></dt><dd><?php echo (int) $view['students']; ?></dd></div>
+        <?php if (($view['earned'] ?? null) !== null) { ?>
+            <div class="lms-t-stat"><dt><?php echo osc_esc_html(__('Earned this month', 'lms')); ?></dt><dd><a href="<?php echo osc_esc_html($view['earningsUrl']); ?>"><?php echo osc_esc_html(implode(' · ', $view['earned'])); ?></a></dd></div>
+        <?php } ?>
     </dl>
     <section class="lms-t-sec">
         <h2><?php echo osc_esc_html(__('Needs you', 'lms')); ?><?php echo $view['needs'] !== array() ? ' <small>' . count($view['needs']) . '</small>' : ''; ?></h2>

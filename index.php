@@ -30,6 +30,7 @@ use mindstellar\lms\Admin\CourseNotices;
 use mindstellar\lms\Admin\Screens;
 use mindstellar\lms\Api;
 use mindstellar\lms\DraftCover;
+use mindstellar\lms\Earnings\Ledger;
 use mindstellar\lms\Files;
 use mindstellar\lms\Front\Actions;
 use mindstellar\lms\Front\ContinueLearning;
@@ -112,6 +113,8 @@ osc_add_hook('init_admin', array(Screens::class, 'pages'));
 
 // The shop: paid, refunded and cancelled orders, the cart and the receipt.
 Orders::register();
+// A teacher's share of each paid course line, reversed on a refund, cancel or credit note.
+Ledger::register();
 Cart::register();
 Receipt::register();
 

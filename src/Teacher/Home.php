@@ -23,7 +23,7 @@ final class Home
     /** Replaces the profile the home card reads, in tests. */
     public static ?Profile $profile = null;
 
-    public function __construct(private CourseRows $rows, private ?StudentsPage $students = null)
+    public function __construct(private CourseRows $rows, private ?StudentsPage $students = null, private ?EarningsPage $earnings = null)
     {
     }
 
@@ -60,6 +60,8 @@ final class Home
             'listUrl'     => Routes::url(Routes::COURSES),
             'recent'      => $rows === array() ? array() : ($this->students ?? StudentsPage::real())->recent($userId),
             'studentsUrl' => Routes::url(Routes::STUDENTS),
+            'earned'      => $this->earnings?->earned($userId),
+            'earningsUrl' => Routes::url(Routes::EARNINGS),
         );
     }
 }
