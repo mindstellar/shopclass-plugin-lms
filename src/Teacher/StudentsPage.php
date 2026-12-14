@@ -17,6 +17,7 @@ use mindstellar\lms\Admin\Students as AdminStudents;
 use mindstellar\lms\Front\PageData;
 use mindstellar\lms\Plugin;
 use mindstellar\lms\Quiz;
+use mindstellar\lms\Text;
 
 /**
  * What the Students page prints: the course picker, one page of names with progress, and one student's outline.
@@ -137,7 +138,7 @@ final class StudentsPage
         return array(
             'id'        => $row['id'],
             'name'      => $row['name'],
-            'initials'  => self::initials($row['name']),
+            'initials'  => Text::initials($row['name']),
             'enrolled'  => self::date($row['enrolled']),
             'done'      => $row['done'],
             'total'     => $row['total'],
@@ -183,7 +184,7 @@ final class StudentsPage
 
         return array(
             'name'     => $one['name'],
-            'initials' => self::initials($one['name']),
+            'initials' => Text::initials($one['name']),
             'enrolled' => self::date($one['enrolled']),
             'done'     => $one['done'],
             'total'    => $one['total'],
@@ -212,16 +213,5 @@ final class StudentsPage
     private static function date(int $stamp): string
     {
         return PageData::date($stamp, (function_exists('osc_date_format') ? (string) osc_date_format() : '') ?: 'j M Y');
-    }
-
-    private static function initials(string $name): string
-    {
-        $words = preg_split('/\s+/u', trim($name), -1, PREG_SPLIT_NO_EMPTY) ?: array();
-        $out   = '';
-        foreach (array_slice($words, 0, 2) as $word) {
-            $out .= mb_strtoupper(mb_substr($word, 0, 1));
-        }
-
-        return $out;
     }
 }

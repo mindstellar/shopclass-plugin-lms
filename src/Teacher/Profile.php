@@ -58,17 +58,7 @@ final class Profile
         return new self(
             Plugin::store(),
             $policy,
-            static function (array $ids): array {
-                $out = array();
-                foreach (Db::select(
-                    'SELECT pk_i_id, s_name, s_username, b_enabled, b_active FROM ' . DB_TABLE_PREFIX . 't_user WHERE pk_i_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')',
-                    $ids
-                ) as $row) {
-                    $out[(int) $row['pk_i_id']] = array('name' => UserStore::displayName($row), 'username' => (string) $row['s_username'], 'live' => UserStore::isLive($row));
-                }
-
-                return $out;
-            },
+            self::accounts(...),
             static function (array $ids): array {
                 $out = array();
                 foreach (Db::select(
@@ -97,6 +87,30 @@ final class Profile
                 return array_slice($out, 0, self::MAX_COURSES);
             }
         );
+    }
+
+    /**
+     * The accounts a teacher page or byline names, by id. live is false for a disabled or inactive user.
+     *
+     * @param int[] $ids
+     *
+     * @return array<int,array{name:string,username:string,live:bool}>
+     */
+    public static function accounts(array $ids): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids), static fn (int $id): bool => $id > 0)));
+        if ($ids === array()) {
+            return array();
+        }
+        $out = array();
+        foreach (Db::select(
+            'SELECT pk_i_id, s_name, s_username, b_enabled, b_active FROM ' . DB_TABLE_PREFIX . 't_user WHERE pk_i_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')',
+            $ids
+        ) as $row) {
+            $out[(int) $row['pk_i_id']] = array('name' => UserStore::displayName($row), 'username' => (string) $row['s_username'], 'live' => UserStore::isLive($row));
+        }
+
+        return $out;
     }
 
     public function headline(int $userId): string

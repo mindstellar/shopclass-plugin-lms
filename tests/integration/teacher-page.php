@@ -42,6 +42,13 @@ if (!function_exists('osc_item_url_from_item')) {
     }
 }
 
+if (!function_exists('osc_user_login_url')) {
+    function osc_user_login_url($return = '')
+    {
+        return 'https://example.test/login';
+    }
+}
+
 if (!function_exists('osc_format_price')) {
     function osc_format_price($micros, $symbol = '', $code = null)
     {
@@ -167,6 +174,18 @@ check('the student count is hidden when the setting is off', !str_contains((stri
 osc_set_preference('show_students', '1', 'lms');
 scratchdb_forget_cache();
 osc_reset_preferences();
+
+harness_section('the byline from the real user table');
+$box   = mindstellar\lms\Front\CourseBox::view($live, 0, 'https://example.test/item/' . $live);
+$boxed = mindstellar\lms\Front\CourseBox::html((array) $box);
+pin('the course box names the teacher and links the page', array('Tess Bake', true), array($box['teacher'] ?? '', str_contains($box['teacherUrl'] ?? '', 'tess')));
+check('the box HTML has the name and no e-mail', str_contains($boxed, 'Tess Bake') && !str_contains($boxed, 'secret'), $boxed);
+mindstellar\lms\Api::reset();
+$api = mindstellar\lms\Api::value($live, 0);
+pin('the course API names the teacher and the page', array('Tess Bake', true), array($api['teacher'] ?? '', str_contains($api['teacher_url'] ?? '', 'tess')));
+check('the course API has no e-mail', !str_contains((string) json_encode($api), 'secret'), json_encode($api));
+$cards = mindstellar\lms\Front\ContinueLearning::html(mindstellar\lms\Front\ContinueLearning::mine($stu[0])['cards']);
+check('a student\'s card names the teacher, with no e-mail', str_contains($cards, 'Tess Bake') && !str_contains($cards, 'secret'), $cards);
 
 harness_section('role taken away');
 $html = (string) page_html('gone');

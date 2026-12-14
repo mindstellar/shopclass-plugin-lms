@@ -16,8 +16,8 @@ namespace mindstellar\lms\Front;
 use mindstellar\database\Db;
 use mindstellar\lms\Plugin;
 use mindstellar\lms\Syllabus;
-use mindstellar\lms\Text;
 use mindstellar\lms\Teacher\Profile;
+use mindstellar\lms\Text;
 
 /**
  * The public page of a teacher at learn/teacher/{username}: photo, headline, About and the live courses.
@@ -122,7 +122,7 @@ final class TeacherPage
         return array(
             'page'     => 'teacher',
             'name'     => $user['name'],
-            'initials' => self::initials($user['name']),
+            'initials' => Text::initials($user['name']),
             'photo'    => function_exists('osc_has_user_avatar') && osc_has_user_avatar($id) ? osc_user_avatar_url($id, 'preview') : '',
             'headline' => $this->profile->headline($id),
             'about'    => $this->profile->about(array($id), $locale)[$id] ?? '',
@@ -165,15 +165,5 @@ final class TeacherPage
             'votes'  => $votes,
             'meta'   => implode(' · ', $bits),
         );
-    }
-
-    private static function initials(string $name): string
-    {
-        $out = '';
-        foreach (array_slice(preg_split('/\s+/u', trim($name)) ?: array(), 0, 2) as $word) {
-            $out .= mb_strtoupper(mb_substr($word, 0, 1, 'UTF-8'), 'UTF-8');
-        }
-
-        return $out;
     }
 }

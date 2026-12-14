@@ -13,10 +13,8 @@ declare(strict_types=1);
 
 namespace mindstellar\lms\Teacher;
 
-use mindstellar\database\Db;
 use mindstellar\lms\Course;
 use mindstellar\lms\Front\TeacherPage;
-use mindstellar\user\UserStore;
 
 /**
  * Who taught a course, for the places that name the teacher: the box, the cards and the API. Only a course made
@@ -41,17 +39,7 @@ final class Byline
             new DbItemStore(),
             TeacherPolicy::real(),
             Profile::real(),
-            static function (array $ids): array {
-                $out = array();
-                foreach (Db::select(
-                    'SELECT pk_i_id, s_name, s_username, b_enabled, b_active FROM ' . DB_TABLE_PREFIX . 't_user WHERE pk_i_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')',
-                    $ids
-                ) as $row) {
-                    $out[(int) $row['pk_i_id']] = array('name' => UserStore::displayName($row), 'username' => (string) $row['s_username'], 'live' => UserStore::isLive($row));
-                }
-
-                return $out;
-            }
+            Profile::accounts(...)
         );
     }
 

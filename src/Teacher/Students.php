@@ -23,6 +23,7 @@ use mindstellar\lms\Lesson;
 use mindstellar\lms\Lessons;
 use mindstellar\lms\Plugin;
 use mindstellar\lms\Progress;
+use mindstellar\lms\Text;
 
 /**
  * What a teacher may see of their own students: a display name and progress, nothing else.
@@ -160,7 +161,7 @@ final class Students
         $titles = $this->titles(array_values(array_unique(array_map(static fn (array $r): int => (int) $r['fk_i_item_id'], $rows))));
 
         return array_map(static fn (array $r): array => array(
-            'name'     => self::name($r),
+            'name'     => Text::userName($r),
             'course'   => $titles[(int) $r['fk_i_item_id']] ?? '',
             'item'     => (int) $r['fk_i_item_id'],
             'enrolled' => self::time((string) $r['dt_enrolled']),
@@ -180,7 +181,7 @@ final class Students
         }
         $like = '%' . str_replace(array(self::ESCAPE, '%', '_'), array(self::ESCAPE . self::ESCAPE, self::ESCAPE . '%', self::ESCAPE . '_'), $find) . '%';
 
-        return array(" WHERE e.fk_i_item_id = ? AND COALESCE(NULLIF(u.s_name, ''), u.s_username) LIKE ? ESCAPE '" . self::ESCAPE . "'", array($itemId, $like));
+        return array(" WHERE e.fk_i_item_id = ? AND " . Text::userNameSql('u.') . " LIKE ? ESCAPE '" . self::ESCAPE . "'", array($itemId, $like));
     }
 
     /**
@@ -195,7 +196,7 @@ final class Students
 
         return array(
             'id'        => $seat->id,
-            'name'      => self::name($row),
+            'name'      => Text::userName($row),
             'enrolled'  => $seat->enrolledAt,
             'status'    => $seat->status,
             'done'      => $summary['done'],
@@ -221,14 +222,6 @@ final class Students
             (int) ($row['i_done'] ?? 0),
             is_array($progress) ? $progress : array()
         );
-    }
-
-    /** @param array<string,mixed> $row */
-    private static function name(array $row): string
-    {
-        $name = trim((string) ($row['s_name'] ?? ''));
-
-        return $name !== '' ? $name : (string) ($row['s_username'] ?? '');
     }
 
     private static function time(string $date): int
