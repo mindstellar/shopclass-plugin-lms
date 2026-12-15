@@ -43,7 +43,7 @@ A user who holds the **Teacher** role makes and sells their own courses from **M
 - **Menu:** a teacher sees **Teaching**, **Courses I teach**, **Students** and **Earnings** in My account. **Teaching** shows live courses, students, drafts and recent enrolments.
 - **Course details:** title, description (bold, lists and links), category, price, one photo, what students will learn, a "Planned share" line and the Certificate switch. Enter a title, choose a category and add a photo if the shop requires one. Save the course as a **Draft**.
 - Teachers can write lessons, add videos, choose how many days after enrolment a lesson opens, enable previews, and build quizzes.
-- **Lesson files:** teachers add and remove files on the lesson form, through Digital Goods 2.6.0 or later with its file types, size and count limits. A file added while a change waits for approval stays private until it is approved. A file taken off its last lesson is deleted.
+- **Lesson files:** teachers add and remove files on the lesson form, through Digital Goods 2.6.0 or later with its file types, size and count limits. A file added while a change waits for approval stays private until it is approved. A file taken off its last lesson is deleted. Someone who may not have a course file gets 404 from the download link.
 - To send a course for review, add a title, description, category, price and at least one lesson or quiz. Fill in every lesson and quiz. Enter 0 for a free course.
 - Courses accept one photo. Set the listing photo minimum to zero or one.
 - New courses and their photos stay private until approval. Lesson and quiz links open the read-only outline during review. Withdraw the submission to edit it.

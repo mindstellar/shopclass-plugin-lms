@@ -88,7 +88,7 @@ if (!$withDg) {
 }
 if ($withDg) {
     spl_autoload_register(static function (string $class) use ($dgDir): void {
-        if (strncmp($class, 'mindstellar\\digitalgoods\\', 25) === 0 && is_file($file = $dgDir . '/src/' . substr($class, 25) . '.php')) {
+        if (strncmp($class, 'mindstellar\\digitalgoods\\', 25) === 0 && is_file($file = $dgDir . '/src/' . str_replace('\\', '/', substr($class, 25)) . '.php')) {
             require $file;
         }
     });

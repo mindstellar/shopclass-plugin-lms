@@ -3309,7 +3309,7 @@ msgid_plural "%1$s · %2$d students"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Files.php:120
+#: src/Files.php:133
 msgid "%1$s · up to %2$s each · %3$d file per course"
 msgid_plural "%1$s · up to %2$s each · %3$d files per course"
 msgstr[0] ""

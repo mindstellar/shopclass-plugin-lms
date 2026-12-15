@@ -13,7 +13,9 @@ declare(strict_types=1);
 
 namespace mindstellar\lms;
 
+use mindstellar\boot\CoreServices;
 use mindstellar\database\Db;
+use mindstellar\digitalgoods\event\DownloadRefused;
 
 /**
  * Course files from Digital Goods, opened by enrolment. Digital Goods keeps and serves the bytes;
@@ -44,6 +46,17 @@ final class Files
     public static function register(): void
     {
         osc_add_filter(self::FILTER, array(self::class, 'allow'), 10);
+        if (class_exists(CoreServices::class)) {
+            CoreServices::dispatcher()->listen(DownloadRefused::class, array(self::class, 'refused'));
+        }
+    }
+
+    /** A refused course file answers 404, as the teacher pages do for what is not yours, and so no one learns which keys exist. */
+    public static function refused(DownloadRefused $event): void
+    {
+        if ($event->itemId() > 0 && Plugin::courses()->find($event->itemId()) !== null) {
+            $event->hide();
+        }
     }
 
     /** Whether Digital Goods is on and asks the LMS about course files. */

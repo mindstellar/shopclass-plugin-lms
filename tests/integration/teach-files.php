@@ -50,7 +50,7 @@ if (!is_file($dgDir . '/src/Uploads.php')) {
     exit(getenv('REQUIRE_CORE') === '1' ? 1 : 0);
 }
 spl_autoload_register(static function (string $class) use ($dgDir): void {
-    if (strncmp($class, 'mindstellar\\digitalgoods\\', 25) === 0 && is_file($file = $dgDir . '/src/' . substr($class, 25) . '.php')) {
+    if (strncmp($class, 'mindstellar\\digitalgoods\\', 25) === 0 && is_file($file = $dgDir . '/src/' . str_replace('\\', '/', substr($class, 25)) . '.php')) {
         require $file;
     }
 });
@@ -124,6 +124,14 @@ $gets = static function (int $user, int $item, int $file) use ($rows, &$disagree
 
     return $dg;
 };
+/** What the download route answers the signed-in user (0: signed out) for a file's key. */
+$route = static function (int $user, int $item, int $file) use ($rows): int {
+    View::getInstance()->_exportVariableToView('_loggedUser', $user > 0 ? User::getInstance()->findByPrimaryKey($user) : null);
+    $status = DgAccess::forKey((string) ($rows($item)[$file]['s_token'] ?? ''))[0];
+    View::getInstance()->_exportVariableToView('_loggedUser', null);
+
+    return $status;
+};
 $mode = static function (string $mode): void {
     osc_set_preference('teacher_live_edits', $mode, Plugin::PAGE);
     osc_reset_preferences();
@@ -169,6 +177,10 @@ pin('the draft lesson ticks it, the live one does not', array(array($file), arra
 pin('the enrolled student is refused', false, $gets($student, $a, $file));
 pin('the owner gets it', true, $gets($teacher, $a, $file));
 pin('another teacher is refused', false, $gets($rival, $a, $file));
+$plain = new \mindstellar\digitalgoods\event\DownloadRefused(seed_item($admin, $cat, $rival, 'A mug', 10), $student, array());
+Files::refused($plain);
+pin('a refused file of a listing that is not a course keeps its 403', false, $plain->hidden());
+pin('the download route: another teacher, the student and a visitor get 404, the owner 200', array(404, 404, 404, 200), array($route($rival, $a, $file), $route($student, $a, $file), $route(0, $a, $file), $route($teacher, $a, $file)));
 pin('the course list leaves it out, the editor list keeps it', array(array(), array($file)), array(array_column(Files::ofCourse($a), 'id'), array_column(Files::ofCourse($a, true), 'id')));
 $review = CourseReview::real();
 $review->submit($by, $a);
