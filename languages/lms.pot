@@ -1507,9 +1507,9 @@ msgid "No students yet"
 msgstr ""
 
 #: src/ApiRoutes.php:364
-#: src/Teacher/Api.php:218
-#: src/Teacher/Api.php:238
-#: src/Teacher/Api.php:241
+#: src/Teacher/Api.php:220
+#: src/Teacher/Api.php:240
+#: src/Teacher/Api.php:243
 msgid "No such course."
 msgstr ""
 
@@ -1517,8 +1517,8 @@ msgstr ""
 msgid "No such lesson."
 msgstr ""
 
-#: src/Teacher/Api.php:259
-#: src/Teacher/Api.php:262
+#: src/Teacher/Api.php:261
+#: src/Teacher/Api.php:264
 msgid "No such student."
 msgstr ""
 
@@ -3291,7 +3291,7 @@ msgstr ""
 msgid "nothing"
 msgstr ""
 
-#: src/Teacher/StudentsPage.php:178
+#: src/Teacher/StudentsPage.php:167
 msgid "pass mark %d%%"
 msgstr ""
 

@@ -23,6 +23,7 @@ use mindstellar\lms\Lesson;
 use mindstellar\lms\Lessons;
 use mindstellar\lms\Plugin;
 use mindstellar\lms\Progress;
+use mindstellar\lms\Quiz;
 use mindstellar\lms\Text;
 
 /**
@@ -134,11 +135,18 @@ final class Students
         $lessons = $this->lessons->many($course->lessonIds());
         $out     = self::shape($seat, $row, $course, $lessons);
         $summary = Progress::summary($course, $lessons, $seat->progress);
+        $marks   = array();
+        foreach ($lessons as $id => $lesson) {
+            if ($lesson->type === Lesson::QUIZ) {
+                $marks[$id] = Quiz::passMark($lesson->quiz);
+            }
+        }
 
         return $out + array(
-            'course'  => $course->itemId,
-            'outline' => AdminStudents::outline($course, $lessons, $seat, Access::zone(function_exists('osc_timezone') ? (string) osc_timezone() : ''), time()),
-            'last'    => $summary['lastAt'],
+            'course'    => $course->itemId,
+            'outline'   => AdminStudents::outline($course, $lessons, $seat, Access::zone(function_exists('osc_timezone') ? (string) osc_timezone() : ''), time()),
+            'last'      => $summary['lastAt'],
+            'passMarks' => $marks,
         );
     }
 

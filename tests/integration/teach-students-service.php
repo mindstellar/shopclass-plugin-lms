@@ -179,6 +179,17 @@ $fresh = new Students(TeacherPolicy::real(), Plugin::lessons());
 $q5  = harness_query_count(static fn () => $fresh->page($tess, $mine, '', 1, 5));
 $q20 = harness_query_count(static fn () => $fresh->page($tess, $mine, '', 1, 20));
 pin('a page of 5 and of 20 cost the same', $q5, $q20);
+$qOne    = harness_query_count(static fn () => $fresh->one($tess, $ids['Ann 50%']));
+$quizzes = array($lessons->create($mine, Lesson::QUIZ, 'Quiz one'), $lessons->create($mine, Lesson::QUIZ, 'Quiz two'));
+$course  = $courses->find($mine);
+$course->sections[0]['items'] = array_merge($course->sections[0]['items'], array($quizzes[0]->id, $quizzes[1]->id));
+$courses->save($course);
+scratchdb_forget_cache();
+Plugin::reset();
+$fresh = new Students(TeacherPolicy::real(), Plugin::lessons());
+$qTwo  = harness_query_count(static fn () => $fresh->one($tess, $ids['Ann 50%']));
+pin('a student with two more quizzes and their pass marks costs the same', $qOne, $qTwo);
+pin('each quiz has its pass mark', array($quizzes[0]->id => 70, $quizzes[1]->id => 70), $fresh->one($tess, $ids['Ann 50%'])['passMarks']);
 check('and it is a small fixed number', $q20 > 0 && $q20 <= 6, (string) $q20);
 
 exit(harness_result());

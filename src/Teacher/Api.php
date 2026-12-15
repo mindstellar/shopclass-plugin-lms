@@ -21,6 +21,7 @@ use mindstellar\lms\Course;
 use mindstellar\lms\Lesson;
 use mindstellar\lms\Plugin;
 use mindstellar\lms\Products;
+use mindstellar\lms\Quiz;
 use mindstellar\lms\Text;
 
 /**
@@ -163,11 +164,12 @@ final class Api
                                     'quiz'     => array(
                                         'type'        => array('object', 'null'),
                                         'description' => 'Null for a lesson.',
-                                        'required'    => array('passed', 'score', 'attempts'),
+                                        'required'    => array('passed', 'score', 'attempts', 'pass_mark'),
                                         'properties'  => array(
-                                            'passed'   => $bool,
-                                            'score'    => $int + array('description' => 'The best try, in percent.'),
-                                            'attempts' => $int + array('description' => 'Tries used.'),
+                                            'passed'    => $bool,
+                                            'score'     => $int + array('description' => 'The best try, in percent.'),
+                                            'attempts'  => $int + array('description' => 'Tries used.'),
+                                            'pass_mark' => $int + array('description' => 'The percent a try needs to pass.'),
                                         ),
                                     ),
                                 ),
@@ -273,7 +275,7 @@ final class Api
                     'state'    => (string) $item['state'],
                     'done_at'  => $item['state'] === 'done' ? ApiRoutes::time($item['at']) : null,
                     'opens_at' => $item['state'] === 'locked' ? ApiRoutes::time($item['at']) : null,
-                    'quiz'     => $quiz === null ? null : array('passed' => (bool) $quiz['passed'], 'score' => (int) $quiz['score'], 'attempts' => (int) $quiz['attempts']),
+                    'quiz'     => $quiz === null ? null : array('passed' => (bool) $quiz['passed'], 'score' => (int) $quiz['score'], 'attempts' => (int) $quiz['attempts'], 'pass_mark' => (int) ($one['passMarks'][(int) $item['id']] ?? Quiz::DEFAULT_PASS)),
                 );
             }
             $sections[] = array('title' => Text::typed((string) $section['title']), 'items' => $items);

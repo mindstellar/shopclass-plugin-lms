@@ -93,6 +93,8 @@ $lessons = Plugin::lessons();
 $one     = $lessons->create($mine, Lesson::LESSON, 'Starter');
 $two     = $lessons->create($mine, Lesson::LESSON, 'Bake');
 $quiz    = $lessons->create($mine, Lesson::QUIZ, 'Crumb quiz');
+$quiz->quiz['pass'] = 80;
+$lessons->save($quiz);
 $course  = Plugin::courses()->find($mine);
 $course->sections = array(array('id' => 1, 'title' => 'One', 'items' => array($one->id, $two->id, $quiz->id)));
 Plugin::courses()->save($course);
@@ -115,7 +117,7 @@ foreach ($names as $i => $name) {
     $kids[$name] = array('user' => $uid, 'seat' => $seat->id);
 }
 $admin->query("UPDATE {$p}t_lms_enrolment SET s_status = 'revoked' WHERE pk_i_id = " . $kids['Cy Cole']['seat']);
-$admin->query("UPDATE {$p}t_lms_enrolment SET dt_completed = '2026-11-05 09:00:00' WHERE pk_i_id = " . $kids['Bob Bell']['seat']);
+$admin->query("UPDATE {$p}t_lms_enrolment SET dt_completed = '2026-11-05 09:00:00', s_progress = '" . $admin->real_escape_string((string) json_encode(array((string) $quiz->id => array('attempts' => 1, 'score' => 40, 'passed' => false)))) . "' WHERE pk_i_id = " . $kids['Bob Bell']['seat']);
 $foreignKid = seed_user($admin, 'fk', 'fk@secret.example');
 $foreign    = $seats->insert($foreignKid, $other, 990001, time())->id;
 Plugin::enrolments()->mark($kids['Ann <b>Ames</b>']['user'], $mine, $one->id, true);
@@ -186,6 +188,7 @@ check('the page says 1 of 3 done and has a Close link back to the list', $pick($
 check('no contact link, e-mail, phone or order id', $clean($html) && !$pick($html, 'mailto:') && !$pick($html, 'Contact'), $html);
 $html = teach($tess, Routes::STUDENTS, '', 'GET', true, array(), array('student' => (string) $bob))['body'];
 check('a student alone in the address opens in their own course', $pick($html, 'Bob Bell') && $pick($html, 'Starter'), $html);
+check('a failed quiz names its pass mark', $pick($html, 'pass mark 80%'), $html);
 check('the detail says when the student completed the course', $pick($html, osc_esc_html('completed ' . $finished)), $html);
 
 harness_section('the home');

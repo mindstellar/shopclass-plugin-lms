@@ -15,8 +15,6 @@ namespace mindstellar\lms\Teacher;
 
 use mindstellar\lms\Admin\Students as AdminStudents;
 use mindstellar\lms\Front\PageData;
-use mindstellar\lms\Plugin;
-use mindstellar\lms\Quiz;
 use mindstellar\lms\Text;
 
 /**
@@ -158,15 +156,6 @@ final class StudentsPage
      */
     private function detail(array $one, array $closeQuery): array
     {
-        $quizIds = array();
-        foreach ($one['outline'] as $section) {
-            foreach ($section['items'] as $item) {
-                if ($item['quiz'] !== null) {
-                    $quizIds[] = $item['id'];
-                }
-            }
-        }
-        $quizzes  = $quizIds === array() ? array() : Plugin::lessons()->many($quizIds);
         $sections = array();
         foreach ($one['outline'] as $section) {
             $items = array();
@@ -174,8 +163,8 @@ final class StudentsPage
                 $note = '';
                 if ($item['quiz'] !== null) {
                     $note = AdminStudents::quizText($item['quiz']);
-                    if ($item['quiz']['tried'] && !$item['quiz']['passed'] && isset($quizzes[$item['id']])) {
-                        $note .= ' · ' . sprintf(__('pass mark %d%%', 'lms'), Quiz::passMark($quizzes[$item['id']]->quiz));
+                    if ($item['quiz']['tried'] && !$item['quiz']['passed'] && isset($one['passMarks'][$item['id']])) {
+                        $note .= ' · ' . sprintf(__('pass mark %d%%', 'lms'), $one['passMarks'][$item['id']]);
                     }
                 }
                 $items[] = array('title' => $item['title'], 'done' => $item['state'] === 'done', 'note' => $note, 'pass' => $item['quiz']['passed'] ?? false);
