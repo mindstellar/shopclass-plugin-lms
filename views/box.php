@@ -61,7 +61,14 @@ if ($totals['seconds'] > 0) {
 ?>
 <section class="lms-box" aria-label="<?php echo osc_esc_html(__('Course', 'lms')); ?>">
     <?php if ($view['teacher'] !== '') { ?>
-        <p class="lms-teacher"><?php echo osc_esc_html(sprintf(/* translators: %s: the teacher's name */ __('Taught by %s', 'lms'), $view['teacher'])); ?></p>
+        <p class="lms-teacher"><?php
+            $name = osc_esc_html($view['teacher']);
+            if ($view['teacherUrl'] !== '') {
+                $name = '<a href="' . osc_esc_html($view['teacherUrl']) . '">' . $name . '</a>';
+            }
+            /* translators: %s: the teacher's name, a link when the teacher has a page */
+            echo sprintf(osc_esc_html(__('Taught by %s', 'lms')), $name);
+        ?></p>
     <?php } ?>
     <?php if ($view['students'] > 0) { ?>
         <p class="lms-students"><?php echo osc_esc_html(sprintf(_n('%d student', '%d students', $view['students'], 'lms'), $view['students'])); ?></p>

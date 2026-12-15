@@ -1,8 +1,31 @@
 # Changelog
 
+## Unreleased
+
+### New
+- Teacher earnings: each paid course line pays the teacher a share (the site rate or their own), taken back on a refund (a part refund by amount takes back the same share) or cancel. Teachers get an Earnings page, an earned-this-month number and a read-only API route.
+- Plugins → LMS → Teachers: set a teacher's rate, record hand payouts (the teacher is told by e-mail) and download a month's CSV.
+
+### Changed
+- A course file someone may not have answers 404, not 403 (needs Digital Goods with the `DownloadRefused` event).
+- The teacher's Students page, student detail and API show the date a student completed the course.
+- The teacher's share now pays out by hand; its help text says what it covers.
+- An earnings row that fails to write is tried again on the job queue.
+- A deleted teacher who is still owed money stays on the Teachers screen and can be paid.
+- A former teacher with earnings keeps the Earnings link in the account menu.
+
+### For developers
+- Table `t_lms_earning` holds sales, refunds and payouts; uninstall keeps it as an accounting record.
+
 ## 1.0.0-beta3
 
 ### New
+- Teachers add and remove lesson files (needs Digital Goods 2.6.0). Files added to a change that waits for approval stay private until it is approved.
+- Teachers get a Students page: their own students' names and progress, and one student's lessons and quiz scores. No contact details.
+- Each teacher has a public page at `learn/teacher/{username}`: photo, headline, About and live courses. The headline is set on Teaching.
+- Course boxes and cards link a teacher's name to their page.
+- Read-only teacher API routes under `ext/lms/teach`, with the `ext:lms:teach` scope.
+- The data export has a teacher's headline and courses. Deleting the user removes the headline.
 - New courses and their photos stay private until approval. Refused edits stay private until approval or discard.
 - Teachers can edit lessons and quizzes and send courses for approval.
 - Admins can preview submissions, set the final price and return a course with a note.
@@ -20,6 +43,7 @@
 
 ### For developers
 - The admin and the teacher pages share one course editor and one lesson editor.
+- `ext.lms.course` gains `teacher_url`, `teacher_headline` and `teacher_about` for a teacher's course.
 - `assets/admin-outline.js` is gone; the admin builder loads `assets/outline.js`.
 
 ## 1.0.0-beta2

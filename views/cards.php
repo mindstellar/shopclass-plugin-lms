@@ -29,7 +29,11 @@ if (!defined('ABS_PATH')) {
             <div class="lms-card-body">
                 <h3><a href="<?php echo osc_esc_html($card['url']); ?>"><?php echo osc_esc_html($card['title']); ?></a></h3>
                 <?php if ($card['teacher'] !== '') { ?>
-                    <p class="lms-meta lms-by"><?php echo osc_esc_html($card['teacher']); ?></p>
+                    <p class="lms-meta lms-by"><?php
+                        echo ($card['teacherUrl'] ?? '') !== ''
+                            ? '<a href="' . osc_esc_html($card['teacherUrl']) . '">' . osc_esc_html($card['teacher']) . '</a>'
+                            : osc_esc_html($card['teacher']);
+                    ?></p>
                 <?php } ?>
                 <?php if ($state === ContinueLearning::DONE) { ?>
                     <span class="lms-done-badge"><i aria-hidden="true"></i><?php echo osc_esc_html(sprintf(__('Completed on %s', 'lms'), $card['completed'])); ?></span>

@@ -23,7 +23,7 @@ final class Plugin
     public const PAGE = 'lms';
 
     /** Bump with every new migration file. */
-    public const SCHEMA = 3;
+    public const SCHEMA = 4;
 
     /** The plugin's folder, and its migrations' scope in core's ledger. */
     public const FOLDER = 'lms';
@@ -78,7 +78,7 @@ final class Plugin
         }
     }
 
-    /** Remove the enrolments, every course, lesson and counter, the demo seed's list and the settings. */
+    /** Remove the enrolments, every course, lesson and counter, the demo seed's list and the settings. The earnings table stays as an accounting record. */
     public static function uninstall(): void
     {
         // A core without plugin migrations never made the table.

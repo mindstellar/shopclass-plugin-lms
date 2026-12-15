@@ -30,12 +30,14 @@ use mindstellar\lms\Admin\CourseNotices;
 use mindstellar\lms\Admin\Screens;
 use mindstellar\lms\Api;
 use mindstellar\lms\DraftCover;
+use mindstellar\lms\Earnings\Ledger;
 use mindstellar\lms\Files;
 use mindstellar\lms\Front\Actions;
 use mindstellar\lms\Front\ContinueLearning;
 use mindstellar\lms\Front\CourseBox;
 use mindstellar\lms\Front\Pages;
 use mindstellar\lms\Front\Routes;
+use mindstellar\lms\Front\TeacherPage;
 use mindstellar\lms\Plugin;
 use mindstellar\lms\Privacy;
 use mindstellar\lms\Shop\Cart;
@@ -102,15 +104,19 @@ foreach (array(
     Screens::REVIEW   => 'admin/review.php',
     Screens::PREVIEW  => 'admin/preview.php',
     Screens::STUDENTS => 'admin/students.php',
+    Screens::TEACHERS => 'admin/teachers.php',
 ) as $lmsRoute => $lmsFile) {
     osc_add_route($lmsRoute, str_replace('-', '/', $lmsRoute), str_replace('-', '/', $lmsRoute), osc_plugin_folder(__FILE__) . $lmsFile);
 }
 osc_add_hook('init_admin', array(Screens::class, 'handlePost'));
+osc_add_hook('init_admin', array(Screens::class, 'download'));
 osc_add_hook('admin_menu_init', array(Screens::class, 'menu'));
 osc_add_hook('init_admin', array(Screens::class, 'pages'));
 
 // The shop: paid, refunded and cancelled orders, the cart and the receipt.
 Orders::register();
+// A teacher's share of each paid course line, reversed on a refund, cancel or credit note.
+Ledger::register();
 Cart::register();
 Receipt::register();
 
@@ -122,6 +128,7 @@ CourseBox::register();
 ContinueLearning::register();
 Pages::register();
 Actions::register();
+TeacherPage::register(osc_plugin_folder(__FILE__));
 
 // The teacher pages under teach/ and the menu entries of a teacher.
 TeacherRoutes::register(osc_plugin_folder(__FILE__));

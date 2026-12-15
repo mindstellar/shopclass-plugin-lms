@@ -112,7 +112,7 @@ return array(
                     'type'    => 'text',
                     'name'    => 'teacher_share_percent',
                     'label'   => __('Teacher\'s share', 'lms'),
-                    'help'    => __('What a teacher will get from each sale, after discounts and without tax. Teachers see it as their planned share; nothing is paid out yet.', 'lms'),
+                    'help'    => __('What a teacher gets from each sale, after discounts and without tax. A change counts for new sales only.', 'lms'),
                     'suffix'  => '%',
                     'width'   => 'num',
                     'attrs'   => array('inputmode' => 'numeric'),

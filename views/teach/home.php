@@ -11,6 +11,7 @@
 
 // The Teaching home: live courses, students and the drafts that need the teacher. Data comes from Teacher\Home.
 
+use mindstellar\lms\Teacher\Home;
 use mindstellar\lms\Teacher\Pages;
 
 if (!defined('ABS_PATH')) {
@@ -38,6 +39,9 @@ if (($view['page'] ?? '') !== 'home') {
     <dl class="lms-t-stats">
         <div class="lms-t-stat"><dt><?php echo osc_esc_html(__('Live courses', 'lms')); ?></dt><dd><?php echo (int) $view['live']; ?></dd></div>
         <div class="lms-t-stat"><dt><?php echo osc_esc_html(__('Students', 'lms')); ?></dt><dd><?php echo (int) $view['students']; ?></dd></div>
+        <?php if (($view['earned'] ?? null) !== null) { ?>
+            <div class="lms-t-stat"><dt><?php echo osc_esc_html(__('Earned this month', 'lms')); ?></dt><dd><a href="<?php echo osc_esc_html($view['earningsUrl']); ?>"><?php echo osc_esc_html(implode(' · ', $view['earned'])); ?></a></dd></div>
+        <?php } ?>
     </dl>
     <section class="lms-t-sec">
         <h2><?php echo osc_esc_html(__('Needs you', 'lms')); ?><?php echo $view['needs'] !== array() ? ' <small>' . count($view['needs']) . '</small>' : ''; ?></h2>
@@ -55,6 +59,34 @@ if (($view['page'] ?? '') !== 'home') {
                 <?php } ?>
             </ul>
         <?php } ?>
+    </section>
+    <?php if ($view['recent'] !== array()) { ?>
+        <section class="lms-t-sec">
+            <h2><?php echo osc_esc_html(__('Recent enrolments', 'lms')); ?></h2>
+            <ul class="lms-t-rows">
+                <?php foreach ($view['recent'] as $lmsSeat) { ?>
+                    <li>
+                        <b><?php echo osc_esc_html($lmsSeat['name']); ?></b>
+                        <p class="lms-t-sub"><a href="<?php echo osc_esc_html($lmsSeat['url']); ?>"><?php echo osc_esc_html($lmsSeat['course']); ?></a> · <?php echo osc_esc_html($lmsSeat['enrolled']); ?></p>
+                    </li>
+                <?php } ?>
+            </ul>
+            <p><a class="lms-t-link" href="<?php echo osc_esc_html($view['studentsUrl']); ?>"><?php echo osc_esc_html(__('All students', 'lms')); ?></a></p>
+        </section>
+    <?php } ?>
+    <?php $lmsCard = Home::profileCard((int) osc_logged_user_id()); ?>
+    <section class="lms-t-sec lms-t-profile">
+        <h2><?php echo osc_esc_html(__('Your teacher page', 'lms')); ?></h2>
+        <form method="post" action="<?php echo osc_esc_html($lmsCard['saveUrl']); ?>">
+            <?php echo osc_csrf_token_form(); ?>
+            <label for="lms-headline"><?php echo osc_esc_html(__('Headline', 'lms')); ?></label>
+            <input id="lms-headline" type="text" name="headline" maxlength="<?php echo (int) $lmsCard['max']; ?>" value="<?php echo osc_esc_html($lmsCard['headline']); ?>">
+            <p class="lms-t-sub"><?php echo osc_esc_html(__('Photo and About come from your profile.', 'lms')); ?></p>
+            <div class="lms-t-act">
+                <button class="lms-btn" type="submit"><?php echo osc_esc_html(__('Save', 'lms')); ?></button>
+                <?php if ($lmsCard['pageUrl'] !== '') { ?><a class="lms-t-link" href="<?php echo osc_esc_html($lmsCard['pageUrl']); ?>"><?php echo osc_esc_html(__('View your page', 'lms')); ?></a><?php } ?>
+            </div>
+        </form>
     </section>
     <p><a class="lms-t-link" href="<?php echo osc_esc_html($view['listUrl']); ?>"><?php echo osc_esc_html(__('Courses I teach', 'lms')); ?></a></p>
 </div>

@@ -42,4 +42,9 @@ final class MemoryItems implements ItemStore
 
         return $ids;
     }
+
+    public function ownedBy(array $userIds): array
+    {
+        return array_map('intval', array_filter($this->owners, static fn (?int $owner): bool => $owner !== null && in_array($owner, $userIds, true)));
+    }
 }

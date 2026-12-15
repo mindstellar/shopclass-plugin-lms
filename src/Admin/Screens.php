@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace mindstellar\lms\Admin;
 
 use mindstellar\lms\CourseReview;
+use mindstellar\lms\Earnings\Csv;
 use mindstellar\lms\Editor;
 use mindstellar\lms\Plugin;
 use Params;
@@ -38,6 +39,8 @@ final class Screens
 
     public const STUDENTS = 'lms-students';
 
+    public const TEACHERS = 'lms-teachers';
+
     /** The POST field that names the action. */
     public const DO = 'lms_do';
 
@@ -58,6 +61,7 @@ final class Screens
             array(osc_route_admin_url(self::COURSE), osc_route_admin_url(self::LESSON), osc_route_admin_url(self::QUIZ), osc_route_admin_url(self::REVIEW), osc_route_admin_url(self::PREVIEW))
         );
         osc_add_admin_submenu_page('plugins', __('Students', 'lms'), osc_route_admin_url(self::STUDENTS), self::STUDENTS, 'administrator');
+        osc_add_admin_submenu_page('plugins', __('Teachers', 'lms'), osc_route_admin_url(self::TEACHERS), self::TEACHERS, 'administrator');
         osc_add_admin_submenu_page('plugins', __('Settings', 'lms'), osc_settings_page_url(Plugin::PAGE), 'settings-page-' . Plugin::PAGE, 'administrator');
     }
 
@@ -87,6 +91,12 @@ final class Screens
                 echo '<p>' . osc_esc_html(__('Everyone enrolled in a course. A paid order enrols the buyer once the payment is confirmed; a full refund ends their access.', 'lms')) . '</p>';
             },
         ));
+        osc_admin_plugin_page(self::TEACHERS, array(
+            'title' => __('Teachers', 'lms'),
+            'help'  => static function () {
+                echo '<p>' . osc_esc_html(__('Everyone who teaches here, with what they sold and what they are owed. You pay teachers yourself, then record the payout here.', 'lms')) . '</p>';
+            },
+        ));
     }
 
     /** The builder's title: the product name of the course in the request, else "Course". */
@@ -108,7 +118,7 @@ final class Screens
     public static function handlePost(): void
     {
         $route = Params::getParamString('route');
-        if (!in_array($route, array(self::COURSES, self::COURSE, self::REVIEW, self::LESSON, self::QUIZ, self::STUDENTS), true)
+        if (!in_array($route, array(self::COURSES, self::COURSE, self::REVIEW, self::LESSON, self::QUIZ, self::STUDENTS, self::TEACHERS), true)
             || Params::getServerParam('REQUEST_METHOD') !== 'POST'
             || Params::getParamString(self::DO) === ''
         ) {
@@ -126,11 +136,50 @@ final class Screens
             self::review($do);
         } elseif ($route === self::STUDENTS) {
             StudentActions::handle($do);
+        } elseif ($route === self::TEACHERS) {
+            TeacherActions::handle($do);
         } elseif ($route === self::COURSES || $route === self::COURSE) {
             CourseActions::handle($do);
         } else {
             ContentActions::handle($do);
         }
+    }
+
+    /** The month's earnings as a CSV download: the init_admin hook. A GET of the Teachers screen with csv=YYYY-MM changes nothing. */
+    public static function download(): void
+    {
+        $typed = Params::getParamString('csv');
+        if (Params::getParamString('route') !== self::TEACHERS || $typed === '' || Params::getServerParam('REQUEST_METHOD') !== 'GET') {
+            return;
+        }
+        if (!self::allowed()) {
+            osc_add_flash_error_message(__('Only an administrator can manage courses and students.', 'lms'), 'admin');
+            osc_redirect_to(osc_admin_base_url(true));
+
+            return;
+        }
+        $ym = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $typed) === 1 && $typed <= date('Y-m') ? $typed : date('Y-m');
+        foreach (self::downloadHeaders($ym) as $line) {
+            header($line);
+        }
+        $out = fopen('php://output', 'w');
+        Csv::real()->stream($ym, $out);
+        fclose($out);
+        exit;
+    }
+
+    /**
+     * The headers of the month's CSV: a file named for the month, never kept by a cache.
+     *
+     * @return list<string>
+     */
+    public static function downloadHeaders(string $ym): array
+    {
+        return array(
+            'Content-Type: text/csv; charset=utf-8',
+            'Content-Disposition: attachment; filename="teacher-earnings-' . $ym . '.csv"',
+            'Cache-Control: no-store',
+        );
     }
 
     private static function review(string $do): void

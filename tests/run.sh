@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Unit tests (PHP, then the page script on node): no database, no network. files.php, shop.php and lesson-form.php need core and Digital Goods
+# Unit tests (PHP, then the page script on node): no database, no network. files.php, shop.php, csv.php and lesson-form.php need core and Digital Goods
 # (SHOPCLASS_CORE, DIGITAL_GOODS, else ../shopclass and ../shopclass-plugin-digital-goods); a skip fails unless ALLOW_SKIP=1.
 # Database tests: SHOPCLASS_CORE=... php tests/integration/<file>.php, on core's scratch MySQL.
 set -u

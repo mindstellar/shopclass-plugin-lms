@@ -19,6 +19,7 @@ use mindstellar\lms\Enrolment;
 use mindstellar\lms\Plugin;
 use mindstellar\lms\Products;
 use mindstellar\lms\Progress;
+use mindstellar\lms\Teacher\Byline;
 
 /**
  * The student's course cards: the Continue strip a theme prints, and the My courses page with its tabs.
@@ -142,11 +143,12 @@ final class ContinueLearning
      *
      * @param Enrolment[] $seats
      *
-     * @return \Generator<int,array{seat:Enrolment,course:Course,product:array<string,mixed>,live:bool,state:string}>
+     * @return \Generator<int,array{seat:Enrolment,course:Course,product:array<string,mixed>,live:bool,state:string,byline:?array{name:string,url:string,headline:string,about:string}}>
      */
     public static function seats(array $seats): \Generator
     {
         $products = $seats === array() ? array() : Products::many(array_map(static fn (Enrolment $s): int => $s->itemId, $seats));
+        $rows     = array();
         foreach ($seats as $seat) {
             $product = $products[$seat->itemId] ?? null;
             $kept    = $product !== null && ($product['live'] || ($seat->isActive() && $seat->completedAt !== null));
@@ -154,7 +156,7 @@ final class ContinueLearning
             if ($course === null || (!$product['live'] && !Certificates::available($seat, $course))) {
                 continue;
             }
-            yield array(
+            $rows[] = array(
                 'seat'    => $seat,
                 'course'  => $course,
                 'product' => $product,
@@ -166,13 +168,23 @@ final class ContinueLearning
                 },
             );
         }
+        $courses = array();
+        $live    = array();
+        foreach ($rows as $row) {
+            $courses[$row['seat']->itemId] = $row['course'];
+            $live[$row['seat']->itemId]    = $row['live'];
+        }
+        $bylines = Byline::real()->of($courses, $live);
+        foreach ($rows as $row) {
+            yield $row + array('byline' => $bylines[$row['seat']->itemId] ?? null);
+        }
     }
 
     /**
      * What one card prints. An ended card links only to the product, and a completed course that is
      * off the shop only to its certificate.
      *
-     * @param array{seat:Enrolment,course:Course,product:array<string,mixed>,live:bool,state:string} $row
+     * @param array{seat:Enrolment,course:Course,product:array<string,mixed>,live:bool,state:string,byline:?array{name:string,url:string,headline:string,about:string}} $row
      *
      * @return array<string,mixed>
      */
@@ -185,7 +197,8 @@ final class ContinueLearning
             'state'     => $row['state'],
             'title'     => (string) $row['product']['title'],
             'image'     => (string) ($row['product']['image'] ?? ''),
-            'teacher'   => $strip ? '' : $row['course']->teacher,
+            'teacher'   => $strip ? '' : ($row['byline']['name'] ?? $row['course']->teacher),
+            'teacherUrl' => $strip ? '' : ($row['byline']['url'] ?? ''),
             'url'       => $courseUrl,
             'done'      => 0,
             'total'     => 0,

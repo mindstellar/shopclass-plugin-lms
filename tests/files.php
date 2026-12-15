@@ -102,6 +102,7 @@ $GLOBALS['t']['rows'] = array(
 );
 Files::$finder = static fn (int $itemId): array => array_values(array_filter($GLOBALS['t']['rows'], static fn (array $r): bool => $r['fk_i_item_id'] === $itemId));
 \mindstellar\lms\Access::$clock = static fn (): int => $f['enrolledAt'] + 86400;
+\mindstellar\lms\Access::$owner = static fn (int $user, int $item): bool => $user > 0 && ($GLOBALS['t']['owners'][$item] ?? 0) === $user;
 Files::register();
 pin('the filter name matches Digital Goods', DgAccess::FILTER, Files::FILTER);
 check('Files::available() sees the filter', Files::available());
@@ -147,6 +148,24 @@ pin('found by token: open', true, DgAccess::answer(10, $u['student'], null, $noI
 pin('found by token: locked', false, DgAccess::answer(10, $u['student'], null, $noId('b')));
 pin('an unknown row is refused', false, DgAccess::answer(10, $u['student'], null, $noId('z')));
 pin('a row of another listing is refused', false, DgAccess::answer(10, $u['student'], null, $row(601, 20, 'e')));
+
+harness_section('a pending upload and the course owner');
+$GLOBALS['prefs']['digital_goods']['access'] = 'registered';
+$GLOBALS['t']['owners'][10] = 30;
+Plugin::store()->set(\mindstellar\lms\DraftStore::GROUP, 'f10', array('added' => array(504), 'removed' => array()));
+pin('the course list leaves the pending file out', array(501, 502), array_column(Files::ofCourse(10), 'id'));
+pin('the editor list keeps it', array(501, 502, 504), array_column(Files::ofCourse(10, true), 'id'));
+pin('student: the pending file is refused', 403, $get($u['student'], 'd', 'registered'));
+pin('student: a live file still opens', 200, $get($u['student'], 'a', 'registered'));
+pin('owner: the pending file', 200, $get(30, 'd', 'registered'));
+pin('owner: a file on a locked lesson', 200, $get(30, 'b', 'registered'));
+pin('owner: found by token in a row without an id', true, DgAccess::answer(10, 30, null, $noId('d')));
+pin('owner: a row of another listing is refused', false, DgAccess::answer(10, 30, null, $row(601, 20, 'e')));
+$GLOBALS['t']['user'] = 30;
+check('owner: the listing as a whole', DgAccess::allows(10));
+pin('a stranger is not the owner', 403, $get($u['stranger'], 'd', 'registered'));
+Plugin::store()->delete(\mindstellar\lms\DraftStore::GROUP, 'f10');
+pin('once approved the student gets it', 200, $get($u['student'], 'd', 'registered'));
 
 harness_section('revoked after buying');
 \mindstellar\lms\Shop\Orders::$paidReader = static fn (): array => array();

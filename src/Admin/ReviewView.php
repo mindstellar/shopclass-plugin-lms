@@ -17,6 +17,8 @@ use mindstellar\currency\Money;
 use mindstellar\lms\Course;
 use mindstellar\lms\CourseDetails;
 use mindstellar\lms\CourseReview;
+use mindstellar\lms\DraftStore;
+use mindstellar\lms\Files;
 use mindstellar\lms\Front\PageData;
 use mindstellar\lms\Lesson;
 use mindstellar\lms\LessonSummary;
@@ -32,7 +34,8 @@ final readonly class ReviewView
         public array $teacher,
         public ?Course $live,
         public array $previous,
-        public array $oldLessons
+        public array $oldLessons,
+        public array $files = array('added' => array(), 'removed' => array())
     ) {
     }
 
@@ -61,8 +64,30 @@ final readonly class ReviewView
             $teacher,
             $live,
             $live ? CourseDetails::real()->live($id) ?? array() : array(),
-            array_filter($old, static fn (Lesson $lesson): bool => $lesson->course === $id)
+            array_filter($old, static fn (Lesson $lesson): bool => $lesson->course === $id),
+            $live ? self::files($id) : array('added' => array(), 'removed' => array())
         );
+    }
+
+    /**
+     * Names of the files the teacher added to the draft and of live files it removes.
+     *
+     * @return array{added:list<string>,removed:list<string>}
+     */
+    private static function files(int $id): array
+    {
+        $pending = (new DraftStore(Plugin::store()))->files($id);
+        $names   = array_column(Files::ofCourse($id, true), 'name', 'id');
+        $out     = array('added' => array(), 'removed' => array());
+        foreach ($out as $kind => $list) {
+            foreach ($pending[$kind] as $fileId) {
+                if (isset($names[$fileId])) {
+                    $out[$kind][] = (string) $names[$fileId];
+                }
+            }
+        }
+
+        return $out;
     }
 
     public function url(int $lesson = 0): string

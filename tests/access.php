@@ -92,8 +92,28 @@ pin('revoked student', false, $a->download($u['revoked'], 10, null, $now));
 pin('hidden product', false, $a->download($u['hiddenStudent'], 13, null, $now));
 pin('not a course', false, $a->download($u['student'], 20, null, $now));
 
+harness_section('files: pending uploads and the course owner');
+$f     = lms_access_fixture();
+$owner = 30;
+$a     = new Access(Plugin::courses(), Plugin::lessons(), Plugin::enrolments(), null, $f['zone'], static fn (int $user, int $item): bool => $user === $owner && in_array($item, array(10, 13), true));
+$now   = $f['enrolledAt'] + 86400;
+Plugin::store()->set(\mindstellar\lms\DraftStore::GROUP, 'f10', array('added' => array(504, 501), 'removed' => array()));
+pin('student, a pending file on no lesson is refused', false, $a->download($u['student'], 10, 504, $now));
+pin('student, a pending file ticked on an open lesson is refused', false, $a->download($u['student'], 10, 501, $now));
+pin('student, a file that is not pending still opens', true, $a->download($u['student'], 10, 505, $now));
+pin('owner, a pending file', true, $a->download($owner, 10, 504, $now));
+pin('owner, a file on a locked lesson, with no seat', true, $a->download($owner, 10, 502, $now));
+pin('owner, the course as a whole', true, $a->download($owner, 10, null, $now));
+pin('owner, a hidden product', true, $a->download($owner, 13, null, $now));
+pin('owner of another course, a pending file', false, $a->download($owner, 14, 504, $now));
+pin('stranger, a pending file', false, $a->download($u['stranger'], 10, 504, $now));
+pin('signed out is never the owner', false, (new Access(Plugin::courses(), Plugin::lessons(), Plugin::enrolments(), null, $f['zone'], static fn (): bool => true))->download(0, 10, 504, $now));
+Plugin::store()->delete(\mindstellar\lms\DraftStore::GROUP, 'f10');
+pin('student, the same file once the upload is approved', true, $a->download($u['student'], 10, 504, $now));
+
 harness_section('the static door');
 Plugin::$enrolmentStore = $f['enrol'];
+Access::$owner          = static fn (int $user, int $item): bool => false;
 $GLOBALS['prefs']['osclass']['timezone'] = 'Asia/Kolkata';
 if (!function_exists('osc_timezone')) {
     function osc_timezone()

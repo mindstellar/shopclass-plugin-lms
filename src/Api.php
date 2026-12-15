@@ -15,6 +15,7 @@ namespace mindstellar\lms;
 
 use mindstellar\lms\Front\PageData;
 use mindstellar\lms\Front\Routes;
+use mindstellar\lms\Teacher\Byline;
 
 /**
  * The ext.lms.course listing field: what a client may know about a course without being enrolled.
@@ -55,7 +56,10 @@ final class Api
                 'seconds'     => array('type' => 'integer', 'description' => 'Video and reading time in seconds.'),
                 'free'        => array('type' => 'boolean', 'description' => 'The product price is 0, for every option: a signed-in user enrols without the cart.'),
                 'certificate' => array('type' => 'boolean', 'description' => 'Students who complete the course get a certificate.'),
-                'teacher'     => array('type' => 'string', 'description' => 'The teacher\'s name, plain text; only when set.'),
+                'teacher'     => array('type' => 'string', 'description' => 'The teacher\'s name, plain text; only when set. For a teacher with a page it is the account name.'),
+                'teacher_url' => array('type' => 'string', 'format' => 'uri', 'description' => 'The teacher\'s public page; only when the course was made by a teacher who has one.'),
+                'teacher_headline' => array('type' => 'string', 'description' => 'The teacher\'s one-line headline, plain text; only when set.'),
+                'teacher_about' => array('type' => 'string', 'description' => 'The start of the teacher\'s About text, plain text, at most 300 characters; only when set.'),
                 'learn'       => array('type' => 'array', 'items' => array('type' => 'string'), 'description' => 'What a student will learn, one plain-text point each; only when set.'),
                 'students'    => array('type' => 'integer', 'description' => 'Students with access now; only when the shop shows the count and it is 1 or more.'),
                 'files'       => array('type' => 'integer', 'description' => 'Files students can download; only when there is one or more.'),
@@ -93,6 +97,11 @@ final class Api
         $found    = array_keys(array_filter($courses));
         $rows     = $found === array() ? array() : Products::many($found, false);
         $students = Plugin::enrolments()->shownCounts($found);
+        $live     = array();
+        foreach ($found as $id) {
+            $live[$id] = !empty($rows[$id]['live']);
+        }
+        $bylines  = Byline::real()->of(array_filter($courses), $live);
         foreach ($ids as $id) {
             $course = $courses[$id];
             if ($course === null) {
@@ -112,7 +121,10 @@ final class Api
                 'free'        => Syllabus::isFree(self::$products[$id] ?: null),
                 'certificate' => $course->certificate,
             ) + array_filter(array(
-                'teacher'     => Text::typed($course->teacher),
+                'teacher'     => isset($bylines[$id]) ? Text::typed($bylines[$id]['name']) : Text::typed($course->teacher),
+                'teacher_url' => $bylines[$id]['url'] ?? '',
+                'teacher_headline' => Text::typed($bylines[$id]['headline'] ?? ''),
+                'teacher_about'    => mb_substr(Text::typed($bylines[$id]['about'] ?? ''), 0, 300, 'UTF-8'),
                 'learn'       => array_map(array(Text::class, 'typed'), $course->learn),
                 'students'    => $students[$id] ?? 0,
                 'files'       => $totals['files'],

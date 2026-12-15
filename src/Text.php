@@ -39,4 +39,33 @@ final class Text
     {
         return html_entity_decode($stored, ENT_QUOTES | ENT_HTML5, 'UTF-8');
     }
+
+    /**
+     * A user's shown name: the name, else the username.
+     *
+     * @param array<string,mixed> $row a user row with s_name and s_username
+     */
+    public static function userName(array $row): string
+    {
+        $name = trim((string) ($row['s_name'] ?? ''));
+
+        return $name !== '' ? $name : trim((string) ($row['s_username'] ?? ''));
+    }
+
+    /** The same rule in SQL, for sorting and finding. $alias is the user table's alias with its dot, or empty. */
+    public static function userNameSql(string $alias = ''): string
+    {
+        return "COALESCE(NULLIF({$alias}s_name, ''), {$alias}s_username)";
+    }
+
+    /** The first letters of a name's first two words, in capitals. */
+    public static function initials(string $name): string
+    {
+        $out = '';
+        foreach (array_slice(preg_split('/\s+/u', trim($name), -1, PREG_SPLIT_NO_EMPTY) ?: array(), 0, 2) as $word) {
+            $out .= mb_strtoupper(mb_substr($word, 0, 1, 'UTF-8'), 'UTF-8');
+        }
+
+        return $out;
+    }
 }

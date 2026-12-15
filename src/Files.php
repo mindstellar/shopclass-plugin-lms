@@ -13,6 +13,10 @@ declare(strict_types=1);
 
 namespace mindstellar\lms;
 
+use mindstellar\boot\CoreServices;
+use mindstellar\database\Db;
+use mindstellar\digitalgoods\event\DownloadRefused;
+
 /**
  * Course files from Digital Goods, opened by enrolment. Digital Goods keeps and serves the bytes;
  * the LMS only answers its access filter and lists download links.
@@ -26,6 +30,13 @@ final class Files
 
     private const DG_FILES = 'mindstellar\\digitalgoods\\Files';
 
+    /** Digital Goods' upload service from 2.6.0. */
+    private const DG_UPLOADS = 'mindstellar\\digitalgoods\\Uploads';
+
+    private const DG_PLUGIN = 'mindstellar\\digitalgoods\\Plugin';
+
+    private const DG_STORAGE = 'mindstellar\\digitalgoods\\Storage';
+
     /** Replaces Digital Goods' file lookup in tests: fn(int $itemId): array of rows. */
     public static ?\Closure $finder = null;
 
@@ -35,6 +46,17 @@ final class Files
     public static function register(): void
     {
         osc_add_filter(self::FILTER, array(self::class, 'allow'), 10);
+        if (class_exists(CoreServices::class)) {
+            CoreServices::dispatcher()->listen(DownloadRefused::class, array(self::class, 'refused'));
+        }
+    }
+
+    /** A refused course file answers 404, as the teacher pages do for what is not yours, and so no one learns which keys exist. */
+    public static function refused(DownloadRefused $event): void
+    {
+        if ($event->itemId() > 0 && Plugin::courses()->find($event->itemId()) !== null) {
+            $event->hide();
+        }
     }
 
     /** Whether Digital Goods is on and asks the LMS about course files. */
@@ -43,25 +65,154 @@ final class Files
         return self::$on ?? defined(self::DG_ACCESS . '::FILTER');
     }
 
+    /** Whether a teacher can upload: Digital Goods 2.6.0 or later is on. */
+    public static function canUpload(): bool
+    {
+        return self::available() && method_exists(self::DG_UPLOADS, 'attach');
+    }
+
     /**
-     * The files uploaded on a course's product.
+     * The files uploaded on a course's product. Files a teacher added to a draft are left out unless $pending.
      *
      * @return list<array{id:int,name:string,size:int,token:string}>
      */
-    public static function ofCourse(int $itemId): array
+    public static function ofCourse(int $itemId, bool $pending = false): array
     {
         if ($itemId < 1 || !self::available()) {
             return array();
         }
         $rows = self::$finder !== null ? (self::$finder)($itemId) : (class_exists(self::DG_FILES) ? (self::DG_FILES)::forItem($itemId) : array());
+        $skip = $pending ? array() : self::pending($itemId);
         $out  = array();
         foreach (is_array($rows) ? $rows : array() as $row) {
-            if (is_array($row) && (int) ($row['fk_i_item_id'] ?? 0) === $itemId) {
+            if (is_array($row) && (int) ($row['fk_i_item_id'] ?? 0) === $itemId && !in_array((int) $row['pk_i_id'], $skip, true)) {
                 $out[] = array('id' => (int) $row['pk_i_id'], 'name' => (string) $row['s_name'], 'size' => (int) ($row['i_size'] ?? 0), 'token' => (string) $row['s_token']);
             }
         }
 
         return $out;
+    }
+
+    /**
+     * Ids of files a teacher uploaded to a draft that waits for review.
+     *
+     * @return list<int>
+     */
+    public static function pending(int $itemId): array
+    {
+        return (new DraftStore(Plugin::store()))->files($itemId)['added'];
+    }
+
+    /**
+     * What Digital Goods accepts: file endings, bytes per file and files per course.
+     *
+     * @return array{types:list<string>,bytes:int,count:int}
+     */
+    public static function limits(): array
+    {
+        if (!self::canUpload()) {
+            return array('types' => array(), 'bytes' => 0, 'count' => 0);
+        }
+
+        return array(
+            'types' => array_values(array_map('strval', (self::DG_UPLOADS)::allowedExtensions())),
+            'bytes' => (int) (self::DG_PLUGIN)::maxSizeBytes(),
+            'count' => (int) (self::DG_PLUGIN)::maxFiles(),
+        );
+    }
+
+    /** The limits as one line: "PDF, MP3 · up to 50 MB each · 10 files per course". */
+    public static function limitsLine(): string
+    {
+        $limits = self::limits();
+        if ($limits['types'] === array()) {
+            return '';
+        }
+
+        return sprintf(
+            _n('%1$s · up to %2$s each · %3$d file per course', '%1$s · up to %2$s each · %3$d files per course', $limits['count'], 'lms'),
+            strtoupper(implode(', ', $limits['types'])),
+            self::size($limits['bytes']),
+            $limits['count']
+        );
+    }
+
+    /**
+     * Store uploaded files on a course's product. The caller has checked who may; Digital Goods checks the
+     * bytes, the size, the type, the billing and the count, and names each file it refuses.
+     *
+     * @param array<string,mixed> $files a $_FILES entry of a multiple input
+     *
+     * @return array{added:list<int>,keys:list<string>,problems:list<string>} keys name the stored bytes, for undoing a failed save
+     */
+    public static function upload(int $itemId, array $files): array
+    {
+        $out = array('added' => array(), 'keys' => array(), 'problems' => array());
+        if ($itemId < 1 || !self::canUpload() || !is_array($files['error'] ?? null)) {
+            return $out;
+        }
+        foreach ((array) ((self::DG_UPLOADS)::attach($itemId, $files)['files'] ?? array()) as $file) {
+            if ($file['problem'] !== null) {
+                $out['problems'][] = $file['name'] . ': ' . $file['problem'];
+                continue;
+            }
+            $out['added'][] = (int) $file['id'];
+            $out['keys'][]  = (string) $file['key'];
+        }
+
+        return $out;
+    }
+
+    /**
+     * Delete stored bytes whose rows a rolled-back save took with it.
+     *
+     * @param list<string> $keys
+     */
+    public static function dropStored(array $keys): void
+    {
+        foreach (self::canUpload() ? $keys : array() as $key) {
+            (self::DG_STORAGE)::delete($key);
+        }
+    }
+
+    /**
+     * The ids that none of the lessons ticks.
+     *
+     * @param list<int>    $ids
+     * @param array<Lesson> $lessons
+     *
+     * @return list<int>
+     */
+    public static function unticked(array $ids, array $lessons): array
+    {
+        foreach ($lessons as $lesson) {
+            $ids = array_diff($ids, $lesson->files);
+        }
+
+        return array_values($ids);
+    }
+
+    /** Delete one file of the product, bytes and row. */
+    public static function detach(int $itemId, int $fileId): bool
+    {
+        return self::canUpload() && (self::DG_UPLOADS)::detach($itemId, $fileId);
+    }
+
+    /**
+     * Delete files of the product once the open transaction commits.
+     *
+     * @param list<int> $ids
+     */
+    public static function detachLater(int $itemId, array $ids): void
+    {
+        if ($ids === array() || !self::canUpload()) {
+            return;
+        }
+        Db::afterCommit(static function () use ($itemId, $ids): void {
+            foreach ($ids as $id) {
+                self::detach($itemId, $id);
+            }
+        });
     }
 
     /**
@@ -113,8 +264,8 @@ final class Files
     }
 
     /**
-     * The digital_goods_access filter. For a course the LMS answer replaces Digital Goods' rule;
-     * any other listing keeps $allowed as it came.
+     * The digital_goods_access filter. For a course the LMS answer replaces Digital Goods' rule, and the course owner
+     * may fetch every file; any other listing keeps $allowed as it came.
      */
     public static function allow(mixed $allowed, mixed $itemId = 0, mixed $userId = 0, mixed $file = null): mixed
     {
@@ -145,7 +296,7 @@ final class Files
             return (int) $file['pk_i_id'];
         }
         $token = is_string($file['s_token'] ?? null) ? $file['s_token'] : '';
-        foreach ($token === '' ? array() : self::ofCourse($itemId) as $row) {
+        foreach ($token === '' ? array() : self::ofCourse($itemId, true) as $row) {
             if (hash_equals($row['token'], $token)) {
                 return $row['id'];
             }
