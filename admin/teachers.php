@@ -297,4 +297,3 @@ osc_admin_pager(array(
 ?>
 <p class="lms-muted small"><?php echo osc_esc_html(sprintf(__('Site rate: %d %%.', 'lms'), (int) $view['site'])); ?>
     <a href="<?php echo osc_esc_html(osc_settings_page_url(Plugin::PAGE)); ?>"><?php _e('Change it in Settings', 'lms'); ?></a></p>
-<p class="lms-muted small"><?php _e('A part refund by amount does not lower a teacher’s share. Refund the course line to take it back.', 'lms'); ?></p>

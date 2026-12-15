@@ -68,7 +68,7 @@ Teacher pages work in any theme. Campus styles them; other themes show the plugi
 
 ## Earnings and payouts
 
-Each paid course line of a teacher makes one earning row: the teacher's share of what the student paid, after discounts and without tax, rounded to the currency's decimals. Rows are written only while the course owner holds the Teacher role. A full refund, a cancelled order or a credit note naming the course line adds a row that takes the share back. Refunds take back whole lines: a part refund by amount does not lower the share. A row that fails to write is tried again on the job queue. Changing a rate never changes old rows.
+Each paid course line of a teacher makes one earning row: the teacher's share of what the student paid, after discounts and without tax, rounded to the currency's decimals. Rows are written only while the course owner holds the Teacher role. A full refund, a cancelled order or a credit note naming the course line adds a row that takes the share back. A part refund by amount takes back the same share of each course line's earning. A row that fails to write is tried again on the job queue. Changing a rate never changes old rows.
 
 - **Rate:** the site rate is in **Settings → Teachers → Teacher's share**. A teacher can have their own rate (0 to 100) set on **Plugins → LMS → Teachers → Set rate**; empty goes back to the site rate.
 - **Balance:** the sum of a teacher's rows, per currency. It can go below zero, for a refund after a payout; the teacher sees "This will come off your next payout".

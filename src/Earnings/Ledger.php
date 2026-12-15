@@ -23,6 +23,7 @@ use mindstellar\billing\OrderLineStore;
 use mindstellar\billing\OrderStore;
 use mindstellar\boot\CoreServices;
 use mindstellar\currency\CurrencyService;
+use mindstellar\database\Db;
 use mindstellar\job\Job;
 use mindstellar\lms\Course;
 use mindstellar\lms\Plugin;
@@ -32,7 +33,7 @@ use mindstellar\user\role\UserRoleStore;
 
 /**
  * Writes a sale row for each teacher course line of a paid order, and a refund row that reverses it
- * when the order is refunded, cancelled or the line is on a credit note.
+ * when the order is refunded, cancelled, the line is on a credit note, or a credit note refunds part of the order by amount.
  */
 final class Ledger
 {
@@ -147,8 +148,8 @@ final class Ledger
     }
 
     /**
-     * Bring an order's rows up to date from its state now: sales when it is paid, every sale reversed when it is
-     * refunded or cancelled, and a refund for each line a credit note names. Returns the rows written.
+     * Bring an order's rows up to date from its state now: sales when it is paid, the credit notes in the order
+     * they were issued, then every sale reversed when it is refunded or cancelled. Returns the rows written.
      */
     public function sync(int $orderId): int
     {
@@ -157,26 +158,33 @@ final class Ledger
             return 0;
         }
         $written = $this->onPaid($orderId);
-        if (in_array($order->getStatus(), array(Order::STATUS_REFUNDED, Order::STATUS_CANCELLED), true)) {
-            $written += $this->reverseOrder($orderId);
-        }
         foreach (DocumentStore::forOrder($orderId) as $document) {
             $written += $this->onCreditNote($document);
+        }
+        if (in_array($order->getStatus(), array(Order::STATUS_REFUNDED, Order::STATUS_CANCELLED), true)) {
+            $written += $this->reverseOrder($orderId);
         }
 
         return $written;
     }
 
-    /** A refund row for every sale row of the order. Returns the rows written. */
+    /** A refund row for every sale row of the order, for what part refunds by amount left. Returns the rows written. */
     public function reverseOrder(int $orderId): int
     {
-        return $this->reverse($orderId > 0 ? $this->store->salesOfOrder($orderId) : array());
+        if ($orderId <= 0) {
+            return 0;
+        }
+
+        return $this->locked($orderId, fn (): int => $this->reverse($orderId, $this->store->salesOfOrder($orderId)));
     }
 
-    /** A refund row for each course line a credit note names. A note by amount only names none. */
+    /**
+     * Refund rows for a credit note: the rest of each course line it names, or for a note by amount only,
+     * the note's share of the order total from every course line. Returns the rows written.
+     */
     public function onCreditNote(Document $note): int
     {
-        if (!$note->isCreditNote()) {
+        if (!$note->isCreditNote() || $note->orderId <= 0) {
             return 0;
         }
         $lineIds = array();
@@ -185,34 +193,142 @@ final class Ledger
                 $lineIds[] = (int) $line['line_id'];
             }
         }
-        $sales = array_filter($this->store->salesOfLines($lineIds), static fn (array $sale): bool => $sale['order'] === $note->orderId);
+        if ($lineIds === array()) {
+            return $this->locked($note->orderId, fn (): int => $this->reverseShare($note));
+        }
 
-        return $this->reverse(array_values($sales));
+        return $this->locked($note->orderId, function () use ($note, $lineIds): int {
+            $sales = array_filter($this->store->salesOfLines($lineIds), static fn (array $sale): bool => $sale['order'] === $note->orderId);
+
+            return $this->reverse($note->orderId, array_values($sales));
+        });
     }
 
     /**
+     * One refund row per sale row for what is left of it after part refunds by amount. The (kind, line) key
+     * keeps it to one per line, so a line already reversed gets nothing.
+     *
      * @param list<array<string,mixed>> $sales stored sale rows; the refund copies them, whoever owns the course now
      */
-    private function reverse(array $sales): int
+    private function reverse(int $orderId, array $sales): int
     {
+        if ($sales === array()) {
+            return 0;
+        }
+        [$whole, $taken] = $this->takenBack($orderId);
         $written = 0;
         $date    = date('Y-m-d H:i:s');
         foreach ($sales as $sale) {
+            if (isset($whole[$sale['line']])) {
+                continue;
+            }
+            $done     = $taken[(int) $sale['item']] ?? array('gross' => 0, 'net' => 0);
             $written += (int) $this->store->add(array(
                 'teacher'  => $sale['teacher'],
                 'kind'     => EarningStore::REFUND,
                 'order'    => $sale['order'],
                 'line'     => $sale['line'],
                 'item'     => $sale['item'],
-                'gross'    => -$sale['gross'],
+                'gross'    => -max(0, $sale['gross'] + $done['gross']),
                 'rate'     => $sale['rate'],
-                'net'      => -$sale['net'],
+                'net'      => -max(0, $sale['net'] + $done['net']),
                 'currency' => $sale['currency'],
                 'date'     => $date,
             ));
         }
 
         return $written;
+    }
+
+    /**
+     * A refund of X out of the order total T takes X/T of each course line's sale back. The rows carry the
+     * note's number, so the same note never counts twice.
+     */
+    private function reverseShare(Document $note): int
+    {
+        $invoice = DocumentStore::invoiceOf($note->orderId);
+        $total   = $invoice === null ? 0 : $invoice->total;
+        if ($total < 1 || $note->total < 1) {
+            return 0;
+        }
+        $ref = $note->number !== '' ? $note->number : '#' . $note->id;
+        [$whole, $taken, $refs] = $this->takenBack($note->orderId);
+        if (isset($refs[$ref])) {
+            return 0;
+        }
+        $x     = min($note->total, $total);
+        $date  = date('Y-m-d H:i:s');
+        $rows  = array();
+        foreach ($this->store->salesOfOrder($note->orderId) as $sale) {
+            if (isset($whole[$sale['line']])) {
+                continue;
+            }
+            $done     = $taken[(int) $sale['item']] ?? array('gross' => 0, 'net' => 0);
+            $decimals = CurrencyService::make()->decimals($sale['currency']);
+            $gross    = max(0, min($sale['gross'] + $done['gross'], Share::part($sale['gross'], $x, $total, $decimals)));
+            $net      = max(0, min($sale['net'] + $done['net'], Share::part($sale['net'], $x, $total, $decimals)));
+            if ($gross === 0 && $net === 0) {
+                continue;
+            }
+            $rows[] = array(
+                'teacher'  => $sale['teacher'],
+                'kind'     => EarningStore::REFUND,
+                'order'    => $sale['order'],
+                'item'     => $sale['item'],
+                'gross'    => -$gross,
+                'rate'     => $sale['rate'],
+                'net'      => -$net,
+                'currency' => $sale['currency'],
+                'date'     => $date,
+                'note'     => $ref,
+            );
+        }
+
+        return (int) Db::transaction(function () use ($rows): int {
+            $written = 0;
+            foreach ($rows as $row) {
+                $written += (int) $this->store->add($row);
+            }
+
+            return $written;
+        });
+    }
+
+    /**
+     * What the order's refund rows already took back: lines reversed whole, the sum of part refunds per course,
+     * and the credit notes those part refunds came from.
+     *
+     * @return array{0:array<int,true>,1:array<int,array{gross:int,net:int}>,2:array<string,true>}
+     */
+    private function takenBack(int $orderId): array
+    {
+        $whole = array();
+        $taken = array();
+        $refs  = array();
+        foreach ($this->store->refundsOfOrder($orderId) as $row) {
+            if ($row['line'] !== null) {
+                $whole[$row['line']] = true;
+                continue;
+            }
+            $item          = (int) $row['item'];
+            $taken[$item]  = array(
+                'gross' => ($taken[$item]['gross'] ?? 0) + $row['gross'],
+                'net'   => ($taken[$item]['net'] ?? 0) + $row['net'],
+            );
+            $refs[(string) $row['note']] = true;
+        }
+
+        return array($whole, $taken, $refs);
+    }
+
+    /** Run $fn under the order's earnings lock, so two refund paths never read the same rest. */
+    private function locked(int $orderId, \Closure $fn): int
+    {
+        $wait = \defined('OSC_LOCK_WAIT') ? (int) \constant('OSC_LOCK_WAIT') : 5;
+
+        return (int) Db::withNamedLock(Db::lockName('lms_earning_', (string) $orderId), $wait, $fn, static function () use ($orderId): never {
+            throw new \RuntimeException('earnings of order ' . $orderId . ' are locked');
+        });
     }
 
     /**

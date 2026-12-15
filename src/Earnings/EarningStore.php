@@ -97,6 +97,19 @@ final class EarningStore
     }
 
     /**
+     * The refund rows of an order.
+     *
+     * @return list<array<string,mixed>>
+     */
+    public function refundsOfOrder(int $orderId): array
+    {
+        return self::typed(Db::select(
+            'SELECT * FROM ' . self::table() . ' WHERE fk_i_order_id = ? AND s_kind = ? ORDER BY pk_i_id',
+            array($orderId, self::REFUND)
+        ));
+    }
+
+    /**
      * The sale rows of some order lines, by line id.
      *
      * @param list<int> $lineIds

@@ -164,10 +164,6 @@ msgstr ""
 msgid "A course is bought once. Set the quantity to 1."
 msgstr ""
 
-#: admin/teachers.php:300
-msgid "A part refund by amount does not lower a teacher’s share. Refund the course line to take it back."
-msgstr ""
-
 #: admin/quiz.php:94
 #: views/teach/content.php:128
 msgid "A pass counts the quiz as done."
@@ -806,7 +802,7 @@ msgstr ""
 msgid "Delete this quiz? This cannot be undone."
 msgstr ""
 
-#: src/Admin/Teachers.php:93
+#: src/Admin/Teachers.php:90
 msgid "Deleted user #%d"
 msgstr ""
 
@@ -3127,7 +3123,7 @@ msgstr ""
 msgid "Who learns in your courses and how far they are. Names and progress only."
 msgstr ""
 
-#: src/Earnings/Ledger.php:67
+#: src/Earnings/Ledger.php:68
 msgid "Write teacher earnings for an order"
 msgstr ""
 

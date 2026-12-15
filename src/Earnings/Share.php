@@ -75,6 +75,12 @@ final class Share
         return self::scale($gross, $bp, Rates::FULL, $decimals);
     }
 
+    /** $amount × $x / $total, rounded half up to the currency's decimals: the part of a row a refund of $x out of $total takes back. */
+    public static function part(int $amount, int $x, int $total, int $decimals): int
+    {
+        return self::scale($amount, $x, $total, $decimals);
+    }
+
     /**
      * $a × $b / $c, rounded half away from zero to the currency's decimals, in micros. Core has no integer
      * micros rounder, so this one stays integer and falls back to floats only when $a × $b passes PHP_INT_MAX.

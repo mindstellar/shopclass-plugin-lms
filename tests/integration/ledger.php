@@ -31,6 +31,8 @@ require_once __DIR__ . '/lib/earning-kit.php';
 require_once __DIR__ . '/lib/route-url.php';
 
 use mindstellar\billing\Billing;
+use mindstellar\billing\DocumentStore;
+use mindstellar\billing\event\DocumentIssued;
 use mindstellar\billing\event\OrderPaid;
 use mindstellar\billing\Order;
 use mindstellar\billing\OrderStore;
@@ -174,10 +176,36 @@ pin('only that line is reversed', array(array('sale', (string) $sheets), array('
 Billing::refund(OrderStore::find($o8->getId()));
 pin('then a full refund reverses the other line, none twice', array(array('refund', (string) $sheets), array('refund', (string) $chess)), $pick(array_slice($rows($o8->getId()), 2), 'k', 'i'));
 pin('the order nets 0', 0, $net($o8->getId()));
-$o9   = earning_order($buyer, array(earning_line($sheets, $m(40)), earning_line($chess, $m(20))));
-$part = Billing::refundPart(OrderStore::find($o9->getId()), $m(5), array(), 'Goodwill', false, false);
-pin('a part refund by amount only is made', 'refunded', $part->getOutcome());
-pin('and changes no row', array('sale', 'sale'), array_column($rows($o9->getId()), 'k'));
+
+harness_section('a part refund by amount');
+$noteRows = static fn (int $orderId): array => $admin->query("SELECT fk_i_teacher_id AS t, fk_i_line_id AS l, i_gross AS g, i_net AS n, s_note AS x FROM {$p}t_lms_earning WHERE fk_i_order_id = {$orderId} AND s_kind = 'refund' ORDER BY pk_i_id")->fetch_all(MYSQLI_ASSOC);
+$o9   = earning_order($buyer, array(earning_line($sheets, $m(40))));
+$part = Billing::refundPart(OrderStore::find($o9->getId()), $m(16), array(), 'Goodwill', false, false);
+pin('core refunds 16 of 40 by amount', 'refunded', $part->getOutcome());
+$cn9  = DocumentStore::forOrder($o9->getId())[1];
+pin('40 % comes off the sale: 16 paid, 11.20 share, named by the credit note', array(array((string) $ana, null, (string) -$m(16), (string) -$m(11.2), $cn9->number)), array_map('array_values', $noteRows($o9->getId())));
+pin('the same note again writes nothing', 0, Ledger::real()->onCreditNote($cn9));
+CoreServices::dispatcher()->dispatch(new DocumentIssued($cn9->id, $o9->getId(), $cn9->type));
+pin('and its event again neither', 1, count($noteRows($o9->getId())));
+check('then the rest is refunded in full', Billing::refund(OrderStore::find($o9->getId())));
+$rest = $noteRows($o9->getId())[1] ?? array('g' => null, 'n' => null);
+pin('the full refund takes back only the rest: 24 paid, 16.80 share', array((string) -$m(24), (string) -$m(16.8)), array($rest['g'], $rest['n']));
+pin('the order nets 0', 0, $net($o9->getId()));
+pin('a sync afterwards writes nothing', 0, Ledger::real()->sync($o9->getId()));
+
+$o9b  = earning_order($buyer, array(earning_line($sheets, $m(40)), earning_line($chess, $m(20))));
+$part = Billing::refundPart(OrderStore::find($o9b->getId()), $m(10), array(), 'Goodwill', false, false);
+pin('core refunds 10 of 60 by amount', 'refunded', $part->getOutcome());
+pin(
+    'each teacher loses a sixth of their line: Ana 6.67 paid / 4.67 share, Ben 3.33 / 2.33',
+    array(array((string) $ana, (string) -$m(6.67), (string) -$m(4.67)), array((string) $ben, (string) -$m(3.33), (string) -$m(2.33))),
+    $pick($noteRows($o9b->getId()), 't', 'g', 'n')
+);
+Billing::refund(OrderStore::find($o9b->getId()));
+pin('a full refund after it: each line nets 0', array(0, 0), array(
+    (int) $admin->query("SELECT SUM(i_net) FROM {$p}t_lms_earning WHERE fk_i_order_id = {$o9b->getId()} AND fk_i_teacher_id = {$ana}")->fetch_row()[0],
+    (int) $admin->query("SELECT SUM(i_net) FROM {$p}t_lms_earning WHERE fk_i_order_id = {$o9b->getId()} AND fk_i_teacher_id = {$ben}")->fetch_row()[0],
+));
 
 harness_section('the refund lands before the sale rows');
 $o10 = earning_order($buyer, array(earning_line($sheets, $m(40))), 'USD', 'settle');
