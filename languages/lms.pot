@@ -1507,9 +1507,9 @@ msgid "No students yet"
 msgstr ""
 
 #: src/ApiRoutes.php:364
-#: src/Teacher/Api.php:217
-#: src/Teacher/Api.php:237
-#: src/Teacher/Api.php:240
+#: src/Teacher/Api.php:218
+#: src/Teacher/Api.php:238
+#: src/Teacher/Api.php:241
 msgid "No such course."
 msgstr ""
 
@@ -1517,8 +1517,8 @@ msgstr ""
 msgid "No such lesson."
 msgstr ""
 
-#: src/Teacher/Api.php:258
-#: src/Teacher/Api.php:261
+#: src/Teacher/Api.php:259
+#: src/Teacher/Api.php:262
 msgid "No such student."
 msgstr ""
 
@@ -3131,10 +3131,6 @@ msgstr ""
 msgid "Write the video length as minutes and seconds, like 14:05."
 msgstr ""
 
-#: views/teach/students.php:75
-msgid "Yes"
-msgstr ""
-
 #: src/Shop/Cart.php:99
 msgid "You already have this course."
 msgstr ""
@@ -3254,6 +3250,10 @@ msgstr ""
 msgid "choose files"
 msgstr ""
 
+#: views/teach/students.php:89
+msgid "completed %s"
+msgstr ""
+
 #: views/certificate.php:31
 msgid "completed on %s"
 msgstr ""
@@ -3291,7 +3291,7 @@ msgstr ""
 msgid "nothing"
 msgstr ""
 
-#: src/Teacher/StudentsPage.php:177
+#: src/Teacher/StudentsPage.php:178
 msgid "pass mark %d%%"
 msgstr ""
 

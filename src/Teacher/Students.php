@@ -78,7 +78,7 @@ final class Students
     /**
      * One page of a course's students, newest first. Taken-away seats are in, with their status.
      *
-     * @return array{rows:list<array{id:int,name:string,enrolled:int,status:string,done:int,total:int,completed:bool}>,total:int,page:int,pages:int,per:int}|null null when the course is not the teacher's
+     * @return array{rows:list<array{id:int,name:string,enrolled:int,status:string,done:int,total:int,completed:bool,completedAt:?int}>,total:int,page:int,pages:int,per:int}|null null when the course is not the teacher's
      */
     public function page(int $teacherId, int $itemId, string $find, int $page, int $per = self::PER_PAGE): ?array
     {
@@ -188,20 +188,23 @@ final class Students
      * @param array<string,mixed>   $row
      * @param array<int,Lesson>     $lessons
      *
-     * @return array{id:int,name:string,enrolled:int,status:string,done:int,total:int,completed:bool}
+     * @return array{id:int,name:string,enrolled:int,status:string,done:int,total:int,completed:bool,completedAt:?int}
      */
     private static function shape(Enrolment $seat, array $row, Course $course, array $lessons): array
     {
         $summary = Progress::summary($course, $lessons, $seat->progress);
+        // The stored finish time; a finished seat without one takes its last lesson's time.
+        $at = $seat->completedAt ?? ($summary['complete'] ? $summary['lastAt'] : null);
 
         return array(
-            'id'        => $seat->id,
-            'name'      => Text::userName($row),
-            'enrolled'  => $seat->enrolledAt,
-            'status'    => $seat->status,
-            'done'      => $summary['done'],
-            'total'     => $summary['total'],
-            'completed' => $seat->completedAt !== null,
+            'id'          => $seat->id,
+            'name'        => Text::userName($row),
+            'enrolled'    => $seat->enrolledAt,
+            'status'      => $seat->status,
+            'done'        => $summary['done'],
+            'total'       => $summary['total'],
+            'completed'   => $at !== null,
+            'completedAt' => $at,
         );
     }
 

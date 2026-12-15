@@ -71,8 +71,8 @@ $say = static fn (string $text): string => osc_esc_html($text);
                         <td data-label="<?php echo $say(__('Completed', 'lms')); ?>">
                             <?php if ($row['off']) { ?>
                                 <span class="lms-t-revoked"><?php echo $say(__('No longer enrolled', 'lms')); ?></span>
-                            <?php } elseif ($row['completed']) { ?>
-                                <?php echo $say(__('Yes', 'lms')); ?>
+                            <?php } elseif ($row['finished'] !== '') { ?>
+                                <?php echo $say($row['finished']); ?>
                             <?php } else { ?>
                                 <span class="lms-t-dim">&mdash;</span>
                             <?php } ?>
@@ -86,7 +86,7 @@ $say = static fn (string $text): string => osc_esc_html($text);
                     <div class="lms-t-student-head">
                         <div>
                             <h2 id="lms-st-h"><span class="lms-t-ava" aria-hidden="true"><?php echo $say($s['initials']); ?></span><?php echo $say($s['name']); ?></h2>
-                            <p class="lms-t-sub"><?php echo $say(sprintf(__('Enrolled %1$s · %2$d of %3$d done', 'lms'), $s['enrolled'], $s['done'], $s['total'])); ?><?php echo $s['last'] !== '' ? ' · ' . $say(sprintf(__('last lesson %s', 'lms'), $s['last'])) : ''; ?></p>
+                            <p class="lms-t-sub"><?php echo $say(sprintf(__('Enrolled %1$s · %2$d of %3$d done', 'lms'), $s['enrolled'], $s['done'], $s['total'])); ?><?php echo $s['last'] !== '' ? ' · ' . $say(sprintf(__('last lesson %s', 'lms'), $s['last'])) : ''; ?><?php echo $s['finished'] !== '' ? ' · ' . $say(sprintf(__('completed %s', 'lms'), $s['finished'])) : ''; ?></p>
                         </div>
                         <a class="lms-btn lms-btn-2" href="<?php echo osc_esc_html($s['closeUrl']); ?>"><?php echo $say(__('Close', 'lms')); ?></a>
                     </div>

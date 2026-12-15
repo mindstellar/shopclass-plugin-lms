@@ -87,6 +87,9 @@ $store->insert($nameless, $mine, null, time());
 $foreign = $store->insert($kids[0], $other, 990001, time())->id;
 $admin->query("UPDATE {$p}t_lms_enrolment SET s_status = 'revoked' WHERE pk_i_id = {$ids['Cy']}");
 Plugin::enrolments()->mark($kids[1], $mine, $a->id, true);
+// Bob finished on a stored date; Zed finished both lessons but has no stored date.
+$admin->query("UPDATE {$p}t_lms_enrolment SET dt_completed = '2026-11-05 09:00:00', s_progress = '{\"{$a->id}\":{\"done\":1762333200},\"{$b->id}\":{\"done\":1762333200}}' WHERE pk_i_id = {$ids['Bob_x']}");
+$admin->query("UPDATE {$p}t_lms_enrolment SET dt_completed = NULL, s_progress = '{\"{$a->id}\":{\"done\":1762000000},\"{$b->id}\":{\"done\":1762100000}}' WHERE pk_i_id = {$ids['Zed Zulu']}");
 scratchdb_forget_cache();
 Plugin::reset();
 
@@ -117,7 +120,12 @@ pin('a user with no name shows the username', true, $page['rows'][0]['name'] ===
 pin('a revoked seat is in, with its status', 'revoked', $page['rows'][1]['status']);
 $ann = array_values(array_filter($page['rows'], static fn (array $r): bool => $r['id'] === $ids['Ann 50%']))[0];
 pin('progress counts the live outline', array(1, 2, false), array($ann['done'], $ann['total'], $ann['completed']));
-pin('rows hold only the fixed fields', array('completed', 'done', 'enrolled', 'id', 'name', 'status', 'total'), (static function () use ($page): array {
+$byId = array_column($page['rows'], null, 'id');
+pin('a finished seat has its stored finish date', array(true, strtotime('2026-11-05 09:00:00 UTC')), array($byId[$ids['Bob_x']]['completed'], $byId[$ids['Bob_x']]['completedAt']));
+pin('a finished seat with no stored date takes its last lesson time', array(true, 1762100000), array($byId[$ids['Zed Zulu']]['completed'], $byId[$ids['Zed Zulu']]['completedAt']));
+pin('an unfinished seat has none', null, $ann['completedAt']);
+pin('the student detail has the same date', strtotime('2026-11-05 09:00:00 UTC'), $service->one($tess, $ids['Bob_x'])['completedAt']);
+pin('rows hold only the fixed fields', array('completed', 'completedAt', 'done', 'enrolled', 'id', 'name', 'status', 'total'), (static function () use ($page): array {
     $keys = array_keys($page['rows'][0]);
     sort($keys);
 

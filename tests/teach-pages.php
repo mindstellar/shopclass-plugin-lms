@@ -241,10 +241,10 @@ $studentsView = array(
     'page' => 'students', 'action' => 'https://example.test/s', 'course' => 12, 'find' => '"><b>x', 'total' => 2, 'from' => 1, 'to' => 2, 'number' => 1, 'last' => 1, 'prev' => '', 'next' => '', 'openId' => 5,
     'courses' => array(array('id' => 12, 'title' => 'Live <u>one</u>', 'students' => 2, 'selected' => true)),
     'rows' => array(
-        array('id' => 5, 'name' => 'Ann <b>A</b>', 'initials' => 'A', 'enrolled' => '1 Dec 2026', 'done' => 1, 'total' => 2, 'percent' => 50, 'completed' => false, 'off' => false, 'url' => 'https://example.test/s?student=5'),
-        array('id' => 6, 'name' => 'Kev', 'initials' => 'K', 'enrolled' => '2 Dec 2026', 'done' => 2, 'total' => 2, 'percent' => 100, 'completed' => true, 'off' => true, 'url' => ''),
+        array('id' => 5, 'name' => 'Ann <b>A</b>', 'initials' => 'A', 'enrolled' => '1 Dec 2026', 'done' => 1, 'total' => 2, 'percent' => 50, 'completed' => false, 'finished' => '', 'off' => false, 'url' => 'https://example.test/s?student=5'),
+        array('id' => 6, 'name' => 'Kev', 'initials' => 'K', 'enrolled' => '2 Dec 2026', 'done' => 2, 'total' => 2, 'percent' => 100, 'completed' => true, 'finished' => '4 Dec 2026', 'off' => true, 'url' => ''),
     ),
-    'student' => array('name' => 'Ann <b>A</b>', 'initials' => 'A', 'enrolled' => '1 Dec 2026', 'done' => 1, 'total' => 2, 'last' => '3 Dec', 'closeUrl' => 'https://example.test/s?course=12',
+    'student' => array('name' => 'Ann <b>A</b>', 'initials' => 'A', 'enrolled' => '1 Dec 2026', 'done' => 1, 'total' => 2, 'last' => '3 Dec', 'finished' => '', 'closeUrl' => 'https://example.test/s?course=12',
         'sections' => array(array('title' => 'One', 'items' => array(
             array('title' => 'Hello', 'done' => true, 'note' => '', 'pass' => false),
             array('title' => 'Quiz', 'done' => false, 'note' => 'Not passed · best 55% · pass mark 70%', 'pass' => false),

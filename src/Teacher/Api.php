@@ -111,13 +111,14 @@ final class Api
         $date    = array('type' => 'string', 'format' => 'date-time');
         $maybe   = array('type' => array('string', 'null'), 'format' => 'date-time');
         $student = array(
-            'id'          => $int + array('description' => 'The enrolment id.'),
-            'name'        => $text + array('description' => 'The student\'s display name.'),
-            'enrolled_at' => $date,
-            'status'      => array('type' => 'string', 'enum' => array('active', 'revoked')),
-            'done'        => $int + array('description' => 'Lessons and quizzes done.'),
-            'total'       => $int + array('description' => 'Lessons and quizzes in the course.'),
-            'completed'   => $bool,
+            'id'           => $int + array('description' => 'The enrolment id.'),
+            'name'         => $text + array('description' => 'The student\'s display name.'),
+            'enrolled_at'  => $date,
+            'status'       => array('type' => 'string', 'enum' => array('active', 'revoked')),
+            'done'         => $int + array('description' => 'Lessons and quizzes done.'),
+            'total'        => $int + array('description' => 'Lessons and quizzes in the course.'),
+            'completed'    => $bool,
+            'completed_at' => $maybe + array('description' => 'When the student finished the course, else null.'),
         );
 
         return array(
@@ -295,13 +296,14 @@ final class Api
     private static function row(array $row): array
     {
         return array(
-            'id'          => (int) $row['id'],
-            'name'        => (string) $row['name'],
-            'enrolled_at' => ApiRoutes::time($row['enrolled']),
-            'status'      => (string) $row['status'],
-            'done'        => (int) $row['done'],
-            'total'       => (int) $row['total'],
-            'completed'   => (bool) $row['completed'],
+            'id'           => (int) $row['id'],
+            'name'         => (string) $row['name'],
+            'enrolled_at'  => ApiRoutes::time($row['enrolled']),
+            'status'       => (string) $row['status'],
+            'done'         => (int) $row['done'],
+            'total'        => (int) $row['total'],
+            'completed'    => (bool) $row['completed'],
+            'completed_at' => ApiRoutes::time($row['completedAt']),
         );
     }
 

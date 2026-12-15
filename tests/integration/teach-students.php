@@ -29,6 +29,7 @@ require_once __DIR__ . '/lib/route-url.php';
 use mindstellar\listing\ListingService;
 use mindstellar\lms\Course;
 use mindstellar\lms\DbEnrolmentStore;
+use mindstellar\lms\Front\PageData;
 use mindstellar\lms\Lesson;
 use mindstellar\lms\Plugin;
 use mindstellar\lms\Teacher\Routes;
@@ -114,6 +115,7 @@ foreach ($names as $i => $name) {
     $kids[$name] = array('user' => $uid, 'seat' => $seat->id);
 }
 $admin->query("UPDATE {$p}t_lms_enrolment SET s_status = 'revoked' WHERE pk_i_id = " . $kids['Cy Cole']['seat']);
+$admin->query("UPDATE {$p}t_lms_enrolment SET dt_completed = '2026-11-05 09:00:00' WHERE pk_i_id = " . $kids['Bob Bell']['seat']);
 $foreignKid = seed_user($admin, 'fk', 'fk@secret.example');
 $foreign    = $seats->insert($foreignKid, $other, 990001, time())->id;
 Plugin::enrolments()->mark($kids['Ann <b>Ames</b>']['user'], $mine, $one->id, true);
@@ -150,6 +152,8 @@ $html = teach($tess, Routes::STUDENTS)['body'];
 check('the first course is shown with its students, newest first', $pick($html, 'Cy Cole') && $pick($html, 'Bob Bell') && strpos($html, 'Cy Cole') < strpos($html, 'Bob Bell') && strpos($html, 'Bob Bell') < strpos($html, 'Ann &lt;b&gt;Ames'), $html);
 check('a name with markup is escaped', !str_contains($html, '<b>Ames</b>') && $pick($html, 'Ann &lt;b&gt;Ames&lt;/b&gt;'), $html);
 check('progress reads "1 of 3" for the student with one lesson done', $pick($html, '1 of 3'), $html);
+$finished = PageData::date(strtotime('2026-11-05 09:00:00 UTC'), (string) osc_date_format() ?: 'j M Y');
+check('the Completed column shows the finish date, not Yes', (bool) preg_match('~data-label="Completed">\\s*' . preg_quote(osc_esc_html($finished), '~') . '\\s*</td>~', $html) && !preg_match('~data-label="Completed">\\s*Yes~', $html), $html);
 check('the revoked seat is greyed, says so and is not a link', $pick($html, 'No longer enrolled') && !str_contains($html, 'student=' . $cy), $html);
 check('both of the teacher\'s courses are in the picker, and no other teacher\'s', $pick($html, 'Bread at home') && $pick($html, 'Pastry basics') && !$pick($html, 'Knife skills'), $html);
 check('the page holds no e-mail, phone, address or order id', $clean($html), $html);
@@ -182,6 +186,7 @@ check('the page says 1 of 3 done and has a Close link back to the list', $pick($
 check('no contact link, e-mail, phone or order id', $clean($html) && !$pick($html, 'mailto:') && !$pick($html, 'Contact'), $html);
 $html = teach($tess, Routes::STUDENTS, '', 'GET', true, array(), array('student' => (string) $bob))['body'];
 check('a student alone in the address opens in their own course', $pick($html, 'Bob Bell') && $pick($html, 'Starter'), $html);
+check('the detail says when the student completed the course', $pick($html, osc_esc_html('completed ' . $finished)), $html);
 
 harness_section('the home');
 $newcomer = seed_user($admin, 'nia', 'nia@example.test');

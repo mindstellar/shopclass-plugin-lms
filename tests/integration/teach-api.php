@@ -98,7 +98,7 @@ foreach ($names as $i => $name) {
     $admin->query("UPDATE {$p}t_lms_enrolment SET dt_enrolled = '2026-10-0" . ($i + 1) . " 08:00:00' WHERE pk_i_id = {$seat->id}");
     $kids[$name] = array('user' => $uid, 'seat' => $seat->id);
 }
-$admin->query("UPDATE {$p}t_lms_enrolment SET s_status = 'revoked' WHERE pk_i_id = " . $kids['Cy Cole']['seat']);
+$admin->query("UPDATE {$p}t_lms_enrolment SET s_status = 'revoked', dt_completed = '2026-11-20 10:00:00' WHERE pk_i_id = " . $kids['Cy Cole']['seat']);
 $foreignKid = seed_user($admin, 'fk', 'fk@secret.example');
 $foreign    = $seats->insert($foreignKid, $other, 990001, time())->id;
 $timSeat    = $seats->insert($foreignKid, $timC, 990002, time())->id;
@@ -176,6 +176,7 @@ pin('fits its schema', array(), $fits('TeachCourse', $row));
 $page = $call($paths['students'], $tessKey);
 pin('students, newest first, the revoked seat in', array('200 ', array('Cy Cole', 'Bob Bell', 'Ann Ames'), array('revoked', 'active', 'active')), array($code($page), array_column($page->body()['data'], 'name'), array_column($page->body()['data'], 'status')));
 pin('Ann has done one of three', array(1, 3, false), array($page->body()['data'][2]['done'], $page->body()['data'][2]['total'], $page->body()['data'][2]['completed']));
+pin('a finished seat has its finish date, an unfinished one null', array('2026-11-20T10:00:00Z', null), array($page->body()['data'][0]['completed_at'] ?? 'missing', array_key_exists('completed_at', $page->body()['data'][2]) ? $page->body()['data'][2]['completed_at'] : 'missing'));
 pin('paging meta', array('page' => 1, 'per_page' => 20, 'total' => 3), $page->body()['meta']);
 pin('no next page', null, $page->body()['links']['next']);
 pin('a row fits its schema', array(), $fits('TeachStudent', $page->body()['data'][0]));
@@ -207,7 +208,8 @@ pin('fits its schema', array(), $fits('TeachStudentDetail', $data));
 $annOne = $call($paths['student'], $tessKey)->body()['data'];
 pin('a done lesson is marked with its time', array('done', true), array($annOne['sections'][0]['items'][0]['state'], is_string($annOne['sections'][0]['items'][0]['done_at'])));
 check('and the last lesson time is set', is_string($annOne['last_at']));
-pin('a revoked seat is shown with its status', 'revoked', $call('ext/lms/teach/students/' . $cy, $tessKey)->body()['data']['status']);
+$cyData = $call('ext/lms/teach/students/' . $cy, $tessKey)->body()['data'];
+pin('a revoked seat is shown with its status and finish date', array('revoked', '2026-11-20T10:00:00Z'), array($cyData['status'], $cyData['completed_at'] ?? 'missing'));
 
 harness_section('nothing private, nothing stored');
 foreach (array('courses' => $list, 'students' => $page, 'page 2' => $last, 'student' => $student) as $label => $r) {

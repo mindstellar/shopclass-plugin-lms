@@ -126,8 +126,8 @@ final class StudentsPage
     }
 
     /**
-     * @param array{id:int,name:string,enrolled:int,status:string,done:int,total:int,completed:bool} $row
-     * @param array<string,scalar>                                                                   $query
+     * @param array{id:int,name:string,enrolled:int,status:string,done:int,total:int,completed:bool,completedAt:?int} $row
+     * @param array<string,scalar>                                                                                    $query
      *
      * @return array<string,mixed>
      */
@@ -144,6 +144,7 @@ final class StudentsPage
             'total'     => $row['total'],
             'percent'   => $row['total'] > 0 ? intdiv($row['done'] * 100, $row['total']) : 0,
             'completed' => $row['completed'],
+            'finished'  => $row['completedAt'] !== null ? self::date($row['completedAt']) : '',
             'off'       => $off,
             'url'       => $off ? '' : Routes::url(Routes::STUDENTS, $query + array('student' => $row['id'])),
         );
@@ -189,6 +190,7 @@ final class StudentsPage
             'done'     => $one['done'],
             'total'    => $one['total'],
             'last'     => $one['last'] !== null ? self::date($one['last']) : '',
+            'finished' => $one['completedAt'] !== null ? self::date($one['completedAt']) : '',
             'sections' => $sections,
             'closeUrl' => Routes::url(Routes::STUDENTS, $closeQuery),
         );

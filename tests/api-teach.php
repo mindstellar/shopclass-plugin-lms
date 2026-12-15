@@ -94,7 +94,7 @@ $scopes = ApiRoutes::scopes(array());
 pin('ext:lms:teach is a user scope', 'user', $scopes[Api::SCOPE]['audience'] ?? null);
 check('the learner scopes stay', isset($scopes[ApiRoutes::READ], $scopes[ApiRoutes::WRITE]));
 $schemas = Api::schemas();
-pin('a student row is the fixed field list', array('id', 'name', 'enrolled_at', 'status', 'done', 'total', 'completed'), $schemas['TeachStudent']['required']);
+pin('a student row is the fixed field list', array('id', 'name', 'enrolled_at', 'status', 'done', 'total', 'completed', 'completed_at'), $schemas['TeachStudent']['required']);
 check('no schema names an e-mail, phone or order', !preg_match('/mail|phone|order|address/i', (string) json_encode(array_keys($schemas['TeachStudentDetail']['properties']))));
 
 exit(harness_result());

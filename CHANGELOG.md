@@ -7,6 +7,7 @@
 - Plugins → LMS → Teachers: set a teacher's rate, record hand payouts (the teacher is told by e-mail) and download a month's CSV.
 
 ### Changed
+- The teacher's Students page, student detail and API show the date a student completed the course.
 - The teacher's share now pays out by hand; its help text says what it covers.
 - An earnings row that fails to write is tried again on the job queue.
 - A deleted teacher who is still owed money stays on the Teachers screen and can be paid.

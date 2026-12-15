@@ -146,7 +146,7 @@ Three read-only routes give a teacher their own courses and students. They need 
 | Route | What |
 |---|---|
 | `GET ext/lms/teach/courses` | The teacher's courses: id, title, state, published, students, `edited_at`. |
-| `GET ext/lms/teach/courses/{id}/students?q=&page=` | Students of one course, 20 a page, with `meta` (`page`, `per_page`, `total`). `q` finds by name. |
+| `GET ext/lms/teach/courses/{id}/students?q=&page=` | Students of one course, 20 a page, each with `completed_at`, with `meta` (`page`, `per_page`, `total`). `q` finds by name. |
 | `GET ext/lms/teach/students/{id}` | One student by enrolment id: the outline with done marks and best quiz scores. |
 
 - A course or student that is not the teacher's, a user who is not a teacher and a teacher whose role was taken away all get `404` `not_found`.
