@@ -25,7 +25,7 @@ final class Cart
 {
     public const OWNED = 'course_owned';
 
-    public const ONCE = 'course_once';
+    public const ONCE = 'ext_lms_course_once';
 
     /** Core's code for a cart that needs a signed-in buyer. */
     public const ACCOUNT = 'account_needed';
