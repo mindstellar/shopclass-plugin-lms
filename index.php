@@ -3,11 +3,11 @@
 Plugin Name: LMS
 Plugin URI: https://github.com/mindstellar/shopclass-plugin-lms
 Description: Sell courses from your shop. Build sections, lessons with video links and files, and quizzes. Students enrol by buying the course, or with one click when it is free, follow their progress, pass the quizzes and get a certificate.
-Version: 1.0.0-beta2
+Version: 1.0.0-beta3
 Author: Navjot Tomer (Mindstellar)
 Author URI: https://mindstellar.com
 Short Name: lms
-Requires Shopclass: 7.2.0
+Requires Shopclass: 7.2.0.beta2
 Tested up to: 7.2
 Requires PHP: 8.2
 Support URI: https://github.com/mindstellar/shopclass-plugin-lms/issues
@@ -69,7 +69,7 @@ osc_add_hook(osc_plugin_path(__FILE__) . '_uninstall', array(Plugin::class, 'uni
 if (!function_exists('osc_register_user_role') || !class_exists(ListingEnabling::class) || !method_exists(ListingInput::class, 'withPrivatePhotos')) {
     osc_add_hook('admin_page_header', static function (): void {
         echo '<div class="flashmessage flashmessage-warning" role="status">'
-            . osc_esc_html(__('LMS needs Shopclass 7.2 or later with shop mode and is switched off. Update Shopclass to use it.', 'lms'))
+            . osc_esc_html(__('LMS needs Shopclass 7.2.0.beta2 or later with shop mode and is switched off. Update Shopclass to use it.', 'lms'))
             . '</div>';
     }, 10);
 

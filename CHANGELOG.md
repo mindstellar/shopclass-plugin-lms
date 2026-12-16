@@ -1,50 +1,53 @@
 # Changelog
 
-## Unreleased
-
-### New
-- Teacher earnings: each paid course line pays the teacher a share (the site rate or their own), taken back on a refund (a part refund by amount takes back the same share) or cancel. Teachers get an Earnings page, an earned-this-month number and a read-only API route.
-- Plugins → LMS → Teachers: set a teacher's rate, record hand payouts (the teacher is told by e-mail) and download a month's CSV.
-
-### Changed
-- A course file someone may not have answers 404, not 403 (needs Digital Goods with the `DownloadRefused` event).
-- The teacher's Students page, student detail and API show the date a student completed the course.
-- The teacher's share now pays out by hand; its help text says what it covers.
-- An earnings row that fails to write is tried again on the job queue.
-- A deleted teacher who is still owed money stays on the Teachers screen and can be paid.
-- A former teacher with earnings keeps the Earnings link in the account menu.
-
-### For developers
-- Table `t_lms_earning` holds sales, refunds and payouts; uninstall keeps it as an accounting record.
-
 ## 1.0.0-beta3
 
-### New
-- Teachers add and remove lesson files (needs Digital Goods 2.6.0). Files added to a change that waits for approval stay private until it is approved.
-- Teachers get a Students page: their own students' names and progress, and one student's lessons and quiz scores. No contact details.
-- Each teacher has a public page at `learn/teacher/{username}`: photo, headline, About and live courses. The headline is set on Teaching.
-- Course boxes and cards link a teacher's name to their page.
-- Read-only teacher API routes under `ext/lms/teach`, with the `ext:lms:teach` scope.
-- The data export has a teacher's headline and courses. Deleting the user removes the headline.
-- New courses and their photos stay private until approval. Refused edits stay private until approval or discard.
-- Teachers can edit lessons and quizzes and send courses for approval.
-- Admins can preview submissions, set the final price and return a course with a note.
-- Changes to live courses wait for approval by default. Admins can allow immediate edits.
-- Teachers make their own courses in My account: the Teacher role, Teaching, Courses I teach, course details, and the order of sections, lessons and quizzes.
-- Settings, Teachers: the teacher's share and the categories teachers can post in.
-- A teacher's course description keeps bold, lists and links.
-- The admin course builder marks lessons and quizzes with no content as Empty.
-
 ### Changed
-- Six old teacher editor messages were retired from the translation catalogue.
-- Needs Shopclass 7.2 or later.
-- Account menu: My courses has an icon, and the teacher entries sit under a Teaching group.
-- A course needs an account at checkout: a guest's cart with a course is refused (Shopclass 7.2 and later). The cart says so before Place order.
+- Links and forms keep the visitor's language on Shopclass 7.3 and later.
+- Requires Shopclass 7.2.0.beta2 in shop mode.
+- Carts containing a course ask guests to sign in before checkout.
+- My courses has an icon, and teachers get a Teaching menu.
+- The course builder marks empty lessons and quizzes.
+- The teacher category picker groups subcategories under their parents.
+
+### New
+- Admins can grant the Teacher role and choose where teachers can post courses.
+- Teachers can draft courses with a cover, formatted description, price and learning goals.
+- Teachers can add, edit and reorder sections, lessons and quizzes.
+- Teachers can upload lesson files with Digital Goods 2.6.0 or later.
+- New courses, covers and pending lesson files stay private until approved.
+- Teachers can submit or withdraw courses and see when they requested review.
+- Admins can preview submissions, compare changes and set the final price.
+- The Courses menu shows how many submissions need review.
+- Teachers receive decisions in their submission language with a link to the course or editor.
+- Live courses keep their approved content during review. Admins can allow immediate edits.
+- Teachers can revise or discard refused edits. Publishing them requires fresh approval.
+- Admins can discard pending edits after a teacher loses access.
+- Course cards and pages link to a teacher's public profile and live courses.
+- Teachers can edit their headline and About text and see recent enrolments.
+- Teachers can search their students and see progress, quiz scores and completion dates.
+- Admins can set a default sales share and individual teacher rates.
+- Teachers can see monthly earnings, refunds and payouts in their account.
+- Cancellations and refunds reverse the corresponding share of earnings.
+- Admins can record manual payouts, email the teacher and download a monthly CSV.
+- Former teachers keep access to earnings. Admins can settle balances after account deletion.
+- Personal data exports include the teacher's headline, courses and earnings.
+
+### Fixed
+- The shop cannot publish an unapproved draft from the listing screen.
+- Waiting courses open a read-only outline from lesson and quiz links.
+- The Edited label appears only on changes to published courses.
+- Prices keep their value across languages, and review dates use the site's time zone.
+- Upload errors name each refused lesson file.
+- Restricted course files return 404 with Digital Goods support.
+- Failed earnings entries are retried automatically.
 
 ### For developers
-- The admin and the teacher pages share one course editor and one lesson editor.
-- `ext.lms.course` gains `teacher_url`, `teacher_headline` and `teacher_about` for a teacher's course.
-- `assets/admin-outline.js` is gone; the admin builder loads `assets/outline.js`.
+- Read-only routes under `ext/lms/teach` use the `ext:lms:teach` scope.
+- The teacher API includes quiz pass marks, completion dates and earnings.
+- `ext.lms.course` adds `teacher_url`, `teacher_headline` and `teacher_about`.
+- Admin and teacher pages share the course and lesson editors and `assets/outline.js`.
+- Uninstall keeps `t_lms_earning` for accounting records.
 
 ## 1.0.0-beta2
 

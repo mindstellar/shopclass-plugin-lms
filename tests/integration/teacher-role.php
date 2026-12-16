@@ -236,8 +236,8 @@ pin('all 30 come back', 30, count($fresh->coursesOf($many)));
 
 harness_section('the plugin\'s core version');
 $info = Plugins::getInfo('lms/index.php');
-pin('it needs Shopclass 7.2.0', '7.2.0', $info['requires'] ?? null);
-foreach (array('7.1.9' => true, '7.2.0.dev11' => false, '7.2.0.beta1' => false, '7.2.0' => false) as $core => $blocked) {
+pin('it needs Shopclass 7.2.0.beta2', '7.2.0.beta2', $info['requires'] ?? null);
+foreach (array('7.1.9' => true, '7.2.0.dev11' => false, '7.2.0.beta1' => false, '7.2.0.beta2' => false, '7.2.0' => false) as $core => $blocked) {
     pin('core ' . $core . ($blocked ? ' is blocked' : ' is fine'), $blocked, Compatibility::evaluate($info, $core, PHP_VERSION)['blocked']);
 }
 
