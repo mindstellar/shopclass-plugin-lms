@@ -231,7 +231,7 @@ final class PageData
 
         return [
             'kind'  => 'redirect',
-            'to'    => $url !== '' ? $url : (string) osc_base_url(),
+            'to'    => $url !== '' ? $url : (string) osc_home_url(),
             'flash' => __('Enrol in this course to read its lessons.', 'lms'),
         ];
     }

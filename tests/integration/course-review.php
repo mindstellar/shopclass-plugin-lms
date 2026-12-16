@@ -118,10 +118,14 @@ foreach (['wait', 'live'] as $setting) {
     check('the product stays disabled', !$enabled($id));
     check('cannot approve a different revision', !$review->approve($id, $boss, 'stale')->ok);
     check('withdraw', $review->withdraw($by, $id)->ok && $count() === 0);
-    $_COOKIE['oc_userLocale'] = 'fr_FR';
     test_record_mail();
-    $review->submit($by, $id);
-    unset($_COOKIE['oc_userLocale']);
+    if (class_exists(\mindstellar\language\RequestLocale::class)) {
+        \mindstellar\language\RequestLocale::run('fr_FR', static fn () => $review->submit($by, $id));
+    } else {
+        $_COOKIE['oc_userLocale'] = 'fr_FR';
+        $review->submit($by, $id);
+        unset($_COOKIE['oc_userLocale']);
+    }
     pin('a new submission on the same day gets its own email', 1, count(TestMailer::$sent));
     check('an old approval cannot apply to a resubmission', !$review->approve($id, $boss, $at)->ok);
     test_record_mail();

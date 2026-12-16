@@ -34,6 +34,7 @@ $progress = $view['progress'];
 $doneForm = static function () use ($view): void {
     ?>
     <form class="lms-done-form nocsrf" method="post" action="<?php echo osc_esc_html($view['markUrl']); ?>" data-done="<?php echo osc_esc_html(__('Done', 'lms')); ?>" data-todo="<?php echo osc_esc_html(__('Mark done', 'lms')); ?>" data-tick-todo="<?php echo osc_esc_html(__('Not done', 'lms')); ?>">
+        <?php echo osc_language_field(); ?>
         <?php echo osc_csrf_token_form(); ?>
         <input type="hidden" name="lesson" value="<?php echo (int) $view['current']; ?>">
         <input type="hidden" name="done" value="<?php echo $view['done'] ? '0' : '1'; ?>">

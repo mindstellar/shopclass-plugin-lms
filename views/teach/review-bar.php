@@ -24,6 +24,7 @@ if ($review['waiting']) { ?>
             <?php echo osc_esc_html($review['published'] ? __('Students still see the approved version.', 'lms') : __('You can edit again after the review.', 'lms')); ?>
         </p>
         <form class="nocsrf" method="post" action="<?php echo osc_esc_html($review['url']); ?>">
+            <?php echo osc_language_field(); ?>
             <?php echo osc_csrf_token_form(); ?>
             <input type="hidden" name="id" value="<?php echo (int) $review['id']; ?>">
             <button type="submit" class="lms-btn lms-btn-2" name="do" value="withdraw"><?php echo osc_esc_html(__('Take it back to edit', 'lms')); ?></button>
