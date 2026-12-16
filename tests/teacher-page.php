@@ -144,7 +144,7 @@ pin('only the live teacher courses, no admin-made and no other product', array(2
 pin('the card', array('Spanish &lt;i&gt;A1&lt;/i&gt;', '€39.00', '4.8', 200, '20 lessons · 2 quizzes · 6 h', 'https://example.test/i/20.jpg'), array($view['courses'][0]['title'], $view['courses'][0]['price'], $view['courses'][0]['rating'], $view['courses'][0]['votes'], $view['courses'][0]['meta'], $view['courses'][0]['image']));
 pin('a free course says Free and has no photo or rating line when none', array('Free', '', 4.0 > 0 ? '4.0' : ''), array($view['courses'][1]['price'], $view['courses'][1]['image'], $view['courses'][1]['rating']));
 pin('the counts: courses, students and the vote-weighted rating', array(array('Courses', '2'), array('Students', '184'), array('Rating', '4.5')), array_map(static fn (array $c): array => array($c['label'], $c['value']), $view['counts']));
-pin('the photo, the headline and the About', array('https://example.test/avatar/7/preview', 'Mine', true), array($view['photo'], $view['headline'], str_starts_with($view['about'], 'I teach Spanish')));
+pin('the photo, the headline and the About', array('https://example.test/avatar/7/normal', 'Mine', true), array($view['photo'], $view['headline'], str_starts_with($view['about'], 'I teach Spanish')));
 osc_set_preference('show_students', '0', Plugin::PAGE);
 pin('the student count hides when the setting is off', array('Courses', 'Rating'), array_column($page->resolve('ana')['counts'], 'label'));
 osc_set_preference('show_students', '1', Plugin::PAGE);

@@ -123,7 +123,7 @@ final class TeacherPage
             'page'     => 'teacher',
             'name'     => $user['name'],
             'initials' => Text::initials($user['name']),
-            'photo'    => function_exists('osc_has_user_avatar') && osc_has_user_avatar($id) ? osc_user_avatar_url($id, 'preview') : '',
+            'photo'    => function_exists('osc_has_user_avatar') && osc_has_user_avatar($id) ? osc_user_avatar_url($id, 'normal') : '',
             'headline' => $this->profile->headline($id),
             'about'    => $this->profile->about(array($id), $locale)[$id] ?? '',
             'counts'   => $counts,
