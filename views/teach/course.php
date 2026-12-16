@@ -134,7 +134,7 @@ $share = (int) $f['share'];
             </div>
             <?php if ($f['showPhoto']) { ?>
             <div class="lms-t-card">
-                <h2><?php echo $say(__('Photo', 'lms')); ?></h2>
+                <h2 id="lms-t-photo-label"><?php echo $say(__('Photo', 'lms')); ?></h2>
                 <div class="lms-t-photo<?php echo $bad('photo'); ?>">
                     <?php if ($f['photo'] !== '') { ?>
                         <img src="<?php echo osc_esc_html($f['photo']); ?>" alt="" data-photo-preview>
@@ -142,7 +142,7 @@ $share = (int) $f['share'];
                         <span class="lms-t-none" data-photo-none><?php echo $say(__('No photo yet', 'lms')); ?></span>
                     <?php } ?>
                     <?php if (!$locked) { ?>
-                    <input id="lms-t-f-photo" type="file" name="photo" accept="image/jpeg,image/png,image/gif,image/webp" data-photo>
+                    <input id="lms-t-f-photo" aria-labelledby="lms-t-photo-label" type="file" name="photo" accept="image/jpeg,image/png,image/gif,image/webp" data-photo>
                     <?php echo $err('photo'); ?>
                     <span class="lms-t-hint"><?php echo $say(__('JPG or PNG, at least 1280 × 720.', 'lms')); ?></span>
                     <?php } ?>
