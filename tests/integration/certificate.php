@@ -212,7 +212,11 @@ pin('the check is a page route with the code', array('learn/certificate/{code}',
 pin('they name the view files', array('views/certificate.php', 'views/certificate-check.php'), array(substr((string) $routes[Routes::CERTIFICATE]['file'], -21), substr((string) $routes[Routes::CHECK]['file'], -27)));
 $match = static function (string $path) use ($routes): ?string {
     foreach ($routes as $id => $route) {
-        if (preg_match('#^' . $route['regexp'] . '#', $path) === 1) {
+        $matched = preg_match('#^' . $route['regexp'] . '#', $path);
+        if ($matched === false) {
+            throw new RuntimeException('Invalid route pattern for ' . $id);
+        }
+        if ($matched === 1) {
             return (string) $id;
         }
     }
@@ -223,6 +227,8 @@ pin('the course page still answers its own address', Routes::COURSE, $match('lea
 pin('the certificate address goes to the certificate', Routes::CERTIFICATE, $match('learn/course/15/certificate'));
 pin('a code goes to the check', Routes::CHECK, $match('learn/certificate/' . strtoupper($tomCode)));
 pin('a wrong-shaped guess still reaches the check, to be counted', Routes::CHECK, $match('learn/certificate/zz9'));
+pin('a teacher profile resolves by username', \mindstellar\lms\Front\TeacherPage::ROUTE, $match('learn/teacher/ada'));
+pin('40 characters reach the check', Routes::CHECK, $match('learn/certificate/' . str_repeat('a', 40)));
 pin('41 characters match no route', null, $match('learn/certificate/' . str_repeat('a', 41)));
 
 exit(harness_result());

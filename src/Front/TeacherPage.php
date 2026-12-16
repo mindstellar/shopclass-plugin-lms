@@ -47,7 +47,7 @@ final class TeacherPage
 
     public static function register(string $folder): void
     {
-        osc_add_route(self::ROUTE, 'learn/teacher/([^/?#]+)/?(?:\?.*)?$', 'learn/teacher/{username}', $folder . 'views/teacher.php', false, 'custom', 'custom', __('Teacher', 'lms'));
+        osc_add_route(self::ROUTE, 'learn/teacher/([^/?\#]+)/?(?:\?.*)?$', 'learn/teacher/{username}', $folder . 'views/teacher.php', false, 'custom', 'custom', __('Teacher', 'lms'));
         osc_add_hook('init', array(self::class, 'prepare'));
         osc_add_filter('meta_title_filter', array(self::class, 'title'));
     }
