@@ -71,11 +71,11 @@ final class Actions
     public static function submitQuiz(string $method, int $userId, int $lessonId, array $answers, string $rev, int $now, ?int $used = null): array
     {
         if ($method !== 'POST') {
-            return array('kind' => 'redirect', 'to' => (string) osc_home_url());
+            return array('kind' => 'redirect', 'to' => Plugin::homeUrl());
         }
         self::$csrf !== null ? (self::$csrf)() : osc_csrf_check();
         if ($userId < 1) {
-            $page = $lessonId > 0 ? Routes::url(Routes::LESSON, array('id' => $lessonId)) : (string) osc_home_url();
+            $page = $lessonId > 0 ? Routes::url(Routes::LESSON, array('id' => $lessonId)) : Plugin::homeUrl();
 
             return array('kind' => 'redirect', 'to' => (string) osc_user_login_url($page));
         }
@@ -135,10 +135,10 @@ final class Actions
     public static function mark(string $method, int $userId, int $lessonId, bool $done, int $now): array
     {
         if ($method !== 'POST') {
-            return array('kind' => 'redirect', 'to' => (string) osc_home_url());
+            return array('kind' => 'redirect', 'to' => Plugin::homeUrl());
         }
         self::$csrf !== null ? (self::$csrf)() : osc_csrf_check();
-        $page = $lessonId > 0 ? Routes::url(Routes::LESSON, array('id' => $lessonId)) : (string) osc_home_url();
+        $page = $lessonId > 0 ? Routes::url(Routes::LESSON, array('id' => $lessonId)) : Plugin::homeUrl();
         if ($userId < 1) {
             return array('kind' => 'redirect', 'to' => (string) osc_user_login_url($page));
         }
@@ -175,12 +175,12 @@ final class Actions
     public static function handle(string $method, int $userId, int $courseId): string
     {
         if ($method !== 'POST') {
-            return (string) osc_home_url();
+            return Plugin::homeUrl();
         }
         self::$csrf !== null ? (self::$csrf)() : osc_csrf_check();
         $product = $courseId > 0 ? Products::find($courseId) : null;
         $back    = $product['url'] ?? '';
-        $back    = $back !== '' ? $back : (string) osc_home_url();
+        $back    = $back !== '' ? $back : Plugin::homeUrl();
         if ($userId < 1) {
             return (string) osc_user_login_url($back);
         }

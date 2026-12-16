@@ -144,4 +144,14 @@ final class Plugin
         CourseReview::real()->remove((int) $itemId);
         self::enrolments()->forgetCourse((int) $itemId);
     }
+
+    public static function homeUrl(): string
+    {
+        return function_exists('osc_home_url') ? osc_home_url() : osc_base_url();
+    }
+
+    public static function languageField(): string
+    {
+        return function_exists('osc_language_field') ? osc_language_field() : '';
+    }
 }

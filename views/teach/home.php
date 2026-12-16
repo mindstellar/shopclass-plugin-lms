@@ -11,6 +11,7 @@
 
 // The Teaching home: live courses, students and the drafts that need the teacher. Data comes from Teacher\Home.
 
+use mindstellar\lms\Plugin;
 use mindstellar\lms\Teacher\Home;
 use mindstellar\lms\Teacher\Pages;
 
@@ -78,7 +79,7 @@ if (($view['page'] ?? '') !== 'home') {
     <section class="lms-t-sec lms-t-profile">
         <h2><?php echo osc_esc_html(__('Your teacher page', 'lms')); ?></h2>
         <form method="post" action="<?php echo osc_esc_html($lmsCard['saveUrl']); ?>">
-            <?php echo osc_language_field(); ?>
+            <?php echo Plugin::languageField(); ?>
             <?php echo osc_csrf_token_form(); ?>
             <label for="lms-headline"><?php echo osc_esc_html(__('Headline', 'lms')); ?></label>
             <input id="lms-headline" type="text" name="headline" maxlength="<?php echo (int) $lmsCard['max']; ?>" value="<?php echo osc_esc_html($lmsCard['headline']); ?>">

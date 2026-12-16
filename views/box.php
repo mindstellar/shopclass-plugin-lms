@@ -14,9 +14,10 @@
 use mindstellar\lms\Front\CourseBox;
 use mindstellar\lms\Front\PageData;
 use mindstellar\lms\Front\ProgressBar;
+use mindstellar\lms\Front\Routes;
 use mindstellar\lms\Lesson;
 use mindstellar\lms\LessonView;
-use mindstellar\lms\Front\Routes;
+use mindstellar\lms\Plugin;
 use mindstellar\lms\Syllabus;
 
 if (!defined('ABS_PATH')) {
@@ -75,7 +76,7 @@ if ($totals['seconds'] > 0) {
     <?php } ?>
     <?php if ($view['action'] === CourseBox::ENROL) { ?>
         <form method="post" action="<?php echo osc_esc_html($view['enrol']); ?>" class="lms-action">
-            <?php echo osc_language_field(); ?>
+            <?php echo Plugin::languageField(); ?>
             <input type="hidden" name="course" value="<?php echo (int) $view['item']; ?>">
             <button type="submit" class="lms-btn"><?php echo osc_esc_html(__('Enrol for free', 'lms')); ?></button>
         </form>

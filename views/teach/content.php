@@ -14,6 +14,7 @@ declare(strict_types=1);
 use mindstellar\lms\Admin\LessonForm;
 use mindstellar\lms\Course;
 use mindstellar\lms\Lesson;
+use mindstellar\lms\Plugin;
 use mindstellar\lms\Quiz;
 use mindstellar\lms\Teacher\Pages;
 use mindstellar\lms\Teacher\Routes;
@@ -51,7 +52,7 @@ $say    = static fn (string $text): string => osc_esc_html($text);
         </ul></div>
     <?php } ?>
     <form class="lms-t-form nocsrf" method="post" action="<?php echo $say(Routes::url(Routes::CONTENT_SAVE)); ?>"<?php echo $f['upload'] ? ' enctype="multipart/form-data"' : ''; ?>>
-        <?php echo osc_language_field(); ?>
+        <?php echo Plugin::languageField(); ?>
         <?php echo osc_csrf_token_form(); ?>
         <?php if ($f['upload']) { ?><button class="lms-t-hide" type="submit" tabindex="-1" aria-hidden="true"><?php echo $say(__('Save lesson', 'lms')); ?></button><?php } ?>
         <input type="hidden" name="private_copy" value="<?php echo $f['immediate'] ? 0 : 1; ?>">
@@ -166,7 +167,7 @@ $say    = static fn (string $text): string => osc_esc_html($text);
         </div>
     </form>
     <form id="lms-t-remove" class="nocsrf" method="post" action="<?php echo $say(Routes::url(Routes::OUTLINE_SAVE)); ?>">
-        <?php echo osc_language_field(); ?>
+        <?php echo Plugin::languageField(); ?>
         <?php echo osc_csrf_token_form(); ?>
         <input type="hidden" name="private_copy" value="<?php echo $f['immediate'] ? 0 : 1; ?>">
         <input type="hidden" name="course" value="<?php echo (int) $f['course']; ?>">

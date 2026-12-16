@@ -11,6 +11,7 @@
 
 // The details of a course: title, description, what you will learn, price, category, photo, certificate. Data comes from Teacher\DetailsActions.
 
+use mindstellar\lms\Plugin;
 use mindstellar\lms\Teacher\DetailsActions;
 use mindstellar\lms\Teacher\Pages;
 
@@ -73,7 +74,7 @@ $share = (int) $f['share'];
     <fieldset disabled class="lms-t-form lms-t-read">
     <?php } else { ?>
     <form class="lms-t-form nocsrf" method="post" action="<?php echo osc_esc_html($f['action']); ?>" enctype="multipart/form-data">
-        <?php echo osc_language_field(); ?>
+        <?php echo Plugin::languageField(); ?>
         <?php echo osc_csrf_token_form(); ?>
         <input type="hidden" name="private_copy" value="<?php echo $review['immediate'] ? 0 : 1; ?>">
         <input type="hidden" name="id" value="<?php echo (int) $f['id']; ?>">
@@ -177,7 +178,7 @@ $share = (int) $f['share'];
     <?php } ?>
     <?php if ($review['discard']) { ?>
         <form method="post" id="lms-t-discard" class="nocsrf" action="<?php echo $say($review['url']); ?>">
-            <?php echo osc_language_field(); ?>
+            <?php echo Plugin::languageField(); ?>
             <?php echo osc_csrf_token_form(); ?>
             <input type="hidden" name="id" value="<?php echo (int) $review['id']; ?>">
             <input type="hidden" name="do" value="discard">

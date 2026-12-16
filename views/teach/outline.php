@@ -11,6 +11,7 @@
 
 // Lessons and quizzes of one course: sections, rows and the order the form posts. Data comes from Teacher\Pages and Teacher\OutlineView.
 
+use mindstellar\lms\Plugin;
 use mindstellar\lms\Teacher\OutlineView;
 use mindstellar\lms\Teacher\Pages;
 
@@ -50,7 +51,7 @@ $lmsTitle = osc_esc_html($view['title']);
     <?php require __DIR__ . '/review-bar.php'; ?>
     <?php if (!$locked) { ?>
     <form class="nocsrf" method="post" action="<?php echo osc_esc_html($view['saveUrl']); ?>">
-        <?php echo osc_language_field(); ?>
+        <?php echo Plugin::languageField(); ?>
         <?php echo osc_csrf_token_form(); ?>
         <input type="hidden" name="private_copy" value="<?php echo $review['immediate'] ? 0 : 1; ?>">
         <input type="hidden" name="course" value="<?php echo (int) $view['id']; ?>">

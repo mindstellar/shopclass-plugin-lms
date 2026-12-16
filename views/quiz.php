@@ -12,6 +12,7 @@
 // A quiz before it is marked: its rules, then the questions or the reason there are none. $view comes from views/lesson.php.
 
 use mindstellar\lms\Front\PageData;
+use mindstellar\lms\Plugin;
 use mindstellar\lms\Quiz;
 
 if (!defined('ABS_PATH')) {
@@ -63,7 +64,7 @@ $hints = array(
     <?php } else { ?>
         <?php if ($take) { ?>
             <form class="lms-quiz-form nocsrf" method="post" action="<?php echo osc_esc_html($quiz['submitUrl']); ?>" data-left="<?php echo osc_esc_html(__('%d still to answer', 'lms')); ?>" data-all="<?php echo osc_esc_html(__('All answered', 'lms')); ?>">
-                <?php echo osc_language_field(); ?>
+                <?php echo Plugin::languageField(); ?>
                 <?php echo osc_csrf_token_form(); ?>
                 <input type="hidden" name="lesson" value="<?php echo (int) $view['current']; ?>">
                 <input type="hidden" name="rev" value="<?php echo osc_esc_html($quiz['rev']); ?>">
