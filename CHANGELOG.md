@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.0-beta4
+
+### Fixed
+- Teacher profiles open with rewritten URLs.
+- Screen readers announce the course photo picker.
+- Teacher pages label total enrolments across courses.
+- Public teacher pages show the uploaded profile photo.
+
 ## 1.0.0-beta3
 
 ### Changed

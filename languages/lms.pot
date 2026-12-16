@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: LMS 1.0.0-beta3\n"
+"Project-Id-Version: LMS 1.0.0-beta4\n"
 "Report-Msgid-Bugs-To: https://github.com/mindstellar/shopclass-plugin-lms/issues\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -983,6 +983,13 @@ msgstr ""
 
 #: src/Front/ContinueLearning.php:248
 msgid "Enrolled %s"
+msgstr ""
+
+#: admin/teachers.php:185
+#: admin/teachers.php:215
+#: src/Front/TeacherPage.php:118
+#: views/teach/home.php:42
+msgid "Enrolments"
 msgstr ""
 
 #: src/Teacher/TeacherSettings.php:119
@@ -2432,14 +2439,10 @@ msgstr ""
 #: admin/courses.php:139
 #: admin/courses.php:176
 #: admin/courses.php:197
-#: admin/teachers.php:185
-#: admin/teachers.php:215
 #: src/Admin/Screens.php:63
 #: src/Admin/Screens.php:89
-#: src/Front/TeacherPage.php:118
 #: src/Teacher/Routes.php:69
 #: src/Teacher/Routes.php:149
-#: views/teach/home.php:42
 #: views/teach/students.php:34
 msgid "Students"
 msgstr ""
