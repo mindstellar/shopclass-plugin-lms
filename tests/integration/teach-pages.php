@@ -120,6 +120,7 @@ $issued = array();
 foreach ($sam as $user) {
     $issued[] = $seats->insert($user, $live, null, time());
 }
+$seats->insert($sam[0], $given, null, time());
 $seats->setStatus($issued[3]->id, 'revoked', null);
 pin('the enabled draft is live and the others are not', array('live', 'draft'), array(Plugin::courses()->find($live)->state, Plugin::courses()->find($draftA)->state));
 
@@ -154,10 +155,10 @@ foreach (array(Routes::HOME, Routes::COURSES) as $route) {
 harness_section('the home');
 $r = teach($tess, Routes::HOME);
 check('the drafts on the dashboard have no edit date', !str_contains($r['body'], 'Edited '));
-pin('numbers: two live courses (one the admin gave), three active students (a revoked seat is not counted)', array(2, 3), array(teach_stat($r['body'], 'Live courses'), teach_stat($r['body'], 'Students')));
+pin('three people hold four active enrolments across two courses', array(2, 4), array(teach_stat($r['body'], 'Live courses'), teach_stat($r['body'], 'Enrolments')));
 check('the drafts need you, with Edit', str_contains($r['body'], 'Bread at home') && substr_count($r['body'], '>Edit<') === 2 && !str_contains($r['body'], 'Knife skills'), substr($r['body'], 0, 600));
 $r = teach($tara, Routes::HOME);
-pin('another teacher: no live course, no student', array(0, 0), array(teach_stat($r['body'], 'Live courses'), teach_stat($r['body'], 'Students')));
+pin('another teacher: no live course, no student', array(0, 0), array(teach_stat($r['body'], 'Live courses'), teach_stat($r['body'], 'Enrolments')));
 $newcomer = seed_user($admin, 'nia', 'nia@example.test');
 lms_teacher_give($newcomer, $boss);
 $r = teach($newcomer, Routes::HOME);

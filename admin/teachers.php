@@ -182,7 +182,7 @@ osc_admin_toolbar_close();
         <thead><tr>
             <th scope="col"><?php _e('Teacher', 'lms'); ?></th>
             <th scope="col" class="col-numeric"><?php _e('Courses', 'lms'); ?></th>
-            <th scope="col" class="col-numeric"><?php _e('Students', 'lms'); ?></th>
+            <th scope="col" class="col-numeric"><?php _e('Enrolments', 'lms'); ?></th>
             <th scope="col" class="col-numeric"><?php _e('Sales this month', 'lms'); ?></th>
             <th scope="col" class="col-numeric"><?php _e('Balance', 'lms'); ?></th>
             <th scope="col"><?php _e('Rate', 'lms'); ?></th>
@@ -212,7 +212,7 @@ osc_admin_toolbar_close();
                     </div>
                 </td>
                 <td class="col-numeric" <?php echo $col(__('Courses', 'lms')); ?>><?php echo (int) $t['courses']; ?></td>
-                <td class="col-numeric" <?php echo $col(__('Students', 'lms')); ?>><?php echo (int) $t['students']; ?></td>
+                <td class="col-numeric" <?php echo $col(__('Enrolments', 'lms')); ?>><?php echo (int) $t['students']; ?></td>
                 <td class="col-numeric" <?php echo $col(__('Sales this month', 'lms')); ?>><?php echo $t['month'] === array() ? '<span class="lms-muted">—</span>' : osc_esc_html($sum($t['month'], true)); ?></td>
                 <td class="col-numeric" <?php echo $col(__('Balance', 'lms')); ?>><?php
                 if ($t['balance'] === array()) {

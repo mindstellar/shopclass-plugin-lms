@@ -40,7 +40,7 @@ Sell courses from a Shopclass shop. A course is a shop product with sections, le
 
 A user who holds the **Teacher** role makes and sells their own courses from **My account**. Choose how people get the role in **Users → Settings → Roles**: only the admin gives it, users ask and the admin approves, or open to everyone.
 
-- **Menu:** a teacher sees **Teaching**, **Courses I teach**, **Students** and **Earnings** in My account. **Teaching** shows live courses, students, drafts and recent enrolments.
+- **Menu:** a teacher sees **Teaching**, **Courses I teach**, **Students** and **Earnings** in My account. **Teaching** shows live courses, enrolments, drafts and recent enrolments.
 - **Course details:** title, description (bold, lists and links), category, price, one photo, what students will learn, a "Planned share" line and the Certificate switch. Enter a title, choose a category and add a photo if the shop requires one. Save the course as a **Draft**.
 - Teachers can write lessons, add videos, choose how many days after enrolment a lesson opens, enable previews, and build quizzes.
 - **Lesson files:** teachers add and remove files on the lesson form, through Digital Goods 2.6.0 or later with its file types, size and count limits. A file added while a change waits for approval stays private until it is approved. A file taken off its last lesson is deleted. Someone who may not have a course file gets 404 from the download link.
@@ -73,7 +73,7 @@ Each paid course line of a teacher makes one earning row: the teacher's share of
 - **Rate:** the site rate is in **Settings → Teachers → Teacher's share**. A teacher can have their own rate (0 to 100) set on **Plugins → LMS → Teachers → Set rate**; empty goes back to the site rate.
 - **Balance:** the sum of a teacher's rows, per currency. It can go below zero, for a refund after a payout; the teacher sees "This will come off your next payout".
 - **Payouts:** the site pays by hand. In **Plugins → LMS → Teachers**, **Record a payout** takes an amount (at most what is owed in that currency), a date and a reference, and e-mails the teacher. **Remove** on a payout row undoes a wrong entry, without mail. Sale and refund rows cannot be edited or removed.
-- **Teachers screen:** a month picker, a find box, and per teacher the courses, students, sales, balance and rate. **Earnings rows** opens one teacher's month and payouts.
+- **Teachers screen:** a month picker, a find box, and per teacher the courses, enrolments, sales, balance and rate. **Earnings rows** opens one teacher's month and payouts.
 - **CSV:** **Download CSV** gives one month, all teachers, with no buyer data: date, teacher, kind, order, course, amount, rate, share, currency and reference.
 - **Earnings page:** a teacher sees **Earnings** in My account: balance, rate, the month by course, sales without the buyer, and payouts received. A former teacher with rows can still open it.
 - **Privacy:** a teacher's data export lists their rows. Deleting the user keeps them as an accounting record.

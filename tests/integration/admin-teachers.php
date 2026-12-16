@@ -116,9 +116,9 @@ harness_section('the list');
 $html = $page();
 pin('role holders and the former teacher with rows, by name; no one who only asked', array('ana', 'ben', 'carl'), $names($html));
 pin('Ana: two courses, one student each, 70 gross in the month, 49 owed, site rate', array('2', '2', '70.00 US Dollar · 2 sales', '49.00 US Dollar', '70 %site'), array(
-    $cell($html, 'ana', 'Courses'), $cell($html, 'ana', 'Students'), $cell($html, 'ana', 'Sales this month'), $cell($html, 'ana', 'Balance'), $cell($html, 'ana', 'Rate'),
+    $cell($html, 'ana', 'Courses'), $cell($html, 'ana', 'Enrolments'), $cell($html, 'ana', 'Sales this month'), $cell($html, 'ana', 'Balance'), $cell($html, 'ana', 'Rate'),
 ));
-pin('Ben has a course and no sales', array('1', '0'), array($cell($html, 'ben', 'Courses'), $cell($html, 'ben', 'Students')));
+pin('Ben has a course and no sales', array('1', '0'), array($cell($html, 'ben', 'Courses'), $cell($html, 'ben', 'Enrolments')));
 pin('Carl lost the role but still shows with his balance', '7.00 US Dollar', $cell($html, 'carl', 'Balance'));
 check('the month picker offers 13 months with this one picked', substr_count($html, '<option') >= 13 && str_contains($html, 'value="' . $ym . '" selected'));
 $old = date('Y-m', (int) strtotime('first day of -2 month'));

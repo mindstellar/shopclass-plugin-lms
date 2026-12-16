@@ -102,11 +102,11 @@ final class TeacherPage
         $locale  = function_exists('osc_current_user_locale') ? (string) osc_current_user_locale() : '';
         $courses = array_map(array(self::class, 'card'), $listings);
         $show    = (string) osc_get_preference('show_students', Plugin::PAGE) !== '0';
-        $people  = 0;
+        $enrolments  = 0;
         $rated   = 0;
         $sum     = 0.0;
         foreach ($listings as $listing) {
-            $people += (int) ($listing['ext'][Plugin::PAGE]['course']['students'] ?? 0);
+            $enrolments += (int) ($listing['ext'][Plugin::PAGE]['course']['students'] ?? 0);
             $count   = (int) ($listing['rating']['count'] ?? 0);
             if ($count > 0 && is_numeric($listing['rating']['average'] ?? null)) {
                 $rated += $count;
@@ -114,8 +114,8 @@ final class TeacherPage
             }
         }
         $counts = array(array('label' => __('Courses', 'lms'), 'value' => (string) count($courses)));
-        if ($show && $people > 0) {
-            $counts[] = array('label' => __('Students', 'lms'), 'value' => (string) $people);
+        if ($show && $enrolments > 0) {
+            $counts[] = array('label' => __('Enrolments', 'lms'), 'value' => (string) $enrolments);
         }
         $counts[] = array('label' => __('Rating', 'lms'), 'value' => $rated > 0 ? number_format($sum / $rated, 1) : '—');
 
