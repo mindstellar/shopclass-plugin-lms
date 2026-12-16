@@ -37,6 +37,7 @@ $say = static fn (string $text): string => osc_esc_html($text);
         <p class="lms-t-quiet"><?php echo $say(__('You have no courses yet, so no students.', 'lms')); ?></p>
     <?php } else { ?>
         <form class="lms-t-toolbar" method="get" action="<?php echo osc_esc_html($view['action']); ?>" role="search">
+            <?php echo osc_language_field(); ?>
             <label class="lms-t-hide" for="lms-st-course"><?php echo $say(__('Course', 'lms')); ?></label>
             <select id="lms-st-course" name="course">
                 <?php foreach ($view['courses'] as $c) { ?>

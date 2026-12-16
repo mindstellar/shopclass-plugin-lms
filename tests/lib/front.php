@@ -14,6 +14,11 @@ if (!defined('ABS_PATH')) {
     define('ABS_PATH', __DIR__);
 }
 
+function osc_language_field(): string
+{
+    return '<input type="hidden" name="lang" value="es">';
+}
+
 function osc_route_url($id, $args = array())
 {
     return 'https://example.test/' . $id . ($args === array() ? '' : '/' . implode('/', $args));

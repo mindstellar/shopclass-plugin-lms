@@ -23,6 +23,18 @@ function lms_env(): void
     }
     api_admin_env();
     require_once ABS_PATH . 'oc-includes/osclass/helpers/hMessages.php';
+    if (!function_exists('osc_home_url')) {
+        function osc_home_url()
+        {
+            return osc_base_url();
+        }
+    }
+    if (!function_exists('osc_language_field')) {
+        function osc_language_field()
+        {
+            return '<input type="hidden" name="lang" value="es">';
+        }
+    }
     if (!function_exists('osc_current_user_locale')) {
         function osc_current_user_locale()
         {

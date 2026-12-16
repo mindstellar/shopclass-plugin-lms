@@ -48,7 +48,7 @@ $GLOBALS['flashes'] = array();
 $GLOBALS['hooks']   = array();
 $GLOBALS['csrf']    = 0;
 
-function osc_base_url()
+function osc_home_url()
 {
     return 'https://example.test/';
 }

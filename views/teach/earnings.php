@@ -37,6 +37,7 @@ $count = static fn (int $sales, int $refunds): string => implode(' · ', array_f
     <div class="lms-t-head">
         <h1><?php echo $say(__('Earnings', 'lms')); ?></h1>
         <form class="lms-t-toolbar" method="get" action="<?php echo osc_esc_html($view['action']); ?>">
+            <?php echo osc_language_field(); ?>
             <label class="lms-t-hide" for="lms-earn-month"><?php echo $say(__('Month', 'lms')); ?></label>
             <select id="lms-earn-month" name="month">
                 <?php foreach ($view['months'] as $m) { ?>

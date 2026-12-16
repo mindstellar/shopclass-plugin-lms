@@ -50,6 +50,7 @@ $lmsTitle = osc_esc_html($view['title']);
     <?php require __DIR__ . '/review-bar.php'; ?>
     <?php if (!$locked) { ?>
     <form class="nocsrf" method="post" action="<?php echo osc_esc_html($view['saveUrl']); ?>">
+        <?php echo osc_language_field(); ?>
         <?php echo osc_csrf_token_form(); ?>
         <input type="hidden" name="private_copy" value="<?php echo $review['immediate'] ? 0 : 1; ?>">
         <input type="hidden" name="course" value="<?php echo (int) $view['id']; ?>">
