@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0-beta5
+
+### Fixed
+- The REST API reports the one-seat-per-course refusal by its own code instead of a general error.
+
 ## 1.0.0-beta4
 
 ### Fixed
