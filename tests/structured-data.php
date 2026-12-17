@@ -38,6 +38,7 @@ harness_section('registration');
 $event = new ListingTypesCollecting();
 StructuredData::register($event);
 pin('the course type is added', true, isset($event->types()['course']));
+pin('it can claim a listing', true, isset($event->types()['course']['claims']));
 pin('it shows in the options', true, isset((new ListingTypes($event->types()))->options()['course']));
 
 harness_section('the node');
@@ -52,5 +53,10 @@ $cheapest = StructuredData::node($facts(array('variants' => array('count' => 2, 
 pin('the most a buyer can pay', '20.00', $cheapest['offers']['price']);
 pin('an unpublished course prints nothing', null, StructuredData::node($facts(), new Course(9, false, array(), '', array(), Course::DRAFT), 'S', 'https://example.test/'));
 pin('a listing that is not a course prints nothing', null, StructuredData::node($facts(), null, 'S', 'https://example.test/'));
+
+harness_section('the claim');
+pin('a published course is claimed', true, StructuredData::claims($live));
+pin('a draft is not', false, StructuredData::claims(new Course(9, false, array(), '', array(), Course::DRAFT)));
+pin('a listing with no course is not', false, StructuredData::claims(null));
 
 exit(harness_result());

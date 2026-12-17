@@ -23,14 +23,30 @@ final class StructuredData
 {
     public const TYPE = 'course';
 
+    /** @var \WeakMap<ListingFacts,?Course> the course of each page's listing, read once */
+    private static ?\WeakMap $courses = null;
+
     public static function register(ListingTypesCollecting $event): void
     {
-        $event->add(self::TYPE, __('Course', 'lms'), static fn (ListingFacts $facts): ?array => self::node(
-            $facts,
-            Plugin::courses()->find($facts->id),
-            (string) osc_page_title(),
-            (string) osc_base_url()
-        ));
+        $event->add(
+            self::TYPE,
+            __('Course', 'lms'),
+            static fn (ListingFacts $facts): ?array => self::node($facts, self::course($facts), (string) osc_page_title(), (string) osc_base_url()),
+            static fn (ListingFacts $facts): bool => self::claims(self::course($facts))
+        );
+    }
+
+    /** A published course belongs to this plugin, whatever the category says. */
+    public static function claims(?Course $course): bool
+    {
+        return $course !== null && $course->published();
+    }
+
+    private static function course(ListingFacts $facts): ?Course
+    {
+        self::$courses ??= new \WeakMap();
+
+        return self::$courses[$facts] ??= Plugin::courses()->find($facts->id);
     }
 
     /**
