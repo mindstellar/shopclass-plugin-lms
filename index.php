@@ -26,6 +26,7 @@ Modes: shop
 use mindstellar\boot\CoreServices;
 use mindstellar\listing\ListingInput;
 use mindstellar\listing\event\ListingEnabling;
+use mindstellar\seo\event\ListingTypesCollecting;
 use mindstellar\lms\Admin\CourseNotices;
 use mindstellar\lms\Admin\Screens;
 use mindstellar\lms\Api;
@@ -44,6 +45,7 @@ use mindstellar\lms\Shop\Cart;
 use mindstellar\lms\Shop\Orders;
 use mindstellar\lms\Shop\Receipt;
 use mindstellar\lms\Teacher\ReviewActions;
+use mindstellar\lms\StructuredData;
 use mindstellar\lms\Teacher\Role;
 use mindstellar\lms\Teacher\Routes as TeacherRoutes;
 
@@ -86,6 +88,10 @@ osc_add_hook('init', array(Plugin::class, 'upgrade'));
 osc_add_hook('init_admin', array(Plugin::class, 'upgrade'));
 
 osc_add_hook('delete_item', array(Plugin::class, 'onItemDeleted'), 10);
+
+if (class_exists(ListingTypesCollecting::class)) {
+    CoreServices::dispatcher()->listen(ListingTypesCollecting::class, array(StructuredData::class, 'register'));
+}
 
 // Course approval runs before the shop enables the product.
 CourseNotices::register();

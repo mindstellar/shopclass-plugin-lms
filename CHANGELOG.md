@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### New
+- Published courses tell search engines they are a course (Course) on Shopclass 7.3 or later.
+
 ## 1.0.0-beta5
 
 ### Fixed
