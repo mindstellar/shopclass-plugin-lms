@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0
+
+### Changed
+- First stable release.
+
 ## 1.0.0-beta5
 
 ### Fixed
