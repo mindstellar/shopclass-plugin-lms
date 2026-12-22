@@ -134,23 +134,26 @@ Billing::markPaid($again);
 osc_job_run(20);
 pin('buying again brings it back on the same row', array(1, Enrolment::ACTIVE, (string) $again->getId()), array($rows(), $state($tom, $sheets), (string) $scalar("SELECT fk_i_order_id FROM {$p}t_lms_enrolment WHERE fk_i_user_id = $tom")));
 
-harness_section('a refund that cannot take the seat back');
-$sam   = seed_user($admin, 'sam', 'sam@example.test');
-$stuck = $place($sam, array($sheets));
-Billing::markPaid($stuck);
-osc_job_run(20);
-Orders::$reader = static function (int $id): ?array {
-    throw new RuntimeException('database gone');
-};
-Orders::$paidReader = Orders::$reader;
-check('the refund itself goes through', Billing::refund(OrderStore::find($stuck->getId())));
-osc_job_run(20);
-$step = static fn (): string => (string) (\mindstellar\billing\Fulfilment::states(OrderStore::find($stuck->getId()))['lms']['state'] ?? '');
-pin('the seat stays and core tries again', array(Enrolment::ACTIVE, 'retrying'), array($state($sam, $sheets), $step()));
-Orders::$reader = Orders::$paidReader = null;
-$admin->query("UPDATE {$p}t_job_queue SET dt_next_run = '2000-01-01 00:00:00' WHERE s_type = 'billing.fulfil'");
-osc_job_run(20);
-pin('the next try takes it back', array(Enrolment::REVOKED, 'undone'), array($state($sam, $sheets), $step()));
+// Core tries a failed take-back again from 7.3.
+if (class_exists(\mindstellar\billing\Fulfilment::class)) {
+    harness_section('a refund that cannot take the seat back');
+    $sam   = seed_user($admin, 'sam', 'sam@example.test');
+    $stuck = $place($sam, array($sheets));
+    Billing::markPaid($stuck);
+    osc_job_run(20);
+    Orders::$reader = static function (int $id): ?array {
+        throw new RuntimeException('database gone');
+    };
+    Orders::$paidReader = Orders::$reader;
+    check('the refund itself goes through', Billing::refund(OrderStore::find($stuck->getId())));
+    osc_job_run(20);
+    $step = static fn (): string => (string) (\mindstellar\billing\Fulfilment::states(OrderStore::find($stuck->getId()))['lms']['state'] ?? '');
+    pin('the seat stays and core tries again', array(Enrolment::ACTIVE, 'retrying'), array($state($sam, $sheets), $step()));
+    Orders::$reader = Orders::$paidReader = null;
+    $admin->query("UPDATE {$p}t_job_queue SET dt_next_run = '2000-01-01 00:00:00' WHERE s_type = 'billing.fulfil'");
+    osc_job_run(20);
+    pin('the next try takes it back', array(Enrolment::REVOKED, 'undone'), array($state($sam, $sheets), $step()));
+}
 
 harness_section('cancel');
 $pending = $place($ann, array($sheets));
