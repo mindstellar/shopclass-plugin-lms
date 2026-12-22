@@ -118,14 +118,14 @@ osc_job_run(20);
 pin('paying enrols the buyer once, in the course only', array(1, Enrolment::ACTIVE), array($rows(), $state($tom, $sheets)));
 pin('the row keeps the order', (string) $order->getId(), (string) $scalar("SELECT fk_i_order_id FROM {$p}t_lms_enrolment WHERE fk_i_user_id = $tom"));
 pin('the enrol date is UTC now', true, abs(strtotime((string) $scalar("SELECT dt_enrolled FROM {$p}t_lms_enrolment WHERE fk_i_user_id = $tom") . ' UTC') - time()) < 120);
-osc_run_hook('billing_order_paid', $order->getId(), $tom, 0);
-pin('the hook again makes no second row', 1, $rows());
+Orders::deliver(OrderStore::find($order->getId()));
+pin('the step again makes no second row', 1, $rows());
 
 harness_section('refund');
 check('the order is refunded', Billing::refund(OrderStore::find($order->getId())));
 pin('the seat is revoked', Enrolment::REVOKED, $state($tom, $sheets));
-osc_run_hook('billing_order_paid', $order->getId(), $tom, 0);
-pin('a replayed paid hook keeps it revoked', Enrolment::REVOKED, $state($tom, $sheets));
+Orders::deliver(OrderStore::find($order->getId()));
+pin('a replayed step keeps it revoked', Enrolment::REVOKED, $state($tom, $sheets));
 $again = $place($tom, array($sheets));
 Billing::markPaid($again);
 osc_job_run(20);

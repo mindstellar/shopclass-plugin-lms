@@ -34,7 +34,7 @@ final class Orders
     public static function register(): void
     {
         if (class_exists(Fulfilment::class)) {
-            Fulfilment::register('lms', array(self::class, 'deliver'), __('Course access', 'lms'));
+            Fulfilment::register('lms', array(self::class, 'deliver'), static fn (): string => __('Course access', 'lms'));
         } else {
             osc_add_hook('billing_order_paid', array(self::class, 'paid'));
         }
