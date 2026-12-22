@@ -56,6 +56,12 @@ function lms_env(): void
             return 'https://example.test/oc-admin/' . ($index ? 'index.php' : '');
         }
     }
+    if (!function_exists('osc_admin_base_path')) {
+        function osc_admin_base_path()
+        {
+            return ABS_PATH . 'oc-admin/';
+        }
+    }
     if (!function_exists('osc_admin_billing_order_url')) {
         function osc_admin_billing_order_url(int $orderId): string
         {
