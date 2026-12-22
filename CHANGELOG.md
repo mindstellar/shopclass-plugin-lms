@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1
+
+### Fixed
+- Unlisted Vimeo videos play: links with the video's hash (vimeo.com/<id>/<hash> or ?h=<hash>) are accepted and kept.
+
 ## 1.0.0
 
 ### Changed
