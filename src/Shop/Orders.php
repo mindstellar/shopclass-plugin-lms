@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace mindstellar\lms\Shop;
 
+use mindstellar\billing\Fulfilment;
 use mindstellar\billing\Order;
 use mindstellar\billing\OrderLineStore;
 use mindstellar\billing\OrderStore;
@@ -32,8 +33,12 @@ final class Orders
 
     public static function register(): void
     {
-        osc_add_hook('billing_order_paid', array(self::class, 'paid'));
-        osc_add_hook('billing_order_refunded', array(self::class, 'revoked'));
+        if (class_exists(Fulfilment::class)) {
+            Fulfilment::register('lms', array(self::class, 'deliver'), static fn (): string => __('Course access', 'lms'), array(self::class, 'takeBack'));
+        } else {
+            osc_add_hook('billing_order_paid', array(self::class, 'paid'));
+            osc_add_hook('billing_order_refunded', array(self::class, 'revoked'));
+        }
         osc_add_hook('billing_order_cancelled', array(self::class, 'revoked'));
     }
 
@@ -91,7 +96,19 @@ final class Orders
         self::guard('paid', (int) $orderId, static fn () => Plugin::enrolments()->onPaid((int) $orderId, (int) $userId));
     }
 
-    /** billing_order_refunded and billing_order_cancelled. */
+    /** Core's fulfilment step (7.3+). A failure throws, so core tries again. */
+    public static function deliver(Order $order): void
+    {
+        Plugin::enrolments()->onPaid($order->getId(), $order->getUserId());
+    }
+
+    /** Core's undo for a refunded order (7.3+). A failure throws, so core tries again. */
+    public static function takeBack(Order $order): void
+    {
+        Plugin::enrolments()->onRevoked($order->getId());
+    }
+
+    /** billing_order_cancelled, and billing_order_refunded before 7.3. */
     public static function revoked(mixed $orderId): void
     {
         self::guard('refunded or cancelled', (int) $orderId, static fn () => Plugin::enrolments()->onRevoked((int) $orderId));

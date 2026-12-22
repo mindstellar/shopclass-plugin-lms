@@ -114,20 +114,43 @@ harness_section('a paid order');
 $order = $place($tom, array($sheets, $mug));
 pin('a placed order enrols no one', 0, $rows());
 check('the order is paid', Billing::markPaid($order));
+osc_job_run(20);
 pin('paying enrols the buyer once, in the course only', array(1, Enrolment::ACTIVE), array($rows(), $state($tom, $sheets)));
 pin('the row keeps the order', (string) $order->getId(), (string) $scalar("SELECT fk_i_order_id FROM {$p}t_lms_enrolment WHERE fk_i_user_id = $tom"));
 pin('the enrol date is UTC now', true, abs(strtotime((string) $scalar("SELECT dt_enrolled FROM {$p}t_lms_enrolment WHERE fk_i_user_id = $tom") . ' UTC') - time()) < 120);
-osc_run_hook('billing_order_paid', $order->getId(), $tom, 0);
-pin('the hook again makes no second row', 1, $rows());
+Orders::deliver(OrderStore::find($order->getId()));
+pin('the step again makes no second row', 1, $rows());
 
 harness_section('refund');
 check('the order is refunded', Billing::refund(OrderStore::find($order->getId())));
+osc_job_run(20);
 pin('the seat is revoked', Enrolment::REVOKED, $state($tom, $sheets));
-osc_run_hook('billing_order_paid', $order->getId(), $tom, 0);
-pin('a replayed paid hook keeps it revoked', Enrolment::REVOKED, $state($tom, $sheets));
+Orders::deliver(OrderStore::find($order->getId()));
+pin('a replayed step keeps it revoked', Enrolment::REVOKED, $state($tom, $sheets));
+Orders::takeBack(OrderStore::find($order->getId()));
+pin('and so does taking it back again', Enrolment::REVOKED, $state($tom, $sheets));
 $again = $place($tom, array($sheets));
 Billing::markPaid($again);
+osc_job_run(20);
 pin('buying again brings it back on the same row', array(1, Enrolment::ACTIVE, (string) $again->getId()), array($rows(), $state($tom, $sheets), (string) $scalar("SELECT fk_i_order_id FROM {$p}t_lms_enrolment WHERE fk_i_user_id = $tom")));
+
+harness_section('a refund that cannot take the seat back');
+$sam   = seed_user($admin, 'sam', 'sam@example.test');
+$stuck = $place($sam, array($sheets));
+Billing::markPaid($stuck);
+osc_job_run(20);
+Orders::$reader = static function (int $id): ?array {
+    throw new RuntimeException('database gone');
+};
+Orders::$paidReader = Orders::$reader;
+check('the refund itself goes through', Billing::refund(OrderStore::find($stuck->getId())));
+osc_job_run(20);
+$step = static fn (): string => (string) (\mindstellar\billing\Fulfilment::states(OrderStore::find($stuck->getId()))['lms']['state'] ?? '');
+pin('the seat stays and core tries again', array(Enrolment::ACTIVE, 'retrying'), array($state($sam, $sheets), $step()));
+Orders::$reader = Orders::$paidReader = null;
+$admin->query("UPDATE {$p}t_job_queue SET dt_next_run = '2000-01-01 00:00:00' WHERE s_type = 'billing.fulfil'");
+osc_job_run(20);
+pin('the next try takes it back', array(Enrolment::REVOKED, 'undone'), array($state($sam, $sheets), $step()));
 
 harness_section('cancel');
 $pending = $place($ann, array($sheets));
@@ -177,6 +200,7 @@ Orders::$reader = static function (int $id): ?array {
     return $read;
 };
 check('the order is paid', Billing::markPaid($raced));
+osc_job_run(20);
 Orders::$reader = null;
 pin('the refunded order leaves no access', array('refunded', Enrolment::REVOKED), array(OrderStore::find($raced->getId())->getStatus(), $state($bob, $sheets)));
 
@@ -186,11 +210,14 @@ $first  = $place($cy, array($sheets));
 $second = $place($cy, array($sheets));
 Billing::markPaid($first);
 Billing::markPaid($second);
+osc_job_run(20);
 $holder = static fn (): string => (string) $scalar("SELECT fk_i_order_id FROM {$p}t_lms_enrolment WHERE fk_i_user_id = $cy AND fk_i_item_id = $sheets");
 pin('one seat, from the first order', array(1, (string) $first->getId()), array((int) $scalar("SELECT COUNT(*) FROM {$p}t_lms_enrolment WHERE fk_i_user_id = $cy"), $holder()));
 Billing::refund(OrderStore::find($first->getId()));
+osc_job_run(20);
 pin('refunding it moves the seat to the order still paid', array(Enrolment::ACTIVE, (string) $second->getId()), array($state($cy, $sheets), $holder()));
 Billing::refund(OrderStore::find($second->getId()));
+osc_job_run(20);
 pin('refunding that one too takes the seat', Enrolment::REVOKED, $state($cy, $sheets));
 
 harness_section('long progress');
