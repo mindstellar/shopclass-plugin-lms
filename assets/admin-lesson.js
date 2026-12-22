@@ -55,9 +55,17 @@
             return /^[A-Za-z0-9_-]{6,20}$/.test(id) ? {provider: 'YouTube', id: id, host: 'youtube-nocookie.com'} : null;
         }
         if (VIMEO_HOSTS.indexOf(host) !== -1) {
-            id = host === 'player.vimeo.com' ? (segs.length === 2 && segs[0] === 'video' ? segs[1] : null) : (segs.length === 1 ? segs[0] : null);
-            if (id !== null && /^[0-9]{5,20}$/.test(id)) {
-                return {provider: 'Vimeo', id: id, host: 'player.vimeo.com'};
+            var hash = url.searchParams.get('h') || '';
+            if (host === 'player.vimeo.com') {
+                id = segs.length === 2 && segs[0] === 'video' ? segs[1] : null;
+            } else {
+                id = segs.length === 1 || segs.length === 2 ? segs[0] : null;
+                if (segs.length === 2) {
+                    hash = segs[1];
+                }
+            }
+            if (id !== null && /^[0-9]{5,20}$/.test(id) && (hash === '' || /^[0-9a-f]{6,32}$/i.test(hash))) {
+                return {provider: 'Vimeo', id: id, hash: hash, host: 'player.vimeo.com'};
             }
         }
         return null;
@@ -92,7 +100,7 @@
                 player.allow = 'autoplay';
                 player.src = video.provider === 'YouTube'
                     ? 'https://www.youtube-nocookie.com/embed/' + video.id + '?autoplay=1'
-                    : 'https://player.vimeo.com/video/' + video.id + '?dnt=1&autoplay=1';
+                    : 'https://player.vimeo.com/video/' + video.id + '?' + (video.hash ? 'h=' + video.hash + '&' : '') + 'dnt=1&autoplay=1';
                 frame.replaceChildren(player);
                 player.focus();
             });

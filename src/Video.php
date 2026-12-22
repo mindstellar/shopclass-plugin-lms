@@ -26,6 +26,8 @@ final class Video
 
     private const VIMEO_ID = '/^[0-9]{5,20}$/';
 
+    private const VIMEO_HASH = '/^[0-9a-f]{6,32}$/i';
+
     /**
      * @return array{provider:string,id:string}|null null when the text is not a link to a video we embed
      */
@@ -63,12 +65,25 @@ final class Video
             return preg_match(self::YOUTUBE_ID, $id) ? array('provider' => 'youtube', 'id' => $id) : null;
         }
         if (in_array($host, self::VIMEO_HOSTS, true)) {
-            $id = $host === 'player.vimeo.com'
-                ? (count($segs) === 2 && $segs[0] === 'video' ? $segs[1] : null)
-                : (count($segs) === 1 ? $segs[0] : null);
-            if ($id !== null && preg_match(self::VIMEO_ID, $id)) {
+            // An unlisted video carries a hash: vimeo.com/<id>/<hash> or player.vimeo.com/video/<id>?h=<hash>.
+            parse_str($parts['query'] ?? '', $query);
+            $hash = is_string($query['h'] ?? null) ? $query['h'] : '';
+            if ($host === 'player.vimeo.com') {
+                $id = count($segs) === 2 && $segs[0] === 'video' ? $segs[1] : null;
+            } else {
+                $id = in_array(count($segs), array(1, 2), true) ? $segs[0] : null;
+                if (count($segs) === 2) {
+                    $hash = $segs[1];
+                }
+            }
+            if ($id === null || !preg_match(self::VIMEO_ID, $id)) {
+                return null;
+            }
+            if ($hash === '') {
                 return array('provider' => 'vimeo', 'id' => $id);
             }
+
+            return preg_match(self::VIMEO_HASH, $hash) ? array('provider' => 'vimeo', 'id' => $id, 'hash' => $hash) : null;
         }
 
         return null;
@@ -81,7 +96,8 @@ final class Video
     {
         return is_array($video) && is_string($video['provider'] ?? null) && is_string($video['id'] ?? null)
             && preg_match($video['provider'] === 'vimeo' ? self::VIMEO_ID : self::YOUTUBE_ID, $video['id']) === 1
-            && in_array($video['provider'], array('youtube', 'vimeo'), true);
+            && in_array($video['provider'], array('youtube', 'vimeo'), true)
+            && (!isset($video['hash']) || ($video['provider'] === 'vimeo' && is_string($video['hash']) && preg_match(self::VIMEO_HASH, $video['hash']) === 1));
     }
 
     /**
@@ -95,8 +111,24 @@ final class Video
             return '';
         }
 
-        return $video['provider'] === 'vimeo'
-            ? 'https://player.vimeo.com/video/' . $video['id'] . '?dnt=1'
-            : 'https://www.youtube-nocookie.com/embed/' . $video['id'];
+        if ($video['provider'] === 'youtube') {
+            return 'https://www.youtube-nocookie.com/embed/' . $video['id'];
+        }
+
+        return 'https://player.vimeo.com/video/' . $video['id'] . '?' . (isset($video['hash']) ? 'h=' . $video['hash'] . '&' : '') . 'dnt=1';
+    }
+
+    /**
+     * The link an editor sees for a stored record, which parse() reads back to the same record.
+     *
+     * @param array{provider:string,id:string,hash?:string} $video
+     */
+    public static function link(array $video): string
+    {
+        if ($video['provider'] === 'youtube') {
+            return 'https://www.youtube.com/watch?v=' . $video['id'];
+        }
+
+        return 'https://vimeo.com/' . $video['id'] . (isset($video['hash']) ? '/' . $video['hash'] : '');
     }
 }

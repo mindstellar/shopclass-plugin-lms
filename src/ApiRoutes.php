@@ -225,7 +225,7 @@ final class ApiRoutes
                     'type'          => array('type' => 'string', 'enum' => array(Lesson::LESSON, Lesson::QUIZ)),
                     'title'         => $text,
                     'body'          => $text + array('description' => 'HTML, cleaned when the lesson was saved.'),
-                    'video'         => array('type' => array('object', 'null'), 'required' => array('provider', 'id'), 'properties' => array('provider' => $text, 'id' => $text)),
+                    'video'         => array('type' => array('object', 'null'), 'required' => array('provider', 'id'), 'properties' => array('provider' => $text, 'id' => $text, 'hash' => $text + array('description' => 'Only for an unlisted Vimeo video; the player needs it.'))),
                     'files'         => array('type' => 'array', 'items' => array(
                         'type'       => 'object',
                         'required'   => array('id', 'name', 'size', 'url'),
@@ -421,7 +421,7 @@ final class ApiRoutes
             );
         }
         $out['body']  = $view['body'];
-        $out['video'] = $view['video'] === null ? null : array('provider' => $view['video']['provider'], 'id' => $view['video']['id']);
+        $out['video'] = $view['video'] === null ? null : array_intersect_key($view['video'], array_flip(array('provider', 'id', 'hash')));
         if ($open) {
             $out['files'] = $view['files'];
         }
