@@ -55,7 +55,8 @@
             return /^[A-Za-z0-9_-]{6,20}$/.test(id) ? {provider: 'YouTube', id: id, host: 'youtube-nocookie.com'} : null;
         }
         if (VIMEO_HOSTS.indexOf(host) !== -1) {
-            var hash = url.searchParams.get('h') || '';
+            var hs = url.searchParams.getAll('h');
+            var hash = hs.length ? hs[hs.length - 1] : '';
             if (host === 'player.vimeo.com') {
                 id = segs.length === 2 && segs[0] === 'video' ? segs[1] : null;
             } else {
