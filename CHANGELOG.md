@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- On Shopclass 7.3, course access after payment runs as a core fulfilment step: a failure is tried again, and the order page shows it.
+
 ## 1.0.1
 
 ### Fixed

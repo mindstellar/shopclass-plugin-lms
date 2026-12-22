@@ -654,6 +654,8 @@ final class Seed
         }
         OrderStore::markReceiptSent($id);
         Billing::markPaid(OrderStore::find($id) ?? $order, 'demo-' . $id);
+        // Enrol now: on core 7.3 enrolment is a background job, and the seed studies the course next.
+        \mindstellar\job\JobWorker::run(10, 20, 'billing.fulfil');
 
         return $id;
     }

@@ -114,6 +114,7 @@ harness_section('a paid order');
 $order = $place($tom, array($sheets, $mug));
 pin('a placed order enrols no one', 0, $rows());
 check('the order is paid', Billing::markPaid($order));
+osc_job_run(20);
 pin('paying enrols the buyer once, in the course only', array(1, Enrolment::ACTIVE), array($rows(), $state($tom, $sheets)));
 pin('the row keeps the order', (string) $order->getId(), (string) $scalar("SELECT fk_i_order_id FROM {$p}t_lms_enrolment WHERE fk_i_user_id = $tom"));
 pin('the enrol date is UTC now', true, abs(strtotime((string) $scalar("SELECT dt_enrolled FROM {$p}t_lms_enrolment WHERE fk_i_user_id = $tom") . ' UTC') - time()) < 120);
@@ -127,6 +128,7 @@ osc_run_hook('billing_order_paid', $order->getId(), $tom, 0);
 pin('a replayed paid hook keeps it revoked', Enrolment::REVOKED, $state($tom, $sheets));
 $again = $place($tom, array($sheets));
 Billing::markPaid($again);
+osc_job_run(20);
 pin('buying again brings it back on the same row', array(1, Enrolment::ACTIVE, (string) $again->getId()), array($rows(), $state($tom, $sheets), (string) $scalar("SELECT fk_i_order_id FROM {$p}t_lms_enrolment WHERE fk_i_user_id = $tom")));
 
 harness_section('cancel');
@@ -177,6 +179,7 @@ Orders::$reader = static function (int $id): ?array {
     return $read;
 };
 check('the order is paid', Billing::markPaid($raced));
+osc_job_run(20);
 Orders::$reader = null;
 pin('the refunded order leaves no access', array('refunded', Enrolment::REVOKED), array(OrderStore::find($raced->getId())->getStatus(), $state($bob, $sheets)));
 
@@ -186,6 +189,7 @@ $first  = $place($cy, array($sheets));
 $second = $place($cy, array($sheets));
 Billing::markPaid($first);
 Billing::markPaid($second);
+osc_job_run(20);
 $holder = static fn (): string => (string) $scalar("SELECT fk_i_order_id FROM {$p}t_lms_enrolment WHERE fk_i_user_id = $cy AND fk_i_item_id = $sheets");
 pin('one seat, from the first order', array(1, (string) $first->getId()), array((int) $scalar("SELECT COUNT(*) FROM {$p}t_lms_enrolment WHERE fk_i_user_id = $cy"), $holder()));
 Billing::refund(OrderStore::find($first->getId()));

@@ -75,7 +75,11 @@ function earning_tax(bool $included, int $base, int $amount, int $bp = 2000): Li
  */
 function earning_order(int $buyer, array $lines, string $currency = 'USD', bool|string $paid = true): Order
 {
-    return seed_order($buyer, $lines, array('currency' => $currency, 'paid' => $paid));
+    $order = seed_order($buyer, $lines, array('currency' => $currency, 'paid' => $paid));
+    // Core 7.3 enrols through a fulfilment job; run only those, so other queued jobs stay for the test.
+    \mindstellar\job\JobWorker::run(10, 20, 'billing.fulfil');
+
+    return $order;
 }
 
 /**
