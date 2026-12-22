@@ -34,7 +34,7 @@ final class LessonView
     }
 
     /**
-     * @return array{state:string,title:string,opensAt:?int}|array{state:string,type:string,title:string,body:string,video:?array{provider:string,id:string,embed:string},seconds:int,files:list<array{id:int,name:string,size:int,url:string}>}
+     * @return array{state:string,title:string,opensAt:?int}|array{state:string,type:string,title:string,body:string,video:?array{provider:string,id:string,embed:string,hash?:string},seconds:int,files:list<array{id:int,name:string,size:int,url:string}>}
      */
     public static function of(Decision $decision): array
     {
@@ -49,7 +49,7 @@ final class LessonView
             'provider' => $lesson->video['provider'],
             'id'       => $lesson->video['id'],
             'embed'    => Video::embedUrl($lesson->video),
-        );
+        ) + array_intersect_key($lesson->video, array('hash' => true));
 
         return array(
             'state'   => $decision->state,

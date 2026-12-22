@@ -25,7 +25,7 @@ final class Lesson
     public const QUIZ = 'quiz';
 
     /**
-     * @param array{provider:string,id:string}|null $video
+     * @param array{provider:string,id:string,hash?:string}|null $video
      * @param int[]                                 $files
      * @param array<string,mixed>|null              $quiz
      */
@@ -69,7 +69,7 @@ final class Lesson
             $data['type'],
             $data['title'],
             is_string($data['body'] ?? null) ? $data['body'] : '',
-            Video::valid($data['video'] ?? null) ? array('provider' => $data['video']['provider'], 'id' => $data['video']['id']) : null,
+            Video::valid($data['video'] ?? null) ? array_intersect_key($data['video'], array_flip(array('provider', 'id', 'hash'))) : null,
             is_int($data['seconds'] ?? null) ? max(0, $data['seconds']) : 0,
             is_int($data['drip'] ?? null) ? max(0, $data['drip']) : 0,
             !empty($data['preview']),

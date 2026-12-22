@@ -30,6 +30,12 @@ $vm = array('provider' => 'vimeo', 'id' => '123456789');
 foreach (array('https://vimeo.com/123456789', 'https://www.vimeo.com/123456789', 'https://player.vimeo.com/video/123456789', 'vimeo.com/123456789') as $url) {
     pin('vimeo: ' . $url, $vm, Video::parse($url));
 }
+$unlisted = array('provider' => 'vimeo', 'id' => '123456789', 'hash' => 'abcdef1234');
+foreach (array('https://vimeo.com/123456789/abcdef1234', 'https://vimeo.com/123456789/abcdef1234?share=copy', 'https://player.vimeo.com/video/123456789?h=abcdef1234', 'https://player.vimeo.com/video/123456789?h=abcdef1234&badge=0&autopause=0') as $url) {
+    pin('unlisted vimeo: ' . $url, $unlisted, Video::parse($url));
+}
+pin('the editor link reads back to the same record', $unlisted, Video::parse(Video::link($unlisted)));
+pin('...and without a hash', $vm, Video::parse(Video::link($vm)));
 
 harness_section('refused');
 foreach (array(
@@ -52,6 +58,9 @@ foreach (array(
     'v as an array'            => 'https://www.youtube.com/watch?v[]=dQw4w9WgXcQ',
     'channel page'             => 'https://www.youtube.com/@someone',
     'vimeo id not digits'      => 'https://vimeo.com/abcdefghij',
+    'vimeo hash not hex'       => 'https://vimeo.com/123456789/settings',
+    'vimeo h not hex'          => 'https://player.vimeo.com/video/123456789?h=x%22onload',
+    'vimeo three segments'     => 'https://vimeo.com/123456789/abcdef1234/extra',
     'raw iframe'               => '<iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ"></iframe>',
     'text around the link'     => 'watch https://youtu.be/dQw4w9WgXcQ now',
     'empty'                    => '',
@@ -62,6 +71,9 @@ foreach (array(
 harness_section('embed url');
 pin('youtube', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ', Video::embedUrl($yt));
 pin('vimeo', 'https://player.vimeo.com/video/123456789?dnt=1', Video::embedUrl($vm));
+pin('unlisted vimeo keeps its hash', 'https://player.vimeo.com/video/123456789?h=abcdef1234&dnt=1', Video::embedUrl($unlisted));
+pin('a damaged hash gives nothing', '', Video::embedUrl(array('provider' => 'vimeo', 'id' => '123456789', 'hash' => '"><x')));
+pin('a hash on a youtube record gives nothing', '', Video::embedUrl($yt + array('hash' => 'abcdef1234')));
 pin('a damaged record gives nothing', '', Video::embedUrl(array('provider' => 'youtube', 'id' => '"><script>')));
 pin('an unknown provider gives nothing', '', Video::embedUrl(array('provider' => 'evil', 'id' => 'dQw4w9WgXcQ')));
 

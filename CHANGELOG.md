@@ -5,6 +5,16 @@
 ### New
 - Published courses tell search engines they are a course (Course) on Shopclass 7.3 or later.
 
+## 1.0.1
+
+### Fixed
+- Unlisted Vimeo videos play: links with the video's hash (vimeo.com/<id>/<hash> or ?h=<hash>) are accepted and kept.
+
+## 1.0.0
+
+### Changed
+- First stable release.
+
 ## 1.0.0-beta5
 
 ### Fixed

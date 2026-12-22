@@ -72,9 +72,7 @@ final class LessonForm
         return array(
             'title'   => $lesson->title,
             'body'    => $lesson->body,
-            'video'   => $lesson->video === null ? '' : ($lesson->video['provider'] === 'vimeo'
-                ? 'https://vimeo.com/' . $lesson->video['id']
-                : 'https://www.youtube.com/watch?v=' . $lesson->video['id']),
+            'video'   => $lesson->video === null ? '' : Video::link($lesson->video),
             'length'  => self::showSeconds($lesson->seconds),
             'drip'    => (string) $lesson->drip,
             'preview' => $lesson->preview ? '1' : '',
