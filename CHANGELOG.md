@@ -9,6 +9,9 @@
 - On Shopclass 7.3, course access after payment runs as a core fulfilment step: a failure is tried again, and the order page shows it.
 - On Shopclass 7.3, a refund takes the course access back in the same way.
 
+### Fixed
+- On Shopclass 7.3, a course can be approved or unpublished while its category or its teacher's account is off.
+
 ## 1.0.1
 
 ### Fixed

@@ -16,6 +16,7 @@ namespace mindstellar\lms;
 use mindstellar\currency\Money;
 use mindstellar\database\Db;
 use mindstellar\exception\ConflictException;
+use mindstellar\listing\ListingOffReasons;
 use mindstellar\listing\ListingService;
 use mindstellar\listing\ListingStore;
 use mindstellar\lms\Admin\CourseNotices;
@@ -326,7 +327,7 @@ final class CourseReview
     private function release(Course $live, int $adminId, string $price = ''): EditResult
     {
         $id = $live->itemId;
-        if ($live->published() && empty(ListingStore::find($id, ['b_enabled'])['b_enabled'])) {
+        if ($live->published() && !self::isOn($id) && !self::offWithParents($id)) {
             return EditResult::fail(EditResult::REFUSED, __('Enable the product before approving these changes.', 'lms'), $id);
         }
         $next = $live->published() ? $this->drafts->course($live) : clone $live;
@@ -373,10 +374,14 @@ final class CourseReview
         $next->editedAt = '';
         $this->courses->save($next);
         if (!$live->published()) {
-            if (!(new ListingService())->enable($id)) {
+            $on = (new ListingService())->enable($id);
+            if (!$on && !self::offWithParents($id)) {
                 throw new ConflictException(__('The shop could not enable this course.', 'lms'));
             }
             $this->courseDetails()->publishCover($id, $adminId);
+        }
+        if (self::offWithParents($id)) {
+            return EditResult::ok(EditResult::SAVED, __('The course is approved. It shows once its category and its teacher\'s account are on.', 'lms'), $id);
         }
 
         return EditResult::ok(EditResult::SAVED, __('The course is live.', 'lms'), $id);
@@ -395,7 +400,13 @@ final class CourseReview
         }
 
         return $this->locked($id, static function (Course $course) use ($id): EditResult {
-            if ($course->state !== Course::LIVE || !(new ListingService())->disable($id)) {
+            if ($course->state !== Course::LIVE) {
+                return self::missing();
+            }
+            // disable() answers false for a product that is already off, but on 7.3 it still keeps it off when its category returns.
+            if (self::offWithParents($id)) {
+                (new ListingService())->disable($id);
+            } elseif (!self::isOn($id) || !(new ListingService())->disable($id)) {
                 return self::missing();
             }
 
@@ -423,6 +434,22 @@ final class CourseReview
             Db::afterCommit(static fn () => CourseNotices::changed());
         }
         $this->courses->remove($id);
+    }
+
+    private static function isOn(int $id): bool
+    {
+        return !empty(ListingStore::find($id, ['b_enabled'])['b_enabled']);
+    }
+
+    /** Whether only the product's category or its owner keeps it off. Shopclass before 7.3 cannot tell, so the answer is no. */
+    private static function offWithParents(int $id): bool
+    {
+        if (!class_exists(ListingOffReasons::class)) {
+            return false;
+        }
+        $row = ListingStore::find($id, ['pk_i_id', 'fk_i_user_id', 'fk_i_category_id', 'b_enabled', 'b_active', 'b_spam', 'dt_first_pub_date']);
+
+        return $row !== null && ListingOffReasons::onlyParents(ListingOffReasons::of($row));
     }
 
     private static function admin(int $id): bool

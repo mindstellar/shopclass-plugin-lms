@@ -26,7 +26,9 @@ require_once $lmsCore . '/oc-includes/osclass/helpers/hTranslations.php';
 require_once __DIR__ . '/lib/route-url.php';
 require_once __DIR__ . '/lib/teacher-kit.php';
 use mindstellar\boot\CoreServices;
+use mindstellar\category\CategoryService;
 use mindstellar\listing\event\ListingEnabling;
+use mindstellar\listing\ListingOffReasons;
 use mindstellar\listing\ListingService;
 use mindstellar\lms\Course;
 use mindstellar\lms\CourseDetails;
@@ -239,4 +241,31 @@ $lessons->save($by, $rye, Lesson::LESSON, $body('Rye'));
 $review->submit($by, $new);
 $review->refuse($new, $boss, 'Not yet', $review->course($new)->submittedAt);
 pin('a refused new course with a stale queue row cannot be approved', [false, Course::REFUSED, false], [$stale($new), $review->course($new)->state, $enabled($new)]);
+
+if (class_exists(ListingOffReasons::class)) {
+    require_once $lmsCore . '/oc-includes/osclass/helpers/hSpam.php';
+    $switch = static function (bool $on) use ($admin, $p, $cat): void {
+        CategoryService::make()->setEnabled($cat, $on, (array) $admin->query("SELECT * FROM {$p}t_category WHERE pk_i_id = $cat")->fetch_assoc());
+    };
+    $soda = $details->create($by, $fields('Soda'))->courseId;
+    $courses->addSection($by, $soda, []);
+    $step = $courses->addEntry($by, $soda, Plugin::courses()->find($soda)->sections[0]['id'], Lesson::LESSON, [], 'Mix')->lessonId;
+    $lessons->save($by, $step, Lesson::LESSON, $body('Mix'));
+    $review->submit($by, $soda);
+    $switch(false);
+    $done = $review->approve($soda, $boss, $review->course($soda)->submittedAt);
+    pin('a course is approved while its category is off, and waits for it', [true, true, false], [$done->ok, $review->course($soda)->published(), $enabled($soda)]);
+    check('the message says so', str_contains($done->message, 'once its category'));
+    $lessons->save($by, $step, Lesson::LESSON, $body('Stir'));
+    if ($review->submit($by, $soda)->ok) {
+        check('its next edit can be approved too', $review->approve($soda, $boss, $review->course($soda)->submittedAt)->ok);
+    }
+    $switch(true);
+    check('it goes live with its category', $enabled($soda));
+    $switch(false);
+    check('unpublish works while the category is off', $review->unpublish($soda, $boss)->ok);
+    $switch(true);
+    check('and the course stays off after that', !$enabled($soda));
+    pin('unpublish on a course that is already off changes nothing', EditResult::NOT_FOUND, $review->unpublish($soda, $boss)->code);
+}
 exit(harness_result());

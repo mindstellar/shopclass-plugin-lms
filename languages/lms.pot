@@ -208,7 +208,7 @@ msgstr ""
 msgid "Add a course description."
 msgstr ""
 
-#: src/CourseReview.php:180
+#: src/CourseReview.php:181
 msgid "Add a lesson or quiz before sending the course."
 msgstr ""
 
@@ -228,7 +228,7 @@ msgstr ""
 msgid "Add a section"
 msgstr ""
 
-#: src/CourseReview.php:178
+#: src/CourseReview.php:179
 msgid "Add a title, description, category and price before sending the course."
 msgstr ""
 
@@ -513,7 +513,7 @@ msgstr ""
 msgid "Changes"
 msgstr ""
 
-#: src/CourseReview.php:260
+#: src/CourseReview.php:261
 msgid "Changes discarded. The published course is unchanged."
 msgstr ""
 
@@ -704,15 +704,15 @@ msgstr ""
 msgid "Course progress"
 msgstr ""
 
-#: src/CourseReview.php:303
+#: src/CourseReview.php:304
 msgid "Course returned to the teacher."
 msgstr ""
 
-#: src/CourseReview.php:168
+#: src/CourseReview.php:169
 msgid "Course sent for review."
 msgstr ""
 
-#: src/CourseReview.php:402
+#: src/CourseReview.php:413
 msgid "Course unpublished."
 msgstr ""
 
@@ -935,7 +935,7 @@ msgstr ""
 msgid "Edited %s"
 msgstr ""
 
-#: src/CourseReview.php:127
+#: src/CourseReview.php:128
 msgid "Edits now go live immediately. Review your changes before saving again."
 msgstr ""
 
@@ -947,7 +947,7 @@ msgstr ""
 msgid "Empty uses the site rate, %d %%. A new rate counts for sales from now on; old sales keep the rate they had."
 msgstr ""
 
-#: src/CourseReview.php:330
+#: src/CourseReview.php:331
 msgid "Enable the product before approving these changes."
 msgstr ""
 
@@ -1001,7 +1001,7 @@ msgstr ""
 msgid "Enter a number from 0 to 100."
 msgstr ""
 
-#: src/CourseReview.php:340
+#: src/CourseReview.php:341
 msgid "Enter a valid course price."
 msgstr ""
 
@@ -1092,11 +1092,11 @@ msgstr ""
 msgid "Find by name"
 msgstr ""
 
-#: src/CourseReview.php:188
+#: src/CourseReview.php:189
 msgid "Finish each lesson and quiz before sending the course."
 msgstr ""
 
-#: src/CourseReview.php:123
+#: src/CourseReview.php:124
 msgid "Finish the teacher’s pending changes before editing this course."
 msgstr ""
 
@@ -1126,7 +1126,7 @@ msgstr ""
 msgid "Give it a title."
 msgstr ""
 
-#: src/CourseReview.php:277
+#: src/CourseReview.php:278
 msgid "Give the teacher a reason of up to 500 characters."
 msgstr ""
 
@@ -2576,7 +2576,7 @@ msgstr ""
 #: src/Admin/StudentActions.php:66
 #: src/CourseDetails.php:585
 #: src/CourseEditor.php:215
-#: src/CourseReview.php:448
+#: src/CourseReview.php:475
 msgid "That course does not exist."
 msgstr ""
 
@@ -2636,11 +2636,15 @@ msgstr ""
 msgid "The course is added. Build its outline."
 msgstr ""
 
-#: src/CourseReview.php:234
+#: src/CourseReview.php:384
+msgid "The course is approved. It shows once its category and its teacher's account are on."
+msgstr ""
+
+#: src/CourseReview.php:235
 msgid "The course is back in drafts."
 msgstr ""
 
-#: src/CourseReview.php:382
+#: src/CourseReview.php:387
 msgid "The course is live."
 msgstr ""
 
@@ -2756,7 +2760,7 @@ msgstr ""
 msgid "The section is added."
 msgstr ""
 
-#: src/CourseReview.php:377
+#: src/CourseReview.php:379
 msgid "The shop could not enable this course."
 msgstr ""
 
