@@ -256,12 +256,14 @@ if (class_exists(ListingOffReasons::class)) {
     $done = $review->approve($soda, $boss, $review->course($soda)->submittedAt);
     pin('a course is approved while its category is off, and waits for it', [true, true, false], [$done->ok, $review->course($soda)->published(), $enabled($soda)]);
     check('the message says so', str_contains($done->message, 'once its category'));
-    $lessons->save($by, $step, Lesson::LESSON, $body('Stir'));
-    if ($review->submit($by, $soda)->ok) {
-        check('its next edit can be approved too', $review->approve($soda, $boss, $review->course($soda)->submittedAt)->ok);
-    }
     $switch(true);
     check('it goes live with its category', $enabled($soda));
+    $lessons->save($by, $step, Lesson::LESSON, $body('Stir'));
+    $sent = $review->submit($by, $soda)->ok;
+    $switch(false);
+    $done = $review->approve($soda, $boss, $review->course($soda)->submittedAt);
+    pin('an edit sent before that is approved while the category is off', [true, true, Course::LIVE, false], [$sent, $done->ok, $review->course($soda)->state, $enabled($soda)]);
+    $switch(true);
     $switch(false);
     check('unpublish works while the category is off', $review->unpublish($soda, $boss)->ok);
     $switch(true);
