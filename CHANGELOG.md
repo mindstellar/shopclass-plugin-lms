@@ -11,6 +11,7 @@
 
 ### Fixed
 - On Shopclass 7.3, a course can be approved or unpublished while its category or its teacher's account is off.
+- Approving a course that is marked as spam says that it stays hidden, not that it is live.
 
 ## 1.0.1
 

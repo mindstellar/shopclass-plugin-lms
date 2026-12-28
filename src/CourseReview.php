@@ -380,6 +380,9 @@ final class CourseReview
             }
             $this->courseDetails()->publishCover($id, $adminId);
         }
+        if (!empty(ListingStore::find($id, ['b_spam'])['b_spam'])) {
+            return EditResult::ok(EditResult::SAVED, __('The course is approved. It stays hidden while it is marked as spam.', 'lms'), $id);
+        }
         if (self::offWithParents($id)) {
             return EditResult::ok(EditResult::SAVED, __('The course is approved. It shows once its category and its teacher\'s account are on.', 'lms'), $id);
         }

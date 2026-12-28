@@ -712,7 +712,7 @@ msgstr ""
 msgid "Course sent for review."
 msgstr ""
 
-#: src/CourseReview.php:413
+#: src/CourseReview.php:416
 msgid "Course unpublished."
 msgstr ""
 
@@ -2576,7 +2576,7 @@ msgstr ""
 #: src/Admin/StudentActions.php:66
 #: src/CourseDetails.php:585
 #: src/CourseEditor.php:215
-#: src/CourseReview.php:475
+#: src/CourseReview.php:478
 msgid "That course does not exist."
 msgstr ""
 
@@ -2636,15 +2636,19 @@ msgstr ""
 msgid "The course is added. Build its outline."
 msgstr ""
 
-#: src/CourseReview.php:384
+#: src/CourseReview.php:387
 msgid "The course is approved. It shows once its category and its teacher's account are on."
+msgstr ""
+
+#: src/CourseReview.php:384
+msgid "The course is approved. It stays hidden while it is marked as spam."
 msgstr ""
 
 #: src/CourseReview.php:235
 msgid "The course is back in drafts."
 msgstr ""
 
-#: src/CourseReview.php:387
+#: src/CourseReview.php:390
 msgid "The course is live."
 msgstr ""
 

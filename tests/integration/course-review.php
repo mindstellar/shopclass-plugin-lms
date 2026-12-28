@@ -242,6 +242,20 @@ $review->submit($by, $new);
 $review->refuse($new, $boss, 'Not yet', $review->course($new)->submittedAt);
 pin('a refused new course with a stale queue row cannot be approved', [false, Course::REFUSED, false], [$stale($new), $review->course($new)->state, $enabled($new)]);
 
+$spam = static fn (int $id, int $on) => $admin->query("UPDATE {$p}t_item SET b_spam = $on WHERE pk_i_id = $id");
+$flat = $details->create($by, $fields('Flatbread'))->courseId;
+$courses->addSection($by, $flat, []);
+$roll = $courses->addEntry($by, $flat, Plugin::courses()->find($flat)->sections[0]['id'], Lesson::LESSON, [], 'Roll')->lessonId;
+$lessons->save($by, $roll, Lesson::LESSON, $body('Roll'));
+$review->submit($by, $flat);
+$spam($flat, 1);
+$done = $review->approve($flat, $boss, $review->course($flat)->submittedAt);
+pin('approving a course marked as spam says that it stays hidden', [true, true], [$done->ok, str_contains($done->message, 'marked as spam')]);
+$spam($flat, 0);
+$lessons->save($by, $roll, Lesson::LESSON, $body('Roll it thin'));
+$review->submit($by, $flat);
+pin('without the mark it says live', 'The course is live.', $review->approve($flat, $boss, $review->course($flat)->submittedAt)->message);
+
 if (class_exists(ListingOffReasons::class)) {
     require_once $lmsCore . '/oc-includes/osclass/helpers/hSpam.php';
     $switch = static function (bool $on) use ($admin, $p, $cat): void {
