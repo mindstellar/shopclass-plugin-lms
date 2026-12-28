@@ -159,7 +159,7 @@ final class EarningStore
         $out = array();
         foreach (Db::select(
             'SELECT fk_i_teacher_id AS t, s_currency AS c, SUM(i_net) AS n FROM ' . self::table()
-            . ' WHERE fk_i_teacher_id IN (' . self::marks($teachers) . ') GROUP BY fk_i_teacher_id, s_currency',
+            . ' WHERE fk_i_teacher_id IN (' . self::marks($teachers) . ') GROUP BY fk_i_teacher_id, s_currency ORDER BY fk_i_teacher_id, s_currency',
             $teachers
         ) as $row) {
             $out[(int) $row['t']][(string) $row['c']] = (int) $row['n'];

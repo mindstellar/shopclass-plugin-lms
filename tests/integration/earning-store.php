@@ -101,7 +101,7 @@ pin('and no refund among them', 3, count($store->salesOfOrder($order->getId())))
 pin('the sale rows of lines, by line', array($lines[$spain], $lines[$chess]), array_keys($store->salesOfLines(array($lines[$spain], $lines[$chess], 987654))));
 pin('no lines, no rows', array(), $store->salesOfLines(array()));
 pin('a balance per currency: sales minus refund minus payouts', array('USD' => $m(36 * .7) - $m(25.2) + $m(27 * .7) - $m(3) - $m(2)), $store->balance($ana));
-pin('another teacher\'s balance, in two currencies', array('USD' => $m(14.4), 'EUR' => $m(16)), $store->balance($ben));
+pin('another teacher\'s balance, in two currencies', array('EUR' => $m(16), 'USD' => $m(14.4)), $store->balance($ben));
 pin('a user with no rows has no balance', array(), $store->balance($buyer));
 $all = $store->balances(array($ana, $ben, $buyer));
 pin('balances of several teachers in one go', array($ana, $ben), array_keys($all));
