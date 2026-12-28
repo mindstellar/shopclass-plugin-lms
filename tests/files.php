@@ -105,6 +105,7 @@ Files::$finder = static fn (int $itemId): array => array_values(array_filter($GL
 \mindstellar\lms\Access::$owner = static fn (int $user, int $item): bool => $user > 0 && ($GLOBALS['t']['owners'][$item] ?? 0) === $user;
 Files::register();
 pin('the filter name matches Digital Goods', DgAccess::FILTER, Files::FILTER);
+pin('a course product lists no files on its page, any other product does', array(false, true), array(osc_apply_filter('digital_goods_listed', true, 10), osc_apply_filter('digital_goods_listed', true, 20)));
 check('Files::available() sees the filter', Files::available());
 
 $get = static function (int $user, string $tok, string $rule): int {

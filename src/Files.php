@@ -46,6 +46,8 @@ final class Files
     public static function register(): void
     {
         osc_add_filter(self::FILTER, array(self::class, 'allow'), 10);
+        // Course files show on their lessons and are removed there.
+        osc_add_filter('digital_goods_listed', static fn (mixed $listed, mixed $itemId = 0): bool => $listed && Plugin::courses()->find((int) $itemId) === null);
         if (class_exists(CoreServices::class)) {
             CoreServices::dispatcher()->listen(DownloadRefused::class, array(self::class, 'refused'));
         }

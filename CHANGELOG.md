@@ -10,6 +10,7 @@
 - On Shopclass 7.3, a refund takes the course access back in the same way.
 
 ### Fixed
+- The product page of a course no longer lists every lesson file under "Files included" (Digital Goods 2.7.0 or later).
 - On Shopclass 7.3, a course can be approved or unpublished while its category or its teacher's account is off.
 - Approving a course that is marked as spam says that it stays hidden, not that it is live.
 
